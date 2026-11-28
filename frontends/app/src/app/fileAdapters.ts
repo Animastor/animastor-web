@@ -29,7 +29,7 @@ import { navigate } from './router';
 import { toast } from '../lib/ui';
 import { IconFolder, IconAdd, IconLibrary, IconDownload, IconImage, IconVolumeUp, IconVideo } from './icons';
 import {
-  bookId, buildId, phase, dirtySummary, blankBookJustCreated,
+  bookId, buildId, phase, blankBookJustCreated,
   loadBook, emitPlaybackPrepared,
   resetProgressState, clearVBookProgress, setRegenerating, bumpVBookPollToken,
   markImportIncomplete, stopGenerationSession,
@@ -55,7 +55,7 @@ wireFileStore({
   },
   playbackPrepared: { emit: emitPlaybackPrepared },
   player: { closeBook: closePlayerBook },
-  session: { bookId, buildId, phase, dirtySummary, blankBookJustCreated, loadBook },
+  session: { bookId, buildId, phase, blankBookJustCreated, loadBook },
 });
 
 // The desktop shell's "Open" action (AppShell DesktopStartState) reaches the

@@ -954,14 +954,10 @@ const dict = {
     progress_idle: 'Ожидание',
     generation_done: 'Готово',
     // Stage 155 — generation only by explicit command (task statuses)
-    task_blocked_no_worker: 'Нет воркера: {0}',
-    task_interrupted: 'Прервано',
     task_cancelled: 'Отменено',
     task_retry: 'Повторить',
     task_continue: 'Продолжить',
     // Задача K (2026-11-05) — stopped row: short status + ■ «Снять»
-    task_status_interrupted: 'прервано',
-    task_status_blocked: 'ожидает воркер',
     task_status_failed: 'ошибка: {0}',
     task_dismiss: 'Снять',
     task_dismiss_failed: 'Не удалось снять задачу',
@@ -1998,13 +1994,9 @@ const dict = {
     progress_idle: 'Idle',
     generation_done: 'Done',
     // Stage 155 — generation only by explicit command (task statuses)
-    task_blocked_no_worker: 'No worker: {0}',
-    task_interrupted: 'Interrupted',
     task_cancelled: 'Cancelled',
     task_retry: 'Retry',
     task_continue: 'Continue',
-    task_status_interrupted: 'interrupted',
-    task_status_blocked: 'waiting for a worker',
     task_status_failed: 'error: {0}',
     task_dismiss: 'Remove',
     task_dismiss_failed: 'Could not remove the task',

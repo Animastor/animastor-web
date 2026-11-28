@@ -28,7 +28,7 @@
 //    sole reader is FilePage via the by-reference FileSessionPort. Generation
 //    no longer touches it — the old cancel-settle clear was provably a
 //    null-over-null in every reachable state (audit §30.4).
-//  - `dirtySummary` / `blankBookJustCreated` — consumed by EditPage / AppShell.
+//  - `blankBookJustCreated` — consumed by AppShell.
 //  - The persisted localStorage session (currentBook key + per-user stash) is
 //    owned by @animastor/web-book-session since the Step 12 physical extraction
 //    (authStore stash contract, guarded by
@@ -160,8 +160,6 @@ export interface SessionSeam {
   readonly buildId: Signal<string>;
   /** Shared phase signal — File flows write their values through it. */
   readonly phase: Signal<FilePhase>;
-  /** Edit dirty indicator — cleared on import/open/create/close. */
-  readonly dirtySummary: Signal<unknown>;
   /** AI-bubble flag — set by createBlankBook, consumed by AppShell. */
   readonly blankBookJustCreated: Signal<boolean>;
   /** Write the shared session identity + persist it (generateStore.loadBook). */
@@ -202,7 +200,6 @@ function beginBookTransition(): void {
   generationReset.bumpVBookPollToken();
   generationReset.setRegenerating(false);
   generationReset.markImportIncomplete();
-  session.dirtySummary.value = null;
   session.phase.value = 'LOADING_BOOK';
   errorMessage.value = null;
   importMessages.value = [];
@@ -366,7 +363,6 @@ export function closeBook(): void {
   importMessages.value = [];
   navigationEvent.value = null;
   unsupportedBook.value = null;
-  session.dirtySummary.value = null;
   generationReset.clearVBookProgress();
   clearPosition();
   player.closeBook();

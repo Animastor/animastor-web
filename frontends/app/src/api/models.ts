@@ -720,15 +720,6 @@ export interface RecentBooksResponse {
   books: RecentBook[];
 }
 
-// DiffSummary.kt — counts of a server-computed book diff (Edit dirty indicator).
-export interface DiffSummary {
-  total_scenes_old?: number;
-  total_scenes_new?: number;
-  changed?: number;
-  added?: number;
-  removed?: number;
-}
-
 // POST /book/{id}/cancel-worker — CancelWorkerRequest
 export interface CancelWorkerRequest {
   type?: string | null;

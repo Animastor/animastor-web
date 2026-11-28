@@ -100,7 +100,6 @@ export interface GenerationStatePort {
   setGenerationStatus(status: 'IDLE' | 'RUNNING' | 'ERROR' | 'SUCCESS'): void;
   setIsRegenerating(v: boolean): void;
   setBuildId(buildId: string): void;
-  setDirtySummary(summary: unknown): void;
 }
 
 // ── Layer config (read + write through port) ────────────────
