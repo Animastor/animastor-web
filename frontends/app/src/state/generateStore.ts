@@ -26,7 +26,7 @@ import { getJson, postJson, postJsonLong, putJson, sse, POLL_REQUEST_TIMEOUT_MS 
 import type { SseEvent } from '../api/client';
 import { requestPanelRefresh, sseEventRequestsPanelRefresh } from './panelRefresh';
 import type {
-  BookData, DiffSummary,
+  BookData,
   ProgressPanelResponse, WorkerCounts,
 } from '../api/models';
 import {
@@ -195,12 +195,9 @@ export function resetGenerationStatus(): void { setGenerationStatus('IDLE'); }
 // consumes identity through the package re-exports above — no inline copy
 // remains in the host.
 
-// ── Edit dirty indicator (GenerateViewModel.dirtySummary) ──
-// Server-computed book diff; EditPage shows "Dirty: N changed…" while set,
-// cleared on import/close. Its only source was the /regenerate answer — since
-// that route was removed (2026-11-28, ORCHESTRATION_V2 §11.3) nothing sets it.
-export const dirtySummary = signal<DiffSummary | null>(null);
-export function setDirtySummary(s: DiffSummary | null): void { dirtySummary.value = s; }
+// (The Edit «book changed» indicator — dirtySummary — is removed, owner
+// decision 28.11: its only source was the /regenerate answer, removed with the
+// legacy endpoints. Android parity: GenerateViewModel / EditFragment.)
 
 // ═══════════════════════════════════════════════════════════════
 //  FILE SLICE SEAMS (audit blocker B1 split)

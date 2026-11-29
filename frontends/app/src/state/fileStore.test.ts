@@ -56,7 +56,6 @@ function wireRealSeams(): void {
       bookId: generateStore.bookId,
       buildId: generateStore.buildId,
       phase: generateStore.phase,
-      dirtySummary: generateStore.dirtySummary,
       blankBookJustCreated: generateStore.blankBookJustCreated,
       loadBook: generateStore.loadBook,
     },
@@ -81,7 +80,6 @@ beforeEach(() => {
   // Step 20: errorMessage is fileStore-owned — seeded STALE so every success
   // path below proves the clear-on-entry (beginBookTransition) / clear-on-close.
   fileStore.errorMessage.value = 'stale';
-  generateStore.dirtySummary.value = { changed: [] } as never;
   generateStore.blankBookJustCreated.value = false;
   generateStore.isRegenerating.value = true; // flows must reset it
   position.value = { chapterId: 'old', sceneId: 'old', unitId: null, chunkId: null, unitIndex: 3 };
@@ -163,7 +161,6 @@ describe('importBookFromFile', () => {
     expect(JSON.parse(localStorage.getItem(BOOK_KEY)!)).toEqual({ id: 'b1', build: 'bd1' });
     // flow-start resets
     expect(generateStore.isRegenerating.value).toBe(false);
-    expect(generateStore.dirtySummary.value).toBeNull();
   });
 
   it('TXT path: import messages + play when assets exist', async () => {
@@ -285,8 +282,7 @@ describe('createBlankBook', () => {
 describe('closeBook', () => {
   it('clears identity + File screen state through the SHARED signals, tears down generation and releases the player', () => {
     generateStore.loadBook('b1', 'bd1');
-    generateStore.dirtySummary.value = { changed: [] } as never;
-    generateStore.phase.value = 'SCENE_READY';
+      generateStore.phase.value = 'SCENE_READY';
 
     fileStore.closeBook();
 
@@ -297,7 +293,6 @@ describe('closeBook', () => {
     expect(fileStore.errorMessage.value).toBeNull();
     expect(fileStore.importMessages.value).toEqual([]);
     expect(fileStore.navigationEvent.value).toBeNull();
-    expect(generateStore.dirtySummary.value).toBeNull();
     // shared position cleared
     expect(position.value).toEqual({ chapterId: null, sceneId: null, unitId: null, chunkId: null, unitIndex: 0 });
     // persisted session cleared
@@ -411,7 +406,6 @@ describe('shared session identity (no fork, cross-store interaction)', () => {
         bookId: generateStore.bookId,
         buildId: generateStore.buildId,
         phase: generateStore.phase,
-        dirtySummary: generateStore.dirtySummary,
         blankBookJustCreated: generateStore.blankBookJustCreated,
         loadBook: generateStore.loadBook,
       },

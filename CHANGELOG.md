@@ -3,6 +3,19 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-11-28 — удалена legacy-оркестрация (ветка `chore/remove-legacy-orchestration`)
+
+- Убран индикатор «книга изменена» на экране Редактора (решение владельца 28.11): `generateStore.dirtySummary` /
+  `setDirtySummary`, порт `setDirtySummary`, поле сессии File `dirtySummary`, разметка `edit-dirty` в `EditPage` и
+  её CSS-область, модель `DiffSummary`. Единственным источником значения был ответ удалённого `/regenerate`.
+  Индикатор героя (`heroModel.dirtySummary`, `HeroCard`) — другой и не тронут. Паритет: Android убирает тот же
+  индикатор (`EditFragment` / `GenerateViewModel`).
+- Генератор: убрана отрисовка строк `blocked` / `interrupted` — это состояния legacy-реестра задач, оркестрация v2
+  их не выдаёт (`aggregateToPanel` всегда `blocked:false` / `interrupted:false`). Остановленная строка — только
+  `failed` (▶ «Продолжить» / ■ «Снять» без изменений). Удалены ключи i18n `task_status_blocked`,
+  `task_status_interrupted`, `task_interrupted`, `task_blocked_no_worker` (последние два не использовались).
+  Пакет `@animastor/web-generator` не менялся.
+
 ## 2026-11-28 — удалены legacy-эндпоинты backend: чистка клиента (ветка `chore/remove-legacy-endpoints`)
 
 - `api/client.ts` `isNoStorePath`: из списка убраны `progress-panel` и `generation*` (роуты удалены на backend,

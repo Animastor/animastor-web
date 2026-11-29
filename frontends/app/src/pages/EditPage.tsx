@@ -22,8 +22,8 @@
 //    /locations/{id}, characters → /characters/{id}, voices → /voices/{id},
 //    global → /metadata. Passport overrides go in a separate PATCH without
 //    unit_id (server applies them to the scene).
-//  - Dirty indicator from generateStore.dirtySummary (server diff of the last
-//    regenerate); "Save *" while local edits are pending.
+//  - "Save *" while local edits are pending. (The server-diff «book changed»
+//    indicator is removed — owner decision 28.11.)
 //  - Position changes (Navigate/AI) reload the editor; unit navigation calls
 //    playbackStore.seekToPosition like the Android carousel.
 
@@ -44,7 +44,7 @@ import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
 import { useDesktopShell } from '../app/desktop';
 import {
-  bookId as bookIdSignal, buildId as buildIdSignal, dirtySummary as dirtySignal, onPlaybackPrepared,
+  bookId as bookIdSignal, buildId as buildIdSignal, onPlaybackPrepared,
 } from '../state/generateStore';
 import { navigateTo, position as positionSignal } from '../state/positionStore';
 import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
@@ -1958,9 +1958,6 @@ export function EditPage(props: { path?: string }) {
     );
   };
 
-  // ── Dirty indicator ──
-  const dirty = dirtySignal.value;
-
   // ── Tab content (rebuildContent) ──
   const renderContent = (): JSX.Element => {
     if (tab === CHAPTER_TAB) return <>{buildChapterFields(chapters[currentChIndex])}</>;
@@ -2262,11 +2259,6 @@ export function EditPage(props: { path?: string }) {
         </button>
       </div>
 
-      {/* Dirty indicator — server diff summary after regeneration */}
-      {dirty && ((dirty.changed ?? 0) + (dirty.added ?? 0) + (dirty.removed ?? 0)) > 0 && (
-        <div class="edit-dirty">{dirtyIndicatorText(dirty)}</div>
-      )}
-
       {/* Update-retry notice (reload recovery layer): shown while a failed
           reload is retrying with backoff — content on screen stays. */}
       {updateNotice && <div class="edit-update-notice">{t('edit_update_retrying')}</div>}
@@ -2411,14 +2403,6 @@ export function EditPage(props: { path?: string }) {
       )}
     </section>
   );
-}
-
-function dirtyIndicatorText(dirty: { changed?: number; added?: number; removed?: number }): string {
-  const parts: string[] = [];
-  if (dirty.changed) parts.push(`${dirty.changed} changed`);
-  if (dirty.added) parts.push(`${dirty.added} added`);
-  if (dirty.removed) parts.push(`${dirty.removed} removed`);
-  return `Dirty: ${parts.join(', ')}`;
 }
 
 // ── Carousel card — preview image + missing overlay. The card's height is

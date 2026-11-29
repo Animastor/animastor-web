@@ -2,7 +2,7 @@
 // ═══════════════════════════════════════════════════════════════
 //  GENERATOR — stopped row (задача K, 2026-11-05)
 // ═══════════════════════════════════════════════════════════════
-//  interrupted / blocked / failed rows look like an ordinary progress row:
+//  failed rows look like an ordinary progress row:
 //  name, ready/total, percent, the bar at its current fill, a short status in
 //  place of the timer, two small square icon buttons ▶ «Продолжить» /
 //  ■ «Снять». The DOM snapshots (__snapshots__/GeneratePage.stoppedRow.test.tsx.snap)
@@ -50,9 +50,9 @@ function row(state: 'interrupted' | 'blocked' | 'failed', over: Partial<TaskRow>
   };
 }
 
+// (2026-11-28: blocked / interrupted rows went with the legacy task registry —
+// orchestration v2 has only failed as a stopped state.)
 const STATES = [
-  ['interrupted', 'прервано'],
-  ['blocked', 'ожидает воркер'],
   ['failed', 'ошибка: Ошибка генерации — bad input'],
 ] as const;
 
@@ -90,7 +90,7 @@ describe('StoppedRow', () => {
 
   it('■ «Снять» → one /generate/stop for the command, the task id is dismissed; double tap ignored; no command', async () => {
     const { container } = render(
-      <StoppedRow row={row('interrupted')} name="Аудио" countText="2/5" status="прервано" caption={null} />,
+      <StoppedRow row={row('failed')} name="Аудио" countText="2/5" status="ошибка: x" caption={null} />,
     );
     await vi.advanceTimersByTimeAsync(STOPPED_ROW_ARM_MS + 10);
     const stop = container.querySelector('[aria-label="Снять"]') as Element;
@@ -99,13 +99,13 @@ describe('StoppedRow', () => {
     await vi.advanceTimersByTimeAsync(10);
     const urls = postJson.mock.calls.map((c) => String(c[0]));
     expect(urls).toEqual(['/book/b1/generate/stop']);
-    expect(postJson.mock.calls[0][1]).toEqual({ command_id: 'generation-audio-interrupted' });
-    expect([...dismissedTaskIds.value]).toEqual(['generation-audio-interrupted']);
+    expect(postJson.mock.calls[0][1]).toEqual({ command_id: 'generation-audio-failed' });
+    expect([...dismissedTaskIds.value]).toEqual(['generation-audio-failed']);
   });
 
   it('▶ «Продолжить» → exactly one /generate (mode missing, its own client_action_id)', async () => {
     const { container } = render(
-      <StoppedRow row={row('blocked')} name="Аудио" countText="2/5" status="ожидает воркер" caption={null} />,
+      <StoppedRow row={row('failed')} name="Аудио" countText="2/5" status="ошибка: x" caption={null} />,
     );
     await vi.advanceTimersByTimeAsync(STOPPED_ROW_ARM_MS + 10);
     const play = container.querySelector('[aria-label="Продолжить"]') as Element;
@@ -122,7 +122,7 @@ describe('StoppedRow', () => {
 
   it('taps within STOPPED_ROW_ARM_MS of the row appearing are ignored', async () => {
     const { container } = render(
-      <StoppedRow row={row('interrupted')} name="Аудио" countText="2/5" status="прервано" caption={null} />,
+      <StoppedRow row={row('failed')} name="Аудио" countText="2/5" status="ошибка: x" caption={null} />,
     );
     fireEvent.click(container.querySelector('[aria-label="Продолжить"]') as Element);
     fireEvent.click(container.querySelector('[aria-label="Снять"]') as Element);

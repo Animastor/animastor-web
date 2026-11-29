@@ -326,7 +326,7 @@ export function GeneratePage(props: { path?: string }) {
   // Active-jobs summary for the desktop header (plan §6): rows that are still
   // running (not done / not cancelled). VBook work appears as rows too, so a
   // single count covers all four worker sections.
-  // Stage 155: blocked / interrupted rows are stopped, not running.
+  // Stage 155: stopped (failed) rows are not running.
   const runningRows = panel.kind === 'rows' ? panel.rows.filter((r) => r.state === 'active') : [];
   const runningCount = runningRows.length;
   // isGenerating covers the poll gap after start (up to 1.5s) and the vbook
@@ -636,20 +636,17 @@ function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop: () => 
       </div>
     );
   }
-  // Задача K (2026-11-05) — a stopped command (failed / blocked / interrupted)
-  // looks like an ordinary progress row: name, ready/total, percent, the bar
-  // at its current fill; a short status in place of the timer and two small
-  // square icon buttons ▶ «Продолжить» / ■ «Снять». Nothing restarts by itself.
-  if (row.state === 'failed' || row.state === 'blocked' || row.state === 'interrupted') {
-    let status: string;
-    let caption: string | null = null;
-    if (row.state === 'failed') {
-      const f = failureText(row.errorClass, row.errorCode, row.errorMessage, row.type);
-      status = tf('task_status_failed', formatFailureText(t(f.key), f.arg));
-      caption = row.scope !== 'current_scene' && row.failedScene ? sceneCaption(row.failedScene) : null;
-    } else {
-      status = row.state === 'blocked' ? t('task_status_blocked') : t('task_status_interrupted');
-    }
+  // Задача K (2026-11-05) — a stopped command (failed) looks like an ordinary
+  // progress row: name, ready/total, percent, the bar at its current fill; a
+  // short status in place of the timer and two small square icon buttons
+  // ▶ «Продолжить» / ■ «Снять». Nothing restarts by itself.
+  // (2026-11-28, ORCHESTRATION_V2 этап 4: the blocked / interrupted rows were
+  // states of the legacy task registry — orchestration v2 never produces them,
+  // aggregateToPanel always says blocked:false / interrupted:false.)
+  if (row.state === 'failed') {
+    const f = failureText(row.errorClass, row.errorCode, row.errorMessage, row.type);
+    const status = tf('task_status_failed', formatFailureText(t(f.key), f.arg));
+    const caption = row.scope !== 'current_scene' && row.failedScene ? sceneCaption(row.failedScene) : null;
     return <StoppedRow row={row} name={name} countText={countText} status={status} caption={caption} />;
   }
   if (row.indeterminate) {
