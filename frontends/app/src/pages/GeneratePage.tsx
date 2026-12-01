@@ -12,6 +12,7 @@ import {
   audioEnabled, imageEnabled, videoEnabled, vbookEnabled, layerConfigSaving,
   setAudioEnabled, setImageEnabled, setVideoEnabled, setVBookEnabled,
   startGeneration, startVBookGeneration, cancelGeneration, cancelTask, retryStoppedTask, dismissStoppedTask, dismissedTaskIds,
+  dismissVBookFailure,
   fetchGenProgressPanel,
   checkAndRestoreGenerationState, checkVBookAgentStatus, computeProgressRows,
   resetGenerationStatus, onPlaybackPrepared,
@@ -408,8 +409,11 @@ export function GeneratePage(props: { path?: string }) {
             nothing in sequential mode; see AnalysisProgressPanel. */}
         <>
           <AnalysisProgressPanel />
-          {/* reasoning_budget_exhausted of the VBook analysis — plain words + a link to the provider settings */}
-          {isReasoningBudgetError(vbookProgress.value.message) && <ReasoningBudgetNotice provider={reasoningBudgetProvider(vbookProgress.value.message)} />}
+          {/* reasoning_budget_exhausted of the VBook window — plain words + a link to the provider settings.
+              Read from the FAILED row's reason (errorMessage), which survives the failure; message is reset. */}
+          {vbookProgress.value.stage === 'FAILED' && isReasoningBudgetError(vbookProgress.value.errorMessage) && (
+            <ReasoningBudgetNotice provider={reasoningBudgetProvider(vbookProgress.value.errorMessage)} />
+          )}
         </>
       </WorkerSection>
 
@@ -643,6 +647,13 @@ function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop: () => 
   // (2026-11-28, ORCHESTRATION_V2 этап 4: the blocked / interrupted rows were
   // states of the legacy task registry — orchestration v2 never produces them,
   // aggregateToPanel always says blocked:false / interrupted:false.)
+  // VBook window failed (agent session `failed`): a red status row with the
+  // reason and two small buttons ↻ (repeat this window — the same call as
+  // «Генерировать далее», only on click) / ✕ (remove the row). It never
+  // disappears by itself and never restarts by itself.
+  if (row.type === 'vbook' && row.state === 'failed') {
+    return <VBookFailedRow row={row} />;
+  }
   if (row.state === 'failed') {
     const f = failureText(row.errorClass, row.errorCode, row.errorMessage, row.type);
     const status = tf('task_status_failed', formatFailureText(t(f.key), f.arg));
@@ -694,6 +705,48 @@ function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop: () => 
       </div>
       {retryNote != null && <div class="gen-row__retryline">{retryNote}</div>}
       {causeNote != null && <div class="gen-row__note">{causeNote}</div>}
+    </div>
+  );
+}
+
+// VBook failure row — the ordinary status row of the section (owner decision
+// 05.11), red: «VBook — ошибка окна», the human reason in place of the timer,
+// ↻ repeat this window / ✕ remove. Same 400 ms arming as the stopped rows so
+// the tap that produced the row cannot fall through to its buttons.
+function VBookFailedRow({ row }: { row: TaskRow }) {
+  const armedAt = useRef(Date.now() + STOPPED_ROW_ARM_MS);
+  const inFlight = useRef(false);
+  const accept = (): boolean => {
+    const now = Date.now();
+    if (inFlight.current || now < armedAt.current) return false;
+    armedAt.current = now + STOPPED_ROW_ARM_MS;
+    return true;
+  };
+  const onRetry = () => {
+    if (!accept()) return;
+    inFlight.current = true;
+    void startVBookGeneration().finally(() => { inFlight.current = false; });
+  };
+  const onDismiss = () => {
+    if (!accept()) return;
+    dismissVBookFailure();
+  };
+  const status = row.errorMessage?.trim() ? row.errorMessage : t('vbook_failed_generic');
+  return (
+    <div class="gen-row gen-row--stopped gen-row--failed" data-state="failed">
+      <div class="gen-row__line">
+        <span class="gen-row__name">{t('vbook_failed_row')}</span>
+        <span class="gen-row__status" title={status}>{status}</span>
+        <button type="button" class="gen-row__stop gen-row__continue" aria-label={t('vbook_failed_retry')} title={t('vbook_failed_retry')} onClick={onRetry}>
+          <IconPlay width={18} height={18} />
+        </button>
+        <button type="button" class="gen-row__stop gen-row__dismiss" aria-label={t('task_dismiss')} title={t('task_dismiss')} onClick={onDismiss}>
+          <IconStop width={18} height={18} />
+        </button>
+      </div>
+      <div class="gen-row__bar">
+        <div class="gen-row__bar-fill gen-row__bar-fill--stopped" style={{ width: '0%' }} />
+      </div>
     </div>
   );
 }

@@ -85,6 +85,10 @@ export interface ProgressEvent {
   window_total_scenes?: number | null;
   window_start_scene?: number | null;
   message?: string | null;
+  /** Terminal error only (stage == "error"): machine code + who answered
+   *  (bootstrap.js errorProgressFields — reasoning_budget_exhausted etc.). */
+  error_code?: string | null;
+  provider_source?: string | null;
   // Parallel analysis fields (type == "analysis")
   task?: string | null;
   status?: string | null;

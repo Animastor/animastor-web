@@ -331,6 +331,30 @@ describe('computeProgressRows — VBook row', () => {
     const s = computeProgressRows(h.ctx, null, createIdleVBookProgress(), LABELS);
     expect(s.kind).toBe('hidden');
   });
+
+  it('FAILED → a failed row with the reason; never expires on its own', () => {
+    const h = harness();
+    startGenerationTimer(h.ctx.timer, NOW - 5_000);
+    const vbook = { ...createAnalyzingVBookProgress(), stage: 'FAILED' as const, errorMessage: 'The model exhausted its token limit', errorCode: 'reasoning_budget_exhausted', sessionId: 's1' };
+    const s = computeProgressRows(h.ctx, null, vbook, LABELS);
+    expect(s.kind).toBe('rows');
+    if (s.kind !== 'rows') return;
+    const row = s.rows[0];
+    expect(row.type).toBe('vbook');
+    expect(row.state).toBe('failed');
+    expect(row.done).toBe(false);
+    expect(row.errorMessage).toBe('The model exhausted its token limit');
+    expect(row.errorCode).toBe('reasoning_budget_exhausted');
+    // No spinner: the session is no longer regenerating (timer/label release).
+    expect(h.effects.regenerating).toEqual([false]);
+    // Well past the 10s done-row display window — the row is still there.
+    h.ctx.now = NOW + 60_000;
+    const later = computeProgressRows(h.ctx, null, vbook, LABELS);
+    expect(later.kind).toBe('rows');
+    if (later.kind !== 'rows') return;
+    expect(later.rows).toHaveLength(1);
+    expect(later.rows[0].state).toBe('failed');
+  });
 });
 
 describe('tracking state helpers', () => {

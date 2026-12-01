@@ -301,7 +301,22 @@ export function computeProgressRows(
   // ── VBook worker (local state) ──
   if (vbookProg != null && vbookProg.stage !== 'IDLE') {
     const vbookElapsed = timer.startedAt > 0 ? Math.floor((now - timer.startedAt) / 1000) : 0;
-    if (vbookProg.stage === 'COMPLETED') {
+    if (vbookProg.stage === 'FAILED') {
+      // The window failed (backend agent session `failed`): an ordinary status
+      // row, red, with the reason and no auto-restart. It has NO 10s display
+      // window — `done` stays false, so the per-row expiry below never drops
+      // it; only the user (✕ / the next generation command) removes it.
+      rows.push({
+        taskId: 'vbook', type: 'vbook', label: labels.vbookLabel, scope: 'whole_book',
+        chapterId: null, sceneId: null, sceneLabel: null, chapterLabel: null,
+        endSceneLabel: null, endChapterLabel: null,
+        ready: 0, total: 1, percent: 0, done: false, countText: null,
+        indeterminate: false, cancelled: false, state: 'failed', blockedType: null,
+        errorClass: null, errorCode: vbookProg.errorCode, errorMessage: vbookProg.errorMessage,
+        failedScene: null, retrying: false, retryNo: null, retryMax: null, retryAt: null,
+        elapsedSeconds: vbookElapsed, frozen: false,
+      });
+    } else if (vbookProg.stage === 'COMPLETED') {
       const vbookKey = rowTaskKey('vbook', 'vbook', null, null);
       if (!tracking.taskCompletedAt.has(vbookKey)) tracking.taskCompletedAt.set(vbookKey, now);
       if (!tracking.taskFrozenElapsed.has(vbookKey)) tracking.taskFrozenElapsed.set(vbookKey, vbookElapsed);
@@ -407,7 +422,11 @@ export function computeProgressRows(
   // a blocked/interrupted row waits for a new command — nothing is running)
   const anyActive = rows.some((r) => r.state === 'active');
   if (!anyActive) {
-    // All remaining workers done but still within the 10s display window
+    // All remaining workers done but still within the 10s display window.
+    // Only stopped rows left (failed VBook window / a stopped GPU command) →
+    // nothing is running any more: release the session latch so the header
+    // stops claiming work in flight and the button offers the next command.
+    if (!rows.some((r) => r.done)) ctx.setRegenerating(false);
     return { kind: 'rows', rows };
   }
 

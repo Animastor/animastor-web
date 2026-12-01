@@ -978,6 +978,11 @@ const dict = {
     progress_cover_generating: 'Генерация обложки...',
     progress_vbook_analyzing: 'Анализ...',
     progress_vbook_scenes: '{0}/{1}',
+    // Failed VBook window (backend agent session `failed`): the red row of the
+    // VBook section, ↻ repeat this window / ✕ remove the row.
+    vbook_failed_row: 'VBook — ошибка окна',
+    vbook_failed_generic: 'Окно не сгенерировано — причина неизвестна',
+    vbook_failed_retry: 'Повторить это окно',
     // VBook agent stage statuses (PROGRESS_STAGES) — 1:1 with Android strings.xml.
     // The backend sends a machine stage/step_type id; the client maps it here
     // so the status follows the UI language instead of the backend's Russian text.
@@ -2017,6 +2022,11 @@ const dict = {
     progress_cover_generating: 'Generating cover...',
     progress_vbook_analyzing: 'Analyzing...',
     progress_vbook_scenes: '{0}/{1}',
+    // Failed VBook window (backend agent session `failed`): the red row of the
+    // VBook section, ↻ repeat this window / ✕ remove the row.
+    vbook_failed_row: 'VBook — window failed',
+    vbook_failed_generic: 'The window was not generated — reason unknown',
+    vbook_failed_retry: 'Repeat this window',
     // VBook agent stage statuses (PROGRESS_STAGES) — 1:1 with Android strings.xml.
     // The backend sends a machine stage/step_type id; the client maps it here
     // so the status follows the UI language instead of the backend's Russian text.
