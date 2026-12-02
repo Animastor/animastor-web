@@ -35,6 +35,8 @@ export {
   applyAgentStatus,
   createAnalyzingVBookProgress,
   createIdleVBookProgress,
+  failedVBookProgress,
+  isFailedVBookProgressDismissed,
   vbookProgressFromEvent,
 } from './vbookProgress';
 export type { AgentStatusLike, VBookProgress, VBookStage } from './vbookProgress';

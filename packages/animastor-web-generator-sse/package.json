@@ -1,6 +1,6 @@
 {
   "name": "@animastor/web-generator-sse",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "SSE stream orchestration for Animastor generation progress. Manages the reconnect loop, epoch-guarded event routing, and error handling. The host owns the AbortController and SSE connection; this package consumes the stream and routes events through @animastor/web-generator.",
   "keywords": [
     "animastor",
@@ -40,7 +40,7 @@
     "prepublishOnly": "npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
-    "@animastor/web-generator": "^0.1.0"
+    "@animastor/web-generator": "^0.4.0"
   },
   "devDependencies": {
     "happy-dom": "^20.14.0",

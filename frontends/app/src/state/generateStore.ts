@@ -58,8 +58,9 @@ import {
   bookId, buildId,
 } from '@animastor/web-book-session';
 import {
-  applyAnalysisEvent, analysisOverallPercent as analysisOverallPercentDomain,
-  computeProgressRows as computeProgressRowsDomain, createGenerationTimer, createIdleVBookProgress,
+  applyAgentStatus, applyAnalysisEvent, analysisOverallPercent as analysisOverallPercentDomain,
+  computeProgressRows as computeProgressRowsDomain, createAnalyzingVBookProgress, createGenerationTimer, createIdleVBookProgress,
+  isFailedVBookProgressDismissed,
   createInitialAnalysisProgress, createProgressTrackingState, elapsedSeconds, formatTimerText,
   failedSceneCaption, failureText, formatFailureText,
   hasAnyProgress as hasAnyProgressDomain, resetProgressTracking, retryCommandFor, retryLine,
@@ -70,7 +71,7 @@ import {
   createVBookPollState,
   startVBookGeneration as startVBookGenerationDomain,
 } from '@animastor/web-generator-vbook';
-import type { VBookAgentPorts } from '@animastor/web-generator-vbook';
+import type { AgentStatusWire, VBookAgentPorts } from '@animastor/web-generator-vbook';
 import type {
   AgentStatusLike, AnalysisProgress, AnalysisStatus, AnalysisTaskRow,
   FailedSceneRef, GenerationTimerState, ProgressEventSink, ProgressPanelState, ProgressTrackingState,
@@ -521,9 +522,28 @@ const vbookAgentPorts: VBookAgentPorts = {
   },
 };
 
-/** Poll /agent-status once and update vbookProgress (checkVBookAgentStatus). */
+/** The agent session whose FAILED row the user removed with ✕ (the backend
+ *  keeps reporting the same terminal session until a new window runs). */
+export const dismissedVBookFailureSessionId = signal<string | null>(null);
+
+/** ✕ of the red VBook failure row — local only: no backend call, the failed
+ *  window is not cancelled on the server (already terminal). The next
+ *  generation command removes the row anyway (startVBookGeneration resets
+ *  the progress; startGeneration calls this). */
+export function dismissVBookFailure(): void {
+  dismissedVBookFailureSessionId.value = vbookProgress.value.sessionId;
+  clearVBookProgress();
+}
+
+/** Poll /agent-status once and update vbookProgress (checkVBookAgentStatus).
+ *  A FAILED row the user removed is not resurrected by the 1.5s panel poll. */
 export async function checkVBookAgentStatus(): Promise<VBookProgress> {
-  return checkVBookAgentStatusDomain(vbookAgentPorts);
+  const p = await checkVBookAgentStatusDomain(vbookAgentPorts);
+  if (isFailedVBookProgressDismissed(p, dismissedVBookFailureSessionId.value)) {
+    clearVBookProgress();
+    return vbookProgress.value;
+  }
+  return p;
 }
 
 /** Start VBook AI-agent generation (bootstrap / bootstrap-next-window + poll). */
@@ -791,6 +811,9 @@ export async function startGeneration(req: GenerationRequest, action: UserAction
   setGenerationStatus('RUNNING');
   isRegenerating.value = true;
   progressTracking.newGenerationPending = true;
+  // «Следующая команда генерации тоже убирает её»: a new GPU command removes
+  // the red VBook failure row (it is a terminal notice, not live progress).
+  if (vbookProgress.value.stage === 'FAILED') dismissVBookFailure();
   if (armed.startedTimer) startTimer();
   startProgressStream(bId);
   try {
@@ -1012,6 +1035,27 @@ export async function dismissStoppedTask(row: TaskRow): Promise<boolean> {
   return ok;
 }
 
+/** Fill the VBook progress from the /agent-status poll taken at screen open
+ *  (bug 8 of the recon): a window that is still running shows its spinner
+ *  row again; a window that failed while the tab was closed shows the red
+ *  FAILED row (unless the user already removed that session's row). A paused
+ *  window stays quiet — its green row belongs to the click that ran it, not
+ *  to a fresh screen open. */
+function restoreVBookProgressFromAgentStatus(status: AgentStatusWire | null): void {
+  if (!status) return;
+  if (status.session_status === 'failed') {
+    const restored = applyAgentStatus(createIdleVBookProgress(), status);
+    if (isFailedVBookProgressDismissed(restored, dismissedVBookFailureSessionId.value)) return;
+    vbookProgress.value = restored;
+    setGenerationStatus('ERROR');
+    return;
+  }
+  if (status.active === true) {
+    vbookProgress.value = applyAgentStatus(createAnalyzingVBookProgress(), status);
+    setGenerationStatus('RUNNING');
+  }
+}
+
 /**
  * On entering the Generate screen — restore UI state if active generation work
  * survived a backend restart (checkAndRestoreGenerationState). Called once,
@@ -1022,13 +1066,19 @@ export async function checkAndRestoreGenerationState(): Promise<void> {
   if (!currentBookId) return;
   if (isRegenerating.value) return;
   try {
-    const [panel, counts] = await Promise.all([
+    const [panel, counts, agentStatus] = await Promise.all([
       // no-store by default (api/client.ts isNoStorePath) — О1
       fetchGenProgressPanel(currentBookId, { timeoutMs: POLL_REQUEST_TIMEOUT_MS }),
       getJson<WorkerCounts>('/worker/counts', { timeoutMs: POLL_REQUEST_TIMEOUT_MS }),
+      // The VBook window's source of truth after a reload is /agent-status,
+      // not the aborted POST answer (a phone can drop the long POST).
+      getJson<AgentStatusWire>(`/book/${encodeURIComponent(currentBookId)}/agent-status`, { timeoutMs: POLL_REQUEST_TIMEOUT_MS })
+        .catch(() => null),
     ]);
+    restoreVBookProgressFromAgentStatus(agentStatus);
     const hasActiveGpuTasks = panel.any_incomplete;
-    const hasActiveWorkers = hasActiveGpuTasks || (counts.active_vbook ?? 0) > 0;
+    const vbookRunning = agentStatus?.active === true;
+    const hasActiveWorkers = hasActiveGpuTasks || (counts.active_vbook ?? 0) > 0 || vbookRunning;
     if (hasActiveWorkers) {
       console.log('checkAndRestoreGenerationState: active workers found — restoring generation state');
       isRegenerating.value = hasActiveGpuTasks;

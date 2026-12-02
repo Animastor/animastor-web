@@ -182,6 +182,33 @@ describe('checkAgentStatus', () => {
     const result = await checkAgentStatus(ports);
     expect(result.stage).toBe('IDLE');
   });
+
+  it('a failed session becomes FAILED with the human reason — never COMPLETED', async () => {
+    const rec = makeRecording();
+    const { ports, transport } = makePorts(rec);
+    ports.state.setVBookProgress(createAnalyzingVBookProgress());
+    transport.getJson.mockResolvedValueOnce({
+      active: false,
+      session_status: 'failed',
+      session_id: 's1',
+      progress_msg: 'Ошибка: The model exhausted its token limit on reasoning. Provider: personal.',
+    });
+    const result = await checkAgentStatus(ports);
+    expect(result.stage).toBe('FAILED');
+    expect(result.errorMessage).toContain('exhausted its token limit');
+    expect(result.sessionId).toBe('s1');
+    expect(rec.status).not.toContain('SUCCESS');
+  });
+
+  it('does not resurrect the old failed session while a new POST of this tab is in flight', async () => {
+    const rec = makeRecording();
+    const { ports, transport } = makePorts(rec);
+    ports.poll.isBootstrapInFlight = () => true;
+    ports.state.setVBookProgress(createAnalyzingVBookProgress());
+    transport.getJson.mockResolvedValueOnce({ active: false, session_status: 'failed', progress_msg: 'boom' });
+    const result = await checkAgentStatus(ports);
+    expect(result.stage).toBe('ANALYZING');
+  });
 });
 
 // ── pollVBookProgress ─────────────────────────────────────────
@@ -275,6 +302,25 @@ describe('pollVBookProgress', () => {
     // Host parity: the error path does NOT write a COMPLETED stage — only
     // the inactive path does; the panel poll reconciles the stage later.
     expect(rec.status.length).toBe(1);
+  });
+
+  it('a failed session ends the loop as FAILED — no SUCCESS, no success finalization', async () => {
+    const rec = makeRecording();
+    const { ports, transport } = makePorts(rec);
+    ports.state.setVBookProgress(createAnalyzingVBookProgress());
+    transport.getJson.mockResolvedValue({
+      active: false,
+      session_status: 'failed',
+      session_id: 's1',
+      progress_msg: 'Ошибка: reasoning exceeded',
+    });
+    await pollVBookProgress(ports, 'book-1', 0, { pollIntervalMs: 0, errorIntervalMs: 0 });
+    const after = ports.state.getVBookProgress();
+    expect(after.stage).toBe('FAILED');
+    expect(after.errorMessage).toBe('Ошибка: reasoning exceeded');
+    expect(rec.status).toContain('ERROR');
+    expect(rec.status).not.toContain('SUCCESS');
+    expect(rec.finalized).toBe(0);
   });
 
   it('stops silently when the host bumps the poll token (stale session)', async () => {
@@ -407,6 +453,28 @@ describe('startVBookGeneration', () => {
     expect(rec.clears).toBe(0);
     expect(ports.state.getVBookProgress().stepType).toBe('create_visual_prompts');
     expect(rec.finalized).toBe(1);
+  });
+
+  it('keeps the progress block as FAILED when the aborted POST left a failed session', async () => {
+    const rec = makeRecording();
+    const { ports, transport } = makePorts(rec);
+    transport.getJson.mockImplementation(async (path: string) => {
+      if (path.includes('/status')) return { ready: true };
+      return {
+        active: false,
+        session_status: 'failed',
+        session_id: 's1',
+        progress_msg: 'Ошибка: The model exhausted its token limit on reasoning. Provider: personal.',
+      };
+    });
+    transport.postJsonLong.mockRejectedValueOnce(new Error('Request timeout'));
+    await startVBookGeneration(ports, { pollIntervalMs: 0 });
+    const after = ports.state.getVBookProgress();
+    expect(after.stage).toBe('FAILED');
+    expect(after.errorMessage).toContain('exhausted its token limit');
+    expect(rec.clears).toBe(0);
+    expect(rec.status).toContain('ERROR');
+    expect(rec.finalized).toBe(0);
   });
 
   it('tears the progress down when the agent is genuinely dead after a failure', async () => {

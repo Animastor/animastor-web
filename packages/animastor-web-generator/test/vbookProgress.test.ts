@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyAgentStatus, createAnalyzingVBookProgress, createIdleVBookProgress,
-  vbookProgressFromEvent,
+  failedVBookProgress, isFailedVBookProgressDismissed, vbookProgressFromEvent,
 } from '../src/vbookProgress';
 
 describe('vbookProgressFromEvent — SSE vbook branch', () => {
@@ -94,15 +94,82 @@ describe('applyAgentStatus — /agent-status merge', () => {
 });
 
 describe('factories', () => {
-  it('idle: stage IDLE, no scenes, no message, no step type', () => {
+  it('idle: stage IDLE, no scenes, no message, no step type, no failure', () => {
     expect(createIdleVBookProgress()).toEqual({
       stage: 'IDLE', sceneIndex: -1, scenesInWindow: 0, totalScenes: null, windowIndex: 0, message: null, stepType: null,
+      errorMessage: null, errorCode: null, sessionId: null,
     });
   });
 
   it('analyzing: stage ANALYZING, window of 1', () => {
     expect(createAnalyzingVBookProgress()).toEqual({
       stage: 'ANALYZING', sceneIndex: -1, scenesInWindow: 1, totalScenes: null, windowIndex: 0, message: null, stepType: null,
+      errorMessage: null, errorCode: null, sessionId: null,
     });
+  });
+});
+
+describe('FAILED window (backend agent session `failed`)', () => {
+  it('SSE stage "error" → FAILED with the reason and the machine code', () => {
+    const p = vbookProgressFromEvent({
+      type: 'vbook', stage: 'error', message: '✗ Ошибка: The model exhausted its token limit on reasoning',
+      error_code: 'reasoning_budget_exhausted',
+    });
+    expect(p.stage).toBe('FAILED');
+    expect(p.errorMessage).toBe('✗ Ошибка: The model exhausted its token limit on reasoning');
+    expect(p.errorCode).toBe('reasoning_budget_exhausted');
+    // The progress message stays empty — FAILED has its own reason field.
+    expect(p.message).toBeNull();
+  });
+
+  it('SSE stage "error" without message → FAILED with no reason', () => {
+    const p = vbookProgressFromEvent({ type: 'vbook', stage: 'error' });
+    expect(p.stage).toBe('FAILED');
+    expect(p.errorMessage).toBeNull();
+    expect(p.errorCode).toBeNull();
+  });
+
+  it('/agent-status session_status "failed" → FAILED with progress_msg as the reason', () => {
+    const p = applyAgentStatus(createAnalyzingVBookProgress(), {
+      active: false,
+      session_status: 'failed',
+      session_id: '498d5cf7-af64-438f-a89c-ba87681d6f21',
+      progress_msg: 'Ошибка: The model exhausted its token limit on reasoning (finish_reason=length, empty content). Provider: personal.',
+    });
+    expect(p.stage).toBe('FAILED');
+    expect(p.errorMessage).toContain('exhausted its token limit');
+    // /agent-status carries no machine code — the row falls back to the text.
+    expect(p.errorCode).toBeNull();
+    expect(p.sessionId).toBe('498d5cf7-af64-438f-a89c-ba87681d6f21');
+    expect(p.message).toBeNull();
+  });
+
+  it('failed merge keeps the last known window counters and the session id', () => {
+    const prev = { ...createAnalyzingVBookProgress(), sceneIndex: 1, scenesInWindow: 3, totalScenes: 9, windowIndex: 2, sessionId: 's1' };
+    const p = applyAgentStatus(prev, { active: false, session_status: 'failed', progress_msg: 'boom' });
+    expect(p.scenesInWindow).toBe(3);
+    expect(p.sceneIndex).toBe(1);
+    expect(p.totalScenes).toBe(9);
+    expect(p.windowIndex).toBe(2);
+    expect(p.sessionId).toBe('s1');
+  });
+
+  it('failedVBookProgress builds the terminal state; whitespace reason → null', () => {
+    const p = failedVBookProgress('  reason  ', 'code', 'sid');
+    expect(p.stage).toBe('FAILED');
+    expect(p.errorMessage).toBe('  reason  ');
+    expect(p.errorCode).toBe('code');
+    expect(p.sessionId).toBe('sid');
+    const empty = failedVBookProgress('   ');
+    expect(empty.errorMessage).toBeNull();
+    expect(empty.errorCode).toBeNull();
+    expect(empty.sessionId).toBeNull();
+  });
+
+  it('isFailedVBookProgressDismissed matches only FAILED rows of the same session', () => {
+    const p = failedVBookProgress('x', null, 's1');
+    expect(isFailedVBookProgressDismissed(p, 's1')).toBe(true);
+    expect(isFailedVBookProgressDismissed(p, 's2')).toBe(false);
+    expect(isFailedVBookProgressDismissed(createAnalyzingVBookProgress(), null)).toBe(false);
   });
 });

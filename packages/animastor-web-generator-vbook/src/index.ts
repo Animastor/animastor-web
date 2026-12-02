@@ -227,6 +227,17 @@ export async function checkAgentStatus(ports: VBookAgentPorts): Promise<VBookPro
     const status = await ports.transport.getJson<AgentStatusWire>(
       `/book/${encodeURIComponent(bid)}/agent-status`,
     );
+    // A failed agent session is a TERMINAL window outcome, not “inactive →
+    // Done”: /agent-status reports status `failed` with the human reason in
+    // progress_msg (and no machine code). Show it as FAILED and keep it —
+    // only the user (✕ / the next command) removes the row.
+    if (status.session_status === 'failed') {
+      // A fresh POST of this tab may already be running while the previous
+      // failed session is still the latest row — never resurrect it then.
+      if (ports.poll.isBootstrapInFlight?.()) return ports.state.getVBookProgress();
+      updateVBookProgress(ports.state, status);
+      return ports.state.getVBookProgress();
+    }
     // 'paused' = the CURRENT window finished and the agent is idle,
     // waiting for the user to press "Генерировать далее" (manual
     // continuation) — that is a terminal state for this window, so it
@@ -297,6 +308,14 @@ export async function pollVBookProgress(
       const status = await ports.transport.getJson<AgentStatusWire>(
         `/book/${encodeURIComponent(bookId)}/agent-status`,
       );
+      // Failed window: terminal. Show the reason (FAILED row) and stop this
+      // loop WITHOUT the success handoff (no SUCCESS status, no
+      // applyGenerationResults, no green “Done”).
+      if (status.session_status === 'failed') {
+        updateVBookProgress(ports.state, status);
+        ports.state.setGenerationStatus('ERROR');
+        return;
+      }
       // 'paused' = the current window is complete; the agent is idle,
       // waiting for the user to press "Генерировать далее" (manual
       // continuation — one window per click). Finalize this window
@@ -437,7 +456,7 @@ export async function startVBookGeneration(
     // poller track it to completion. Only tear down on a genuine failure
     // (no active session).
     try {
-      const status = await ports.transport.getJson<{ active: boolean; session_status?: string | null }>(
+      const status = await ports.transport.getJson<AgentStatusWire>(
         `/book/${encodeURIComponent(bid)}/agent-status`,
       );
       // Keep the UI alive if the agent is still running, or if the window
@@ -445,6 +464,13 @@ export async function startVBookGeneration(
       // window immediately with the real counter (green "3/3").
       if (status.active || status.session_status === 'paused') {
         await pollVBookProgress(ports, bid, token, config);
+        return;
+      }
+      // The window died (client abort + backend `failed`): show the reason
+      // instead of silently clearing the progress block.
+      if (status.session_status === 'failed') {
+        updateVBookProgress(ports.state, status);
+        ports.state.setGenerationStatus('ERROR');
         return;
       }
     } catch { /* agent-status unavailable — fall through to teardown */ }
