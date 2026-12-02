@@ -26,7 +26,6 @@ import { getJson, postJson, postJsonLong, putJson, sse, POLL_REQUEST_TIMEOUT_MS 
 import type { SseEvent } from '../api/client';
 import { requestPanelRefresh, sseEventRequestsPanelRefresh } from './panelRefresh';
 import type {
-  BookData,
   ProgressPanelResponse, WorkerCounts,
 } from '../api/models';
 import {
@@ -37,6 +36,7 @@ import { createLayerConfigSync } from '../features/generation/layerSync';
 import { sceneRefs } from '../api/models';
 import type { SceneRef } from '../api/models';
 import { navigateTo, position } from './positionStore';
+import { refreshBookStructure } from './bookStructure';
 import { t, tf, vbookStageLabel } from '../app/i18n';
 import { classifyStartError, layerLabels } from '../features/generation/commandErrors';
 // Generate API v2 (ADR ORCHESTRATION_V2 §11.1–11.2): /generate, /generate/stop,
@@ -888,7 +888,7 @@ export async function applyGenerationResults(): Promise<void> {
   const bid = bookId.value;
   if (!bid) return;
   try {
-    const bookData = await getJson<BookData>(`/book/${encodeURIComponent(bid)}`);
+    const bookData = await refreshBookStructure(bid);
     const scenes = sceneRefs(bookData);
     if (scenes.length === 0) {
       console.warn('applyGenerationResults: book has 0 scenes — skipping playback refresh');

@@ -50,7 +50,7 @@ import type { Signal } from '@preact/signals';
 import { getJson, postJson, postMultipart } from '../api/client';
 import { t } from '../app/i18n';
 import type {
-  AssetsStateResponse, BookData, BookStatus, ImportResponse, RecentBooksResponse,
+  AssetsStateResponse, BookStatus, ImportResponse, RecentBooksResponse,
 } from '../api/models';
 import { sceneRefs } from '../api/models';
 import type { SceneRef } from '../api/models';
@@ -58,6 +58,7 @@ import { navigateTo, clearPosition } from './positionStore';
 import { resolveLanguage } from '../app/theme';
 import { readPersistedBookSession } from '@animastor/web-book-session';
 import { markBookOpened } from '../features/myBooks/myBooksApi';
+import { refreshBookStructure } from './bookStructure';
 
 /** File-local structural mirror of the shared phase union (host adapter
  *  bridges it to generateStore's `phase` signal — NOT a separate value). */
@@ -215,7 +216,7 @@ export async function importBookFromFile(file: File): Promise<void> {
     const bId = res.book_id;
     session.loadBook(bId, res.build_id ?? '');
     markBookOpened(bId);
-    const bookData = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`).catch(() => null);
+    const bookData = await refreshBookStructure(bId).catch(() => null);
     const scenes = bookData ? sceneRefs(bookData) : [];
     const first = scenes.find((s) => s.sceneType === 'cover') ?? scenes[0] ?? null;
     navigateTo({ chapterId: first?.chapterId ?? null, sceneId: first?.sceneId ?? null, unitIndex: 0 });
@@ -297,7 +298,7 @@ export async function restoreBookSession(): Promise<boolean> {
 
   session.loadBook(id, bld);
   try {
-    const bookData = await getJson<BookData>(`/book/${encodeURIComponent(id)}`);
+    const bookData = await refreshBookStructure(id);
     const bId = bookData.manifest?.book_id || id;
     // A ?book= deep link / import may have opened another book while we were
     // fetching — never clobber it with the restored session.
@@ -325,7 +326,7 @@ export async function openBookById(param: string): Promise<void> {
   if (!id) return;
   beginBookTransition();
   try {
-    const bookData = await getJson<BookData>(`/book/${encodeURIComponent(id)}`);
+    const bookData = await refreshBookStructure(id);
     const bId = bookData.manifest?.book_id || id;
     session.loadBook(bId, bookData.manifest?.build_id || '');
     markBookOpened(bId);
@@ -385,7 +386,7 @@ export async function createBlankBook(): Promise<string | null> {
     const bId = res.book_id;
     session.loadBook(bId, '');
     markBookOpened(bId);
-    const bookData = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
+    const bookData = await refreshBookStructure(bId);
     const scenes = sceneRefs(bookData);
     const first = scenes.find((s) => s.sceneType === 'cover') ?? scenes[0] ?? null;
     navigateTo({ chapterId: first?.chapterId ?? null, sceneId: first?.sceneId ?? null, unitIndex: 0 });

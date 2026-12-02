@@ -19,6 +19,7 @@ import { applyTheme, applyLanguage } from './app/theme';
 import { playerPorts } from './app/playerAdapters';
 import { bookId } from './state/generateStore';
 import { restoreBookSession } from './state/fileStore';
+import { wireBookStructureFreshness } from './state/bookStructure';
 import { authMe } from './state/authStore';
 import { navigatorPorts } from './app/navigatorAdapters';
 import { filePorts } from './app/fileAdapters';
@@ -31,6 +32,10 @@ wirePlaybackCoordination(playerPorts);
 // PlayFragment.onPause/onResume equivalent — pause on document.hidden, save /
 // restore playback position via sessionStorage (stage 7, 06 §1.8).
 wirePlaybackLifecycle();
+// Book structure freshness (reports/2026-12-02/book-structure-refresh.md):
+// writes / finished bootstrap windows / status answers / invalidations decide
+// when the held GET /book/:id copy must be refetched. Wired before the restore.
+wireBookStructureFreshness();
 // MainActivity cold-start session restore equivalent — reopen the last book
 // (validated against the server, falling back to the most recent server book)
 // so a page reload / new device keeps the open book.
