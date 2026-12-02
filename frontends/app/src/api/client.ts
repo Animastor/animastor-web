@@ -86,7 +86,57 @@ function withTimeout(signal: AbortSignal | null | undefined, timeoutMs: number):
   };
 }
 
+// ── Request observers (book-structure-refresh, 2026-12-02) ──
+// One app-wide tap on the JSON request pipeline so a shared cache (the book
+// structure store, state/bookStructure.ts) learns about writes and status
+// answers WITHOUT every call site having to remember it. Observers are told
+// after the response (or failure) and can never break the request.
+export interface RequestObservation {
+  method: string;
+  /** Endpoint-relative path (without API_BASE), query included. */
+  path: string;
+  /** HTTP status; 0 when the request failed before a response arrived. */
+  status: number;
+  ok: boolean;
+  /** Parsed JSON body of a successful response (undefined otherwise). */
+  body?: unknown;
+}
+const requestObservers = new Set<(o: RequestObservation) => void>();
+/** Subscribe to finished JSON requests; returns the unsubscribe function. */
+export function observeRequests(fn: (o: RequestObservation) => void): () => void {
+  requestObservers.add(fn);
+  return () => { requestObservers.delete(fn); };
+}
+function notifyObservers(o: RequestObservation): void {
+  requestObservers.forEach((fn) => {
+    try { fn(o); } catch (e) { console.error('[api/client] request observer failed', e); }
+  });
+}
+
 async function request<T>(path: string, init: RequestInit = {}, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  let observed = false;
+  const observe = (status: number, ok: boolean, body?: unknown) => {
+    if (observed) return;
+    observed = true;
+    if (requestObservers.size) notifyObservers({ method, path, status, ok, body });
+  };
+  try {
+    const value = await requestInner<T>(path, init, timeoutMs, observe);
+    observe(200, true, value);
+    return value;
+  } catch (e) {
+    observe((e as { status?: number } | null)?.status ?? 0, false);
+    throw e;
+  }
+}
+
+async function requestInner<T>(
+  path: string,
+  init: RequestInit,
+  timeoutMs: number,
+  observe: (status: number, ok: boolean, body?: unknown) => void,
+): Promise<T> {
   const { signal, timedOut, clear } = withTimeout(init.signal, timeoutMs);
   try {
     const res = await fetch(API_BASE + path, {
@@ -110,8 +160,10 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs: numbe
       notifyLoginRequired(path, res.status);
       throw new ApiError(msg, res.status, errorBodyCode(body), body);
     }
-    if (res.status === 204) return undefined as T;
-    return (await res.json()) as T;
+    if (res.status === 204) { observe(204, true, undefined); return undefined as T; }
+    const json = (await res.json()) as T;
+    observe(res.status, true, json);
+    return json;
   } catch (e) {
     if (timedOut()) throw new ApiError('Request timeout', 408);
     throw e;
@@ -129,6 +181,12 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs: numbe
 // `Cache-Control: no-store` on the same paths). Paths are endpoint-relative
 // (without API_BASE), the query string is ignored.
 const NO_STORE_GET_PATHS: readonly RegExp[] = [
+  // GET /book/:id — the book structure (manifest + chapters + scene_list). Same
+  // URL, content changes under the client (bootstrap / next window / AI patch):
+  // a cached pre-bootstrap copy (0 chapters) left the Navigator empty after
+  // bootstrap (reports/2026-12-02/book-structure-refresh.md). Anchored — the
+  // media / download routes under /book/:id/<sub> keep the browser default.
+  /^\/book\/[^/?]+\/?(?:\?|$)/,
   // /book/:id/{progress-stream,assets-state,status,agent-status,layer-config}
   // (progress-panel and generation-state were removed 2026-11-28, ORCHESTRATION_V2 §11.3)
   /^\/book\/[^/?]+\/(?:progress-stream|assets-state|status|agent-status|layer-config)(?:[/?]|$)/,

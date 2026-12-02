@@ -3,6 +3,25 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-02 — структура книги после bootstrap (ветка `fix/book-structure-refresh`)
+
+- Причина: `reports/2026-12-02/book-structure-refresh.md`. Навигатор после импорта TXT → bootstrap
+  показывал «Книга не загружена»: `GET /book/:id` отдавался из HTTP-кэша браузера (копия до bootstrap,
+  0 глав).
+- `api/client.ts`: `/book/:id` в `NO_STORE_GET_PATHS` (якорь, медиа `/book/:id/<sub>` не задеты);
+  новый `observeRequests` — наблюдатель завершённых JSON-запросов.
+- `state/bookStructure.ts` — одно место, которое держит копию `GET /book/:id` и решает, когда её
+  перечитать: успешный POST `bootstrap` / `bootstrap-next-window` / `resume-bootstrap` перечитывает её
+  сразу, любой не-GET и инвалидация `book:<id>` делают её устаревшей, как и `/status` с бо́льшим
+  `parsedChapters`. Копия без глав и копия старше 30 с не переиспользуются. Подключение —
+  `wireBookStructureFreshness()` в `main.tsx`.
+- `navigatorAdapters.ts`: Навигатор читает `/book/:id` через стор (повторный вход без запроса); об
+  изменении структуры ему приходит EXTERNAL через порт `invalidations`. `fileStore` (импорт, открытие,
+  restore, пустая книга) и `applyGenerationResults` берут структуру через `refreshBookStructure`.
+  Пакеты `@animastor/web-*` не менялись.
+- Нормативно — `animastor-docs` `architecture/COMMAND_ONLY_GENERATION.md` §«Структура книги после
+  bootstrap». Android — N/A (`ANDROID_WEB_PARITY.md`, «Решения», 2026-12-02).
+
 ## 2026-11-28 — удалена legacy-оркестрация (ветка `chore/remove-legacy-orchestration`)
 
 - Убран индикатор «книга изменена» на экране Редактора (решение владельца 28.11): `generateStore.dirtySummary` /
