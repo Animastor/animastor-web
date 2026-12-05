@@ -3,6 +3,20 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-05 — референс голоса: распознанный текст, «Использовать всё равно» (ветка `feat/voice-ref-cer-override`)
+
+- Причина: `reports/2026-12-05/voice-ref-mismatch-override.md` — правильные кандидаты отбраковывались
+  `transcript_mismatch`, пользователь видел только «Удалить». Нормативно — `animastor-docs`
+  `architecture/VOICE_REFERENCES.md` §5.4, `05-frontend/HERO_CARD.md` §6.
+- Карточка героя, блок «Референс голоса»: у непрошедшего кандидата — «Распознано: …» с подсветкой
+  (лишнее — выделено, недостающее — зачёркнуто, diff сервера `transcript_diff`) и «расхождение N % при
+  пороге M %»; кнопка «Использовать всё равно» (только при `overridable`) → подтверждение →
+  `POST /voice/reference {override: true}`. Закреплённый так референс помечен «подтверждён вручную».
+- «Закрепить» → «Сделать референсом»; без референса и с готовым кандидатом — подсказка «Прослушайте
+  кандидатов и нажмите «Сделать референсом» у подходящего».
+- Хелперы `canOverrideCandidate`, `transcriptSegments`, `cerPercent`, `showChooseHint` (heroModel.ts);
+  паритет с Android — те же фикстуры.
+
 ## 2026-12-02 — структура книги после bootstrap (ветка `fix/book-structure-refresh`)
 
 - Причина: `reports/2026-12-02/book-structure-refresh.md`. Навигатор после импорта TXT → bootstrap

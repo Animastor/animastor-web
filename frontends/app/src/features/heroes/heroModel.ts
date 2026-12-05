@@ -567,6 +567,42 @@ export function canPinCandidate(c: { status?: string | null; verification?: stri
   return c.pinned !== true && c.status === 'ready' && c.verification === 'passed';
 }
 
+/**
+ * «Использовать всё равно»: a ready candidate that failed only on the transcript
+ * check — the server says so (`overridable`); pinned with `override: true`
+ * after a confirmation (VOICE_REFERENCES.md §5.4).
+ */
+export function canOverrideCandidate(c: { status?: string | null; verification?: string | null; pinned?: boolean; overridable?: boolean | null }): boolean {
+  return c.pinned !== true && c.status === 'ready' && c.verification !== 'passed' && c.overridable === true;
+}
+
+export type TranscriptOp = 'equal' | 'insert' | 'delete';
+export interface TranscriptSegment { op: TranscriptOp; text: string }
+
+/**
+ * The server's word diff of the recognised text (`transcript_diff`) — only
+ * well-formed segments. `insert` — heard but not in the phrase (highlighted),
+ * `delete` — in the phrase but not heard (struck out).
+ */
+export function transcriptSegments(diff: unknown): TranscriptSegment[] {
+  if (!Array.isArray(diff)) return [];
+  return diff.filter((d): d is TranscriptSegment => isPlainObject(d)
+    && (d.op === 'equal' || d.op === 'insert' || d.op === 'delete') && typeof d.text === 'string' && d.text !== '');
+}
+
+/** CER as a percentage with one decimal ("2.1"), or null. */
+export function cerPercent(cer: unknown): string | null {
+  return typeof cer === 'number' && Number.isFinite(cer) && cer >= 0 ? (Math.round(cer * 1000) / 10).toFixed(1) : null;
+}
+
+/**
+ * The hint of «Референс голоса: нет»: there is no reference yet and at least
+ * one candidate can be listened to — listen, then «Сделать референсом».
+ */
+export function showChooseHint(status: string, candidates: { status?: string | null; pinned?: boolean }[] | null): boolean {
+  return status === 'none' && (candidates ?? []).some((c) => c.pinned !== true && c.status === 'ready');
+}
+
 /** A candidate may be deleted unless it is pinned or still being made. */
 export function canDeleteCandidate(c: { status?: string | null; pinned?: boolean }): boolean {
   return c.pinned !== true && c.status !== 'pending';
