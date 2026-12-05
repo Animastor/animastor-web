@@ -286,14 +286,74 @@ describe('hero sheet', () => {
     const { container } = await openShopWomen();
     await waitFor(() => expect(container.querySelectorAll('.hero-ref__candidate').length).toBe(4));
     const cand = (name: string) => container.querySelector(`[data-candidate="${name}"]`) as HTMLElement;
-    expect(button(cand('c3.wav'), 'Закрепить')).toBeUndefined();
+    expect(button(cand('c3.wav'), 'Сделать референсом')).toBeUndefined();
     expect(cand('c3.wav').textContent).toContain('проверка не пройдена: asr_mismatch');
-    expect(button(cand('c4.wav'), 'Закрепить')).toBeUndefined();
+    expect(button(cand('c4.wav'), 'Сделать референсом')).toBeUndefined();
     expect(cand('c4.wav').textContent).toContain('создаётся…');
     expect(button(cand('c4.wav'), 'Удалить')).toBeUndefined(); // a pending one is not deleted
     expect(cand('c5.wav').textContent).toContain('не удалось: worker timeout');
-    fireEvent.click(button(cand('c2.wav'), 'Закрепить'));
+    fireEvent.click(button(cand('c2.wav'), 'Сделать референсом'));
     await waitFor(() => expect(mock('pinVoiceReference')).toHaveBeenCalledWith('b1', 'shop_women', 'c2.wav', undefined));
+  });
+
+  it('no reference yet: the hint says listen, then «Сделать референсом»', async () => {
+    mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [ready('c2.wav')] }));
+    const { container } = await openShopWomen();
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-choose-hint"]')).not.toBeNull());
+    expect(container.querySelector('[data-testid="hero-ref-choose-hint"]')!.textContent)
+      .toBe('Референса пока нет. Прослушайте кандидатов и нажмите «Сделать референсом» у подходящего.');
+    expect(button(container.querySelector('[data-candidate="c2.wav"]') as HTMLElement, 'Сделать референсом')).toBeDefined();
+  });
+
+  it('a pinned reference: no choose hint', async () => {
+    mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [ready('c2.wav')] }));
+    const { container } = await openYura();
+    await waitFor(() => expect(container.querySelector('[data-candidate="c2.wav"]')).not.toBeNull());
+    expect(container.querySelector('[data-testid="hero-ref-choose-hint"]')).toBeNull();
+  });
+
+  it('a failed candidate shows what was heard with the differences, and «Использовать всё равно» pins it after a confirmation', async () => {
+    mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [
+      ready('c3.wav', {
+        verification: 'failed', verification_problems: ['transcript_mismatch'], overridable: true,
+        asr_transcript: 'В вечер опускался … не громкая музыка.', transcript_cer: 0.0211, transcript_cer_max: 0.05,
+        transcript_diff: [{ op: 'insert', text: 'В' }, { op: 'equal', text: 'вечер опускался' }, { op: 'insert', text: 'не громкая' }, { op: 'delete', text: 'негромкая' }, { op: 'equal', text: 'музыка.' }],
+      }),
+      ready('c4.wav', { verification: 'failed', verification_problems: ['too_short'], overridable: false, asr_transcript: 'Коротко.' }),
+    ] }));
+    const { container } = await openShopWomen();
+    await waitFor(() => expect(container.querySelector('[data-candidate="c3.wav"]')).not.toBeNull());
+    const c3 = container.querySelector('[data-candidate="c3.wav"]') as HTMLElement;
+    const heard = c3.querySelector('[data-testid="hero-ref-heard"]') as HTMLElement;
+    expect([...heard.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['В', 'не громкая']);
+    expect([...heard.querySelectorAll('del')].map((m) => m.textContent)).toEqual(['негромкая']);
+    expect(heard.textContent).toContain('расхождение 2.1 % при пороге 5.0 %');
+    expect(button(c3, 'Сделать референсом')).toBeUndefined();
+    // format / duration problems are never overridden; the heard text is still shown
+    const c4 = container.querySelector('[data-candidate="c4.wav"]') as HTMLElement;
+    expect(button(c4, 'Использовать всё равно')).toBeUndefined();
+    expect(c4.textContent).toContain('Распознано: Коротко.');
+
+    fireEvent.click(button(c3, 'Использовать всё равно'));
+    expect(mock('pinVoiceReference')).not.toHaveBeenCalled();            // the click only opens the confirmation
+    const dialog = container.querySelector('[data-testid="hero-ref-override-confirm"]') as HTMLButtonElement;
+    expect(dialog).not.toBeNull();
+    expect(container.textContent).toContain('Автоматическая проверка не пройдена');
+    fireEvent.click(button(container.querySelector('.modal') as HTMLElement, 'Отмена'));
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-override-confirm"]')).toBeNull());
+    expect(mock('pinVoiceReference')).not.toHaveBeenCalled();
+
+    fireEvent.click(button(c3, 'Использовать всё равно'));
+    fireEvent.click(container.querySelector('[data-testid="hero-ref-override-confirm"]') as HTMLButtonElement);
+    await waitFor(() => expect(mock('pinVoiceReference')).toHaveBeenCalledWith('b1', 'shop_women', 'c3.wav', undefined, true));
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-override-confirm"]')).toBeNull());
+  });
+
+  it('a reference pinned past the check is marked «подтверждён вручную»', async () => {
+    mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [], reference_verification_override: true }));
+    const { container } = await openYura();
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-override-badge"]')).not.toBeNull());
+    expect(container.querySelector('[data-testid="hero-ref-override-badge"]')!.textContent).toBe('подтверждён вручную');
   });
 
   it('a candidate is deleted by an explicit click', async () => {

@@ -115,6 +115,18 @@ export interface VoiceCandidate extends Partial<Omit<VoiceReference, 'verificati
   duration_ms?: number | null;
   pinned?: boolean;
   error?: string;
+  /** What Whisper heard (VOICE_REFERENCES.md §5.2). */
+  asr_transcript?: string | null;
+  /** Character error rate after normalisation and the threshold of the policy. */
+  transcript_cer?: number | null;
+  transcript_cer_max?: number | null;
+  comparison_policy_version?: number | null;
+  /** Word diff of the recognised text against the phrase: [{op: equal|insert|delete, text}]. */
+  transcript_diff?: { op: string; text: string }[] | null;
+  /** The server accepts POST /reference {override: true} for it («Использовать всё равно»). */
+  overridable?: boolean;
+  /** Pinned by a person past a failed check. */
+  verification_override?: boolean;
 }
 
 export interface VoiceCandidatesResponse {
@@ -124,6 +136,8 @@ export interface VoiceCandidatesResponse {
   reference_status?: string;
   /** The pinned reference was made from another timbre (designed only). */
   reference_outdated?: boolean;
+  /** The pinned reference was accepted by a person past a failed check. */
+  reference_verification_override?: boolean;
   design_description?: string;
   phrase?: { id: string; version: number; style: string; text: string; language: string } | null;
   duration_bounds_sec?: [number, number];
@@ -171,8 +185,17 @@ export function deleteVoiceCandidate(bookId: string, heroId: string, name: strin
 }
 
 /** Pin a candidate as voice.reference with locked: true; `refText` — a corrected text of an uploaded sample. */
-export function pinVoiceReference(bookId: string, heroId: string, name: string, refText?: string): Promise<unknown> {
-  return postJson(`${hero(bookId, heroId)}/voice/reference`, refText !== undefined ? { name, locked: true, ref_text: refText } : { name, locked: true });
+/**
+ * Pin a candidate. `override` — «Использовать всё равно» for a candidate that
+ * failed the transcript check (sent only when true; without it the server
+ * answers 409 candidate_not_verified).
+ */
+export function pinVoiceReference(bookId: string, heroId: string, name: string, refText?: string, override?: boolean): Promise<unknown> {
+  return postJson(`${hero(bookId, heroId)}/voice/reference`, {
+    name, locked: true,
+    ...(refText !== undefined ? { ref_text: refText } : {}),
+    ...(override === true ? { override: true } : {}),
+  });
 }
 
 export function clearVoiceReference(bookId: string, heroId: string): Promise<unknown> {

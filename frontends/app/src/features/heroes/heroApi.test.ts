@@ -75,6 +75,11 @@ describe('heroApi — the step-4 contract', () => {
     expect(JSON.parse(String(calls[2].init.body))).toEqual({ name: 'c3.wav', locked: true, ref_text: 'Исправленный текст.' });
     await deleteVoiceCandidate('b1', 'yura', 'c3.wav');
     expect(calls[3].url).toMatch(/\/heroes\/yura\/voice\/candidates\/c3\.wav$/);
+    // «Использовать всё равно»: the explicit flag, only when asked for
+    await pinVoiceReference('b1', 'yura', 'c4.wav', undefined, true);
+    expect(JSON.parse(String(calls[4].init.body))).toEqual({ name: 'c4.wav', locked: true, override: true });
+    await pinVoiceReference('b1', 'yura', 'c4.wav', undefined, false);
+    expect(JSON.parse(String(calls[5].init.body))).toEqual({ name: 'c4.wav', locked: true });
   });
 
   it('an error {error: code, message} → ApiError with the message as text and the code', async () => {

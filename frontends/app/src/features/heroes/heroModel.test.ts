@@ -1,10 +1,10 @@
 // Hero model — pure logic of the hero card (HERO_CARD.md §4, §5).
 import { describe, expect, it } from 'vitest';
 import {
-  allRuleIds, blockingIssues, brokenFileTarget, canDeleteCandidate, canPinCandidate, candidateLine, diffDraft,
+  allRuleIds, blockingIssues, brokenFileTarget, canDeleteCandidate, canOverrideCandidate, canPinCandidate, candidateLine, cerPercent, diffDraft,
   dirtySummary, duplicateWarnings, unknownParticipants, draftFromHero, heroKind, heroMonogram, heroStats, heroWarnings,
   isDraftDirty, newRuleId, orderHeroes, portraitIndex, reactionsToText, referenceStatus, textToReactions,
-  textToTokens, textToUniqueLines, unsupportedVbook, validateDraft, validateNewHeroId, voiceInstruct,
+  textToTokens, textToUniqueLines, unsupportedVbook, validateDraft, validateNewHeroId, voiceInstruct, showChooseHint, transcriptSegments,
 } from './heroModel';
 import type { Hero } from './heroModel';
 import { globals, narrator, shopWomen, yura } from './heroFixtures';
@@ -231,5 +231,53 @@ describe('step 4 helpers', () => {
     const draft = { ...draftFromHero(hero), hasPassport: false };
     expect(validateDraft(hero, draft)).toContain('hero_err_passport_has_looks');
     expect(validateDraft({ ...hero, looks: [] }, draft)).not.toContain('hero_err_passport_has_looks');
+  });
+});
+
+// ── «Использовать всё равно», recognised text, choose hint (VOICE_REFERENCES.md §5.4)
+// Same fixture as Android HeroModelTest: the narrator candidate cmxad53h70c08a02 of 05.12.
+const HEARD_FIXTURE = {
+  name: 'cmxad53h70c08a02.wav', status: 'ready', source: 'designed', verification: 'failed',
+  verification_problems: ['transcript_mismatch'], overridable: true, pinned: false,
+  transcript_cer: 0.0211, transcript_cer_max: 0.05,
+  transcript_diff: [
+    { op: 'insert', text: 'В' },
+    { op: 'equal', text: 'вечер опускался на город медленно и тихо, в окнах зажигался теплый свет, по мостовой шли редкие прохожие, а где-то вдали звучала' },
+    { op: 'insert', text: 'не громкая' }, { op: 'delete', text: 'негромкая' }, { op: 'equal', text: 'музыка.' },
+  ],
+};
+
+describe('voice reference: override, recognised text, hint', () => {
+  it('canOverrideCandidate: only what the server marks overridable, ready, not passed, not pinned', () => {
+    expect(canOverrideCandidate(HEARD_FIXTURE)).toBe(true);
+    expect(canOverrideCandidate({ ...HEARD_FIXTURE, overridable: false })).toBe(false);
+    expect(canOverrideCandidate({ ...HEARD_FIXTURE, overridable: undefined })).toBe(false);
+    expect(canOverrideCandidate({ ...HEARD_FIXTURE, verification: 'passed' })).toBe(false);
+    expect(canOverrideCandidate({ ...HEARD_FIXTURE, status: 'pending' })).toBe(false);
+    expect(canOverrideCandidate({ ...HEARD_FIXTURE, pinned: true })).toBe(false);
+    expect(canPinCandidate(HEARD_FIXTURE)).toBe(false);
+  });
+  it('transcriptSegments keeps well-formed segments only', () => {
+    expect(transcriptSegments(HEARD_FIXTURE.transcript_diff).map((x) => x.op)).toEqual(['insert', 'equal', 'insert', 'delete', 'equal']);
+    expect(transcriptSegments([{ op: 'replace', text: 'x' }, { op: 'equal', text: '' }, { op: 'equal' }, null, 'x', { op: 'delete', text: 'y' }]))
+      .toEqual([{ op: 'delete', text: 'y' }]);
+    expect(transcriptSegments(null)).toEqual([]);
+  });
+  it('cerPercent: one decimal, null for junk', () => {
+    expect(cerPercent(0.0211)).toBe('2.1');
+    expect(cerPercent(0.05)).toBe('5.0');
+    expect(cerPercent(0.007)).toBe('0.7');
+    expect(cerPercent(0)).toBe('0.0');
+    expect(cerPercent(null)).toBe(null);
+    expect(cerPercent(-1)).toBe(null);
+    expect(cerPercent('0.1')).toBe(null);
+  });
+  it('showChooseHint: no reference and a ready candidate to listen to', () => {
+    expect(showChooseHint('none', [HEARD_FIXTURE])).toBe(true);
+    expect(showChooseHint('none', [{ status: 'pending' }])).toBe(false);
+    expect(showChooseHint('none', [])).toBe(false);
+    expect(showChooseHint('none', null)).toBe(false);
+    expect(showChooseHint('pinned', [HEARD_FIXTURE])).toBe(false);
+    expect(showChooseHint('none', [{ status: 'ready', pinned: true }])).toBe(false);
   });
 });

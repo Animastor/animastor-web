@@ -10,6 +10,7 @@
 // only the changed fields (diffDraft) plus `if_rev`. Rule switches, reference
 // pinning and uploads are immediate actions. Nothing here starts a generation
 // by itself: the only generation command is the «Create candidates» button.
+import { Fragment } from 'preact';
 import type { JSX } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ApiError } from '../../api/client';
@@ -24,9 +25,9 @@ import {
 } from './heroApi';
 import type { VoiceCandidate } from './heroApi';
 import {
-  BEHAVIOUR_EMOTIONS, allRuleIds, canDeleteCandidate, canPinCandidate, candidateLine, diffDraft, dirtySummary, draftFromHero,
+  BEHAVIOUR_EMOTIONS, allRuleIds, canDeleteCandidate, canOverrideCandidate, canPinCandidate, candidateLine, cerPercent, diffDraft, dirtySummary, draftFromHero,
   duplicateWarnings, findHero, heroKind, heroMonogram, heroWarnings, isNarrator,
-  newRuleId, portraitIndex, referenceStatus, validateDraft, voiceInstruct,
+  newRuleId, portraitIndex, referenceStatus, showChooseHint, transcriptSegments, validateDraft, voiceInstruct,
 } from './heroModel';
 import type { BehaviourGlobals, Hero, HeroDraft, HeroIssue, HeroRule, LookChapter, ReferenceStatus } from './heroModel';
 import { HeroLooks } from './HeroLooks';
@@ -374,6 +375,8 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
   const [unavailable, setUnavailable] = useState(false);
   const [uploadText, setUploadText] = useState('');
   const [refTexts, setRefTexts] = useState<Record<string, string>>({});
+  const [refOverride, setRefOverride] = useState(false);
+  const [overrideCand, setOverrideCand] = useState<VoiceCandidate | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const status = referenceStatus(hero.voice);
   const ref = hero.voice?.reference ?? null;
@@ -386,6 +389,7 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
       setCandidates(Array.isArray(res?.candidates) ? res.candidates : []);
       setPending(res?.pending === true);
       setOutdated(res?.reference_outdated === true);
+      setRefOverride(res?.reference_verification_override === true);
       setUnavailable(false);
     } catch (e) {
       if (isUnavailable(e)) { setUnavailable(true); setCandidates([]); } else setError(errorText(e));
@@ -406,6 +410,7 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
   const hasTimbre = (hero.voice?.timbre ?? '').trim() !== '';
   const outdatedNow = hero.voice?.reference_outdated === true || (pinned && outdated);
   const others = (candidates ?? []).filter((c) => !c.pinned);
+  const overriddenNow = pinned && (ref?.verification_override === true || refOverride);
 
   return (
     <div class="hero-ref" data-testid="hero-voice-reference">
@@ -413,9 +418,11 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
         <span class="hero-ref__title">{t('hero_section_reference')}</span>
         <span class={`hero-badge hero-badge--${status}`}>{t(REF_STATUS_KEYS[status])}</span>
         {ref?.verification && <span class={`hero-badge hero-badge--verify-${ref.verification}`}>{tf('hero_ref_verification', ref.verification)}</span>}
+        {overriddenNow && <span class="hero-badge hero-badge--override" data-testid="hero-ref-override-badge">{t('hero_ref_override_done')}</span>}
         {outdatedNow && <span class="hero-badge hero-badge--outdated" data-testid="hero-ref-outdated" title={t('hero_ref_outdated_hint')}>{t('hero_ref_outdated')}</span>}
       </div>
       {outdatedNow && <p class="hero-field__hint">{t('hero_ref_outdated_hint')}</p>}
+      {!unavailable && showChooseHint(status, candidates) && <p class="hero-field__hint" data-testid="hero-ref-choose-hint">{t('hero_ref_choose_hint')}</p>}
 
       {ref && (
         <div class="hero-ref__pinned">
@@ -447,6 +454,7 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
                   </span>
                 </div>
                 {c.ref_text && !uploaded && <p class="hero-ref__text">«{c.ref_text}»</p>}
+                {c.status === 'ready' && c.verification !== 'passed' && !uploaded && <HeardText c={c} />}
                 {uploaded && c.status === 'ready' && (
                   <label class="hero-ref__upload-text">
                     <span class="edit-field__label">{t('hero_ref_text')}</span>
@@ -460,6 +468,12 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
                       onClick={() => void act(() => pinVoiceReference(bookId, hero.id, c.name,
                         uploaded && refTexts[c.name] !== undefined ? refTexts[c.name] : undefined))}>
                       <IconCheck width={14} height={14} /> {t('hero_ref_pin')}
+                    </button>
+                  )}
+                  {canOverrideCandidate(c) && !pinned && (
+                    <button class="btn btn--outlined hero-btn-sm" type="button" disabled={busy} data-testid="hero-ref-override"
+                      onClick={() => setOverrideCand(c)}>
+                      {t('hero_ref_override')}
                     </button>
                   )}
                   {canDeleteCandidate(c) && (
@@ -511,6 +525,51 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
           {pinned && <p class="hero-field__hint">{t('hero_ref_pinned_hint')}</p>}
         </div>
       )}
+
+      {overrideCand && (
+        <Modal title={t('hero_ref_override_title')} onClose={() => { if (!busy) setOverrideCand(null); }}
+          footer={[
+            <button key="c" class="btn btn--outlined" type="button" disabled={busy} onClick={() => setOverrideCand(null)}>{t('hero_cancel')}</button>,
+            <button key="o" class="btn" type="button" disabled={busy} data-testid="hero-ref-override-confirm"
+              onClick={() => {
+                const c = overrideCand;
+                void act(() => pinVoiceReference(bookId, hero.id, c.name, undefined, true)).then(() => setOverrideCand(null));
+              }}>
+              {t('hero_ref_override')}
+            </button>,
+          ]}>
+          <p class="modal__notice">{t('hero_ref_override_confirm')}</p>
+          <HeardText c={overrideCand} />
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/**
+ * What Whisper heard, with the differences from the phrase marked: an extra
+ * word is highlighted, a missing one is struck out (server diff, §5.2), plus
+ * the CER against the threshold. Plain recognised text when there is no diff.
+ */
+function HeardText({ c }: { c: VoiceCandidate }): JSX.Element | null {
+  const segs = transcriptSegments(c.transcript_diff);
+  const cer = cerPercent(c.transcript_cer);
+  const max = cerPercent(c.transcript_cer_max);
+  if (!segs.length && !c.asr_transcript) return null;
+  return (
+    <div class="hero-ref__heard" data-testid="hero-ref-heard">
+      <p class="hero-ref__text">
+        <span class="hero-ref__heard-label">{t('hero_ref_heard')}</span>{' '}
+        {segs.length ? segs.map((sg, i) => (
+          <Fragment key={i}>
+            {i > 0 && ' '}
+            {sg.op === 'insert' ? <mark class="hero-ref__diff-ins" title={t('hero_ref_diff_extra')}>{sg.text}</mark>
+              : sg.op === 'delete' ? <del class="hero-ref__diff-del" title={t('hero_ref_diff_missing')}>{sg.text}</del>
+                : <span>{sg.text}</span>}
+          </Fragment>
+        )) : <span>{c.asr_transcript}</span>}
+      </p>
+      {cer !== null && max !== null && <p class="hero-ref__meta">{tf('hero_ref_cer', cer, max)}</p>}
     </div>
   );
 }
