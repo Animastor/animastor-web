@@ -1,6 +1,7 @@
 // Hero model — pure logic of the hero card (HERO_CARD.md §4, §5).
 import { describe, expect, it } from 'vitest';
 import {
+  isReviewCandidate, secondsLabel, verdictNotes,
   allRuleIds, blockingIssues, brokenFileTarget, canDeleteCandidate, canOverrideCandidate, canPinCandidate, candidateLine, cerPercent, diffDraft,
   dirtySummary, duplicateWarnings, unknownParticipants, draftFromHero, heroKind, heroMonogram, heroStats, heroWarnings,
   isDraftDirty, newRuleId, orderHeroes, portraitIndex, reactionsToText, referenceStatus, textToReactions,
@@ -193,6 +194,11 @@ describe('step 4 helpers', () => {
     expect(candidateLine({ status: 'ready', verification: 'passed' })).toEqual({ key: 'hero_ref_cand_passed', detail: '' });
     expect(candidateLine({ status: 'ready', verification: 'failed', verification_problems: ['too_short', 'asr_mismatch'] }))
       .toEqual({ key: 'hero_ref_cand_rejected', detail: 'too_short, asr_mismatch' });
+    // policy 3: review = passed with a yellow «проверьте»; approved = passed
+    expect(candidateLine({ status: 'ready', verification: 'passed', verdict: 'review' })).toEqual({ key: 'hero_ref_cand_review', detail: '' });
+    expect(candidateLine({ status: 'ready', verification: 'passed', verdict: 'approved' })).toEqual({ key: 'hero_ref_cand_passed', detail: '' });
+    expect(candidateLine({ status: 'ready', verification: 'failed', verdict: 'retry_needed', verification_problems: ['tail_excess'] }))
+      .toEqual({ key: 'hero_ref_cand_rejected', detail: 'tail_excess' });
   });
   it('duplicateWarnings: only possible_duplicate of this hero, evidence cleaned', () => {
     const issues = [
@@ -279,5 +285,46 @@ describe('voice reference: override, recognised text, hint', () => {
     expect(showChooseHint('none', null)).toBe(false);
     expect(showChooseHint('pinned', [HEARD_FIXTURE])).toBe(false);
     expect(showChooseHint('none', [{ status: 'ready', pinned: true }])).toBe(false);
+  });
+});
+
+// ── Verdict of policy 3 (VOICE_REFERENCES.md §5.6). Same cases as Android HeroModelTest.
+describe('voice reference: verdict approved / review / retry_needed', () => {
+  const review = {
+    status: 'ready', source: 'designed', verification: 'passed', verdict: 'review',
+    verdict_warnings: ['transcript_review', 'head_review', 'tail_review', 'timing_unavailable', 'something_new'],
+    verification_problems: [], transcript_cer: 0.0704, transcript_cer_max: 0.05,
+    head_check: { status: 'review', raw_sec: 1.3, excess_sec: 0.9, extra_words: ['э', 'м'] },
+    tail_check: { status: 'review', raw_sec: 1.04, excess_sec: 0.64, extra_words: [] },
+  };
+  it('isReviewCandidate: ready + passed + review; it can be pinned like approved, no override', () => {
+    expect(isReviewCandidate(review)).toBe(true);
+    expect(canPinCandidate(review)).toBe(true);
+    expect(canOverrideCandidate({ ...review, overridable: false })).toBe(false);
+    expect(isReviewCandidate({ ...review, verdict: 'approved' })).toBe(false);
+    expect(isReviewCandidate({ ...review, status: 'pending' })).toBe(false);
+    // an older server: no verdict → as before
+    expect(isReviewCandidate({ status: 'ready', verification: 'passed' })).toBe(false);
+  });
+  it('verdictNotes: review → its warnings with numbers; unknown codes skipped', () => {
+    expect(verdictNotes(review)).toEqual([
+      { key: 'hero_ref_note_transcript', args: ['7.0', '5.0'] },
+      { key: 'hero_ref_note_head_words', args: ['1.3', 'э м'] },
+      { key: 'hero_ref_note_tail', args: ['1.0'] },
+      { key: 'hero_ref_note_timing', args: [] },
+    ]);
+  });
+  it('verdictNotes: retry_needed → only the edge problems (tail_excess, head_excess); approved → none', () => {
+    const retry = { verdict: 'retry_needed', verification_problems: ['tail_excess', 'format'], tail_check: { raw_sec: 2, extra_words: ['Угу.'] } };
+    expect(verdictNotes(retry)).toEqual([{ key: 'hero_ref_note_tail_words', args: ['2.0', 'Угу.'] }]);
+    expect(verdictNotes({ verdict: 'retry_needed', verification_problems: ['head_excess'], head_check: null })).toEqual([{ key: 'hero_ref_note_head', args: ['?'] }]);
+    expect(verdictNotes({ verdict: 'approved', verdict_warnings: ['tail_review'] })).toEqual([]);
+    expect(verdictNotes({})).toEqual([]);
+  });
+  it('secondsLabel: one decimal, ? for junk', () => {
+    expect(secondsLabel(0.26)).toBe('0.3');
+    expect(secondsLabel(1)).toBe('1.0');
+    expect(secondsLabel(null)).toBe('?');
+    expect(secondsLabel(-1)).toBe('?');
   });
 });

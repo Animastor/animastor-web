@@ -27,7 +27,7 @@ import type { VoiceCandidate } from './heroApi';
 import {
   BEHAVIOUR_EMOTIONS, allRuleIds, canDeleteCandidate, canOverrideCandidate, canPinCandidate, candidateLine, cerPercent, diffDraft, dirtySummary, draftFromHero,
   duplicateWarnings, findHero, heroKind, heroMonogram, heroWarnings, isNarrator,
-  newRuleId, portraitIndex, referenceStatus, showChooseHint, transcriptSegments, validateDraft, voiceInstruct,
+  isReviewCandidate, newRuleId, portraitIndex, referenceStatus, showChooseHint, transcriptSegments, validateDraft, verdictNotes, voiceInstruct,
 } from './heroModel';
 import type { BehaviourGlobals, Hero, HeroDraft, HeroIssue, HeroRule, LookChapter, ReferenceStatus } from './heroModel';
 import { HeroLooks } from './HeroLooks';
@@ -448,13 +448,14 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
               <div class="hero-ref__candidate" key={c.name} data-candidate={c.name}>
                 {c.status === 'ready' && <audio class="hero-ref__audio" controls preload="none" src={voiceFileUrl(bookId, hero.id, c.name)} />}
                 <div class="hero-ref__candidate-row">
-                  <span class={`hero-ref__meta hero-ref__state hero-ref__state--${c.status ?? 'ready'}`}>
+                  <span class={`hero-ref__meta hero-ref__state hero-ref__state--${isReviewCandidate(c) ? 'review' : c.status ?? 'ready'}`}>
                     {[c.name, c.source, `${t(line.key)}${line.detail ? `: ${line.detail}` : ''}`,
                       typeof c.duration_ms === 'number' ? `${(c.duration_ms / 1000).toFixed(1)} s` : null].filter(Boolean).join(' · ')}
                   </span>
                 </div>
                 {c.ref_text && !uploaded && <p class="hero-ref__text">«{c.ref_text}»</p>}
-                {c.status === 'ready' && c.verification !== 'passed' && !uploaded && <HeardText c={c} />}
+                {c.status === 'ready' && !uploaded && <VerdictNotes c={c} />}
+                {c.status === 'ready' && !uploaded && (c.verification !== 'passed' || (c.verdict_warnings ?? []).includes('transcript_review')) && <HeardText c={c} />}
                 {uploaded && c.status === 'ready' && (
                   <label class="hero-ref__upload-text">
                     <span class="edit-field__label">{t('hero_ref_text')}</span>
@@ -544,6 +545,20 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
       )}
     </div>
   );
+}
+
+/**
+ * Reasons of the verdict (VOICE_REFERENCES.md §5.6): review — the yellow
+ * «Проверьте: …» (the candidate may still be pinned); retry_needed — seconds of
+ * sound before / after the phrase when that is what failed.
+ */
+function VerdictNotes({ c }: { c: VoiceCandidate }): JSX.Element | null {
+  const notes = verdictNotes(c);
+  if (!notes.length) return null;
+  const text = notes.map((n) => tf(n.key, ...n.args)).join('; ');
+  return isReviewCandidate(c)
+    ? <p class="hero-ref__review" data-testid="hero-ref-review">{tf('hero_ref_review', text)}</p>
+    : <p class="hero-ref__meta" data-testid="hero-ref-verdict-notes">{text}</p>;
 }
 
 /**

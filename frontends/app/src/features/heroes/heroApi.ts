@@ -127,6 +127,27 @@ export interface VoiceCandidate extends Partial<Omit<VoiceReference, 'verificati
   overridable?: boolean;
   /** Pinned by a person past a failed check. */
   verification_override?: boolean;
+  /**
+   * Verdict of policy 3 (VOICE_REFERENCES.md §5.6): approved = passed;
+   * review = may be pinned, shown «проверьте: …» (`verdict_warnings`);
+   * retry_needed = failed. Absent on older servers and uploaded samples.
+   */
+  verdict?: 'approved' | 'review' | 'retry_needed' | string | null;
+  /** Review reasons: transcript_review | head_review | tail_review | timing_unavailable. */
+  verdict_warnings?: string[];
+  /** CER up to which a candidate is «review» rather than «retry_needed». */
+  transcript_cer_review_max?: number | null;
+  /** Sound before the first / after the last word of the phrase (Whisper word timestamps). */
+  head_check?: VoiceEdgeCheck | null;
+  tail_check?: VoiceEdgeCheck | null;
+}
+
+/** One edge of a candidate: seconds of sound outside the phrase and the words heard there. */
+export interface VoiceEdgeCheck {
+  status?: 'ok' | 'review' | 'retry_needed' | 'unavailable' | string | null;
+  raw_sec?: number | null;
+  excess_sec?: number | null;
+  extra_words?: string[];
 }
 
 export interface VoiceCandidatesResponse {
