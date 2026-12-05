@@ -349,6 +349,44 @@ describe('hero sheet', () => {
     await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-override-confirm"]')).toBeNull());
   });
 
+  it('verdict review: «Сделать референсом» stays, with a yellow «Проверьте: <причина>»; retry_needed on the tail: no pin, no override, seconds shown', async () => {
+    mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [
+      ready('c1.wav', { verdict: 'approved', verdict_warnings: [] }),
+      ready('c2.wav', {
+        verdict: 'review', verdict_warnings: ['transcript_review', 'tail_review'],
+        asr_transcript: 'Вечер … звучала музыка.', transcript_cer: 0.0704, transcript_cer_max: 0.05,
+        transcript_diff: [{ op: 'equal', text: 'Вечер' }, { op: 'delete', text: 'негромкая' }, { op: 'equal', text: 'музыка.' }],
+        tail_check: { status: 'review', raw_sec: 1.04, excess_sec: 0.64, extra_words: [] },
+      }),
+      ready('c3.wav', {
+        verification: 'failed', verdict: 'retry_needed', verification_problems: ['tail_excess'], overridable: false,
+        tail_check: { status: 'retry_needed', raw_sec: 2, excess_sec: 1.6, extra_words: ['Угу.'] },
+      }),
+    ] }));
+    const { container } = await openShopWomen();
+    await waitFor(() => expect(container.querySelector('[data-candidate="c2.wav"]')).not.toBeNull());
+    const cand = (name: string) => container.querySelector(`[data-candidate="${name}"]`) as HTMLElement;
+    // approved — as passed, no yellow line
+    expect(cand('c1.wav').textContent).toContain('проверка пройдена');
+    expect(cand('c1.wav').querySelector('[data-testid="hero-ref-review"]')).toBeNull();
+    // review — yellow reasons + the heard text, pinned without override
+    const c2 = cand('c2.wav');
+    expect(c2.textContent).toContain('проверьте');
+    expect(c2.querySelector('.hero-ref__state--review')).not.toBeNull();
+    expect(c2.querySelector('[data-testid="hero-ref-review"]')!.textContent)
+      .toBe('Проверьте: текст расходится на 7.0 % (без пометки — до 5.0 %); после последнего слова 1.0 с тишины или шума');
+    expect(c2.querySelector('[data-testid="hero-ref-heard"]')).not.toBeNull();
+    expect(button(c2, 'Использовать всё равно')).toBeUndefined();
+    // retry_needed on the tail — as failed, never overridden
+    const c3 = cand('c3.wav');
+    expect(c3.textContent).toContain('проверка не пройдена: tail_excess');
+    expect(c3.querySelector('[data-testid="hero-ref-verdict-notes"]')!.textContent).toBe('после последнего слова лишнее «Угу.», 2.0 с');
+    expect(button(c3, 'Сделать референсом')).toBeUndefined();
+    expect(button(c3, 'Использовать всё равно')).toBeUndefined();
+    fireEvent.click(button(c2, 'Сделать референсом'));
+    await waitFor(() => expect(mock('pinVoiceReference')).toHaveBeenCalledWith('b1', 'shop_women', 'c2.wav', undefined));
+  });
+
   it('a reference pinned past the check is marked «подтверждён вручную»', async () => {
     mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [], reference_verification_override: true }));
     const { container } = await openYura();

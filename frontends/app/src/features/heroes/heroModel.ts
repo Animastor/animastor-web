@@ -608,14 +608,66 @@ export function canDeleteCandidate(c: { status?: string | null; pinned?: boolean
   return c.pinned !== true && c.status !== 'pending';
 }
 
-export type CandidateLineKey = 'hero_ref_cand_pending' | 'hero_ref_cand_failed' | 'hero_ref_cand_passed' | 'hero_ref_cand_rejected';
+export type CandidateLineKey = 'hero_ref_cand_pending' | 'hero_ref_cand_failed' | 'hero_ref_cand_passed' | 'hero_ref_cand_review' | 'hero_ref_cand_rejected';
 
 /** The state line of a candidate: an i18n key + details (problems / error). */
-export function candidateLine(c: { status?: string | null; verification?: string | null; verification_problems?: string[] | null; error?: string | null }): { key: CandidateLineKey; detail: string } {
+export function candidateLine(c: { status?: string | null; verification?: string | null; verification_problems?: string[] | null; error?: string | null; verdict?: string | null }): { key: CandidateLineKey; detail: string } {
   if (c.status === 'pending') return { key: 'hero_ref_cand_pending', detail: '' };
   if (c.status === 'failed') return { key: 'hero_ref_cand_failed', detail: c.error ?? '' };
-  if (c.verification === 'passed') return { key: 'hero_ref_cand_passed', detail: '' };
+  if (c.verification === 'passed') return { key: c.verdict === 'review' ? 'hero_ref_cand_review' : 'hero_ref_cand_passed', detail: '' };
   return { key: 'hero_ref_cand_rejected', detail: (c.verification_problems ?? []).join(', ') };
+}
+
+/**
+ * «Проверьте»: a ready candidate the server let through with a review verdict
+ * (VOICE_REFERENCES.md §5.6) — it may be pinned like a passed one, the card
+ * marks it yellow with the reasons (verdictNotes).
+ */
+export function isReviewCandidate(c: { status?: string | null; verification?: string | null; verdict?: string | null }): boolean {
+  return c.status === 'ready' && c.verification === 'passed' && c.verdict === 'review';
+}
+
+export type VerdictNoteKey = 'hero_ref_note_transcript' | 'hero_ref_note_head' | 'hero_ref_note_head_words'
+  | 'hero_ref_note_tail' | 'hero_ref_note_tail_words' | 'hero_ref_note_timing';
+export interface VerdictNote { key: VerdictNoteKey; args: string[] }
+
+interface EdgeLike { raw_sec?: number | null; extra_words?: string[] | null }
+
+/** Seconds with one decimal ("1.2"), or "?". */
+export function secondsLabel(v: unknown): string {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v.toFixed(1) : '?';
+}
+
+function edgeNote(side: 'head' | 'tail', e: EdgeLike | null | undefined): VerdictNote {
+  const words = (Array.isArray(e?.extra_words) ? e!.extra_words : []).filter((w): w is string => typeof w === 'string' && w.trim() !== '');
+  const sec = secondsLabel(e?.raw_sec);
+  return words.length
+    ? { key: side === 'head' ? 'hero_ref_note_head_words' : 'hero_ref_note_tail_words', args: [sec, words.join(' ')] }
+    : { key: side === 'head' ? 'hero_ref_note_head' : 'hero_ref_note_tail', args: [sec] };
+}
+
+/**
+ * The reasons of a verdict, for the card: review → its warnings («проверьте: …»);
+ * retry_needed → the edge problems (head_excess / tail_excess) with seconds.
+ * Unknown codes are skipped (the problem codes are in the state line anyway).
+ */
+export function verdictNotes(c: {
+  verdict?: string | null; verdict_warnings?: string[] | null; verification_problems?: string[] | null;
+  transcript_cer?: number | null; transcript_cer_max?: number | null; head_check?: EdgeLike | null; tail_check?: EdgeLike | null;
+}): VerdictNote[] {
+  const codes = c.verdict === 'review' ? (c.verdict_warnings ?? [])
+    : c.verdict === 'retry_needed' ? (c.verification_problems ?? []) : [];
+  const out: VerdictNote[] = [];
+  for (const code of codes) {
+    if (code === 'transcript_review') {
+      const cer = cerPercent(c.transcript_cer);
+      const max = cerPercent(c.transcript_cer_max);
+      if (cer !== null && max !== null) out.push({ key: 'hero_ref_note_transcript', args: [cer, max] });
+    } else if (code === 'head_review' || code === 'head_excess') out.push(edgeNote('head', c.head_check));
+    else if (code === 'tail_review' || code === 'tail_excess') out.push(edgeNote('tail', c.tail_check));
+    else if (code === 'timing_unavailable') out.push({ key: 'hero_ref_note_timing', args: [] });
+  }
+  return out;
 }
 
 // ── Unsupported book version (VBOOK_FORMAT_V4.md §9) ─────────────────────
