@@ -33,6 +33,7 @@ import { signal } from '@preact/signals';
 import { shouldRevealSeekVideo, unitEndMs, unitRevealGateSec, unitStartMs } from './playbackGate';
 import type { BookData, SceneStatusResponse, StoryboardResponse } from './models';
 import { sceneRefs } from './models';
+import { NOTHING_TO_PLAY_SKIP_MS, nothingToPlayMessage, resolveScenePlayback } from './sceneFallback';
 import type { SceneRef } from './models';
 import type { PlayerActivePosition, PlayerPorts } from './ports';
 import { getMedia, putMedia, clearCache as clearMediaCache, evictSceneMedia, evictChapterMedia } from './mediaCache';
@@ -591,10 +592,16 @@ export function handleNullPlayer(sceneKey: string): void {
 /** Big play button (fragment onViewCreated playButton click — 1:1 branches). */
 export function handlePlayButton(): void {
   const phase = uiState.value.phase;
-  if (phase === 'PLAYING' && currentPlayer == null) {
+  // A placeholder / silent scene has no audio player but a storyboard on the
+  // timer — it pauses and resumes like any scene (Android: the player object
+  // exists for silent scenes too). Only "PLAYING with nothing targeted"
+  // (player released) restarts the current scene.
+  const silentScene = currentPlayer == null && selectedUnit != null && selectedUnit.sequence.length > 0;
+  if (phase === 'PLAYING' && currentPlayer == null && !silentScene) {
     resumeFromCurrentScene();
   } else if (phase === 'PLAYING' && !isPaused()) {
-    pausePlayback();
+    if (silentScene) pauseIfPlaying();
+    else pausePlayback();
   } else if (phase === 'PLAYING' && isPaused()) {
     resumePlayback();
   } else if (phase === 'PAUSED') {
@@ -1050,11 +1057,32 @@ function emitScene(scene: PreloadedScene): void {
 function processPendingScene(scene: PreloadedScene): void {
   if (uiState.value.chunkSequence <= lastProcessedSceneSequence) return;
   lastProcessedSceneSequence = uiState.value.chunkSequence;
-  if (scene.audio.size > 0) {
-    handleChunk(scene);
-  } else if (scene.iuSequence.length > 0) {
-    handleSilentChunk(scene.iuSequence);
+  switch (resolveScenePlayback(scene.audio.size, scene.iuSequence)) {
+    case 'AUDIO': handleChunk(scene); break;
+    case 'PLACEHOLDER': handleSilentChunk(scene.iuSequence); break;
+    case 'NOTHING': handleNothingToPlay(); break;
   }
+}
+
+/** handleNothingToPlay — no audio and no unit with text or image: report it
+ *  for NOTHING_TO_PLAY_SKIP_MS, then move on to the next scene (the book never
+ *  stops on one empty scene). Paused → the skip waits for resume. A new scene /
+ *  seek / stop cancels it (silentTimer is cleared by cancelIuCycling). */
+function handleNothingToPlay(): void {
+  const sceneKey = getCurrentSceneKey() ?? '?';
+  stopAll();
+  transition('SHOWING_STORYBOARD');
+  uiState.value = { ...uiState.value, errorMessage: nothingToPlayMessage(sceneKey) };
+  const seq = uiState.value.chunkSequence;
+  const wait = (ms: number) => {
+    silentTimer = window.setTimeout(() => {
+      if (seq !== uiState.value.chunkSequence) return;
+      if (isPaused()) { wait(500); return; }
+      silentTimer = null;
+      onAudioCompleted();
+    }, ms);
+  };
+  wait(NOTHING_TO_PLAY_SKIP_MS);
 }
 
 /** Preload 3 scenes ahead (PRELOAD_AHEAD=3), parallel fetch, single attempt
@@ -1107,8 +1135,13 @@ interface SceneAssets {
 }
 const inflightAssets = new Map<string, Promise<SceneAssets>>();
 
-/** fetchSceneAssets: status → audio/IU in parallel; throws when audio isn't
- *  ready (retryWithBackoff in playNext re-tries). Media blobs go through the
+/** fetchSceneAssets: status → audio/IU in parallel. Audio NOT ready
+ *  (pending / failed / no placeholder file) is not an error: the scene comes
+ *  back with an empty audio blob and plays as a placeholder (silence + units
+ *  on their server duration_ms — sceneFallback.ts). Only a failed STATUS
+ *  request throws (transport — retryWithBackoff in playNext re-tries). The
+ *  placeholder audio is never cached, so ready audio that appears while the
+ *  book is open is picked up on the next entry into the scene. Media blobs go through the
  *  Cache API keyed `${buildId}_${sceneKey}` (SimpleDiskCache equivalent).
  *  Video is deliberately NOT part of the bundle — it is fetched on demand by
  *  ensureSceneVideo only when the scene actually plays with the video layer on
@@ -1116,8 +1149,12 @@ const inflightAssets = new Map<string, Promise<SceneAssets>>();
 async function fetchSceneAssets(sceneKey: string): Promise<SceneAssets> {
   const [chId, scId] = sceneKey.split(':', 2);
   const status = await ports().http.getJson<SceneStatusResponse>(scenePath(chId, scId, 'status')).catch(() => null);
-  if (!status || !status.audio_ready) {
-    throw new Error(`Audio not ready for ${sceneKey}`);
+  if (!status) {
+    throw new Error(`Scene status unavailable for ${sceneKey}`);
+  }
+  if (!status.audio_ready) {
+    const iuSequence = await fetchIuSequence(chId, scId);
+    return { audio: new Blob([]), videoReady: !!status.video_ready, iuSequence };
   }
 
   const [audio, iuSequence] = await Promise.all([
@@ -1476,11 +1513,8 @@ function startSilentIuCycling(): void {
     if (!sel || sel.sequence.length === 0) { silentTimer = window.setTimeout(loop, 500); return; }
     const ius = sel.sequence;
     if (sel.index >= ius.length) { silentTimer = window.setTimeout(loop, 500); return; }
-    // No images at all → idle-poll slowly (still never stalls anything).
-    if (ius.every((it) => it.status !== 'READY' && !it.blobUrl)) {
-      silentTimer = window.setTimeout(loop, 5000);
-      return;
-    }
+    // Units without images still run on their duration (the "missing"
+    // placeholder + subtitle) — a placeholder scene must never stall.
     const dur = ius[sel.index].durationMs;
     silentTimer = window.setTimeout(() => {
       if (isPaused() || selectedUnit?.sequence !== ius) return;
@@ -1504,6 +1538,9 @@ function startSilentIuCycling(): void {
         chunkId: getCurrentSceneKey(),
         unitIndex: nextIdx,
       });
+      // Schedule the next unit (Android: the while(isActive) loop). Without
+      // this a silent scene stopped on its SECOND unit forever.
+      loop();
     }, dur);
   };
   loop();
