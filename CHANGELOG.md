@@ -3,6 +3,22 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-05 — плеер: сцена без готового аудио играет заглушку (ветка `fix/player-placeholder-fallback`, `@animastor/web-player` 0.1.1)
+
+- Причина: `reports/2026-12-05/player-placeholder-fallback.md` — после озвученной главы плеер
+  останавливался на неозвученной: «Error: Scene …: Audio not ready for …». Нормативно — `animastor-docs`
+  `05-frontend/PLAYER_STATE_MACHINE_DESIGN.md` §«Сцена без готового аудио».
+- `fetchSceneAssets`: `audio_ready=false` (pending / failed / нет файла) — не ошибка: сцена приходит с пустым
+  аудио и играется как заглушка (тишина, юниты по `duration_ms` раскадровки — тот же таймлайн, что у
+  субтитров; картинка или плейсхолдер «нет изображения»). Ошибка загрузки — только при сбое запроса статуса.
+- `sceneFallback.ts` (чистый): `resolveScenePlayback` → `AUDIO` / `PLACEHOLDER` / `NOTHING`. `NOTHING`
+  (нет аудио, нет юнита с текстом или картинкой) — сообщение на 2 с и переход к следующей сцене, не стоп.
+- Тихий цикл юнитов: не стоит на сцене без картинок (раньше — опрос раз в 5 с без конца) и планирует
+  следующий юнит (раньше беззвучная сцена останавливалась на втором юните).
+- Кнопка Play/Pause на беззвучной сцене ставит паузу, а не перезапускает сцену.
+- Тесты: `test/playbackPlaceholderFallback.test.ts`. Приложение подхватит после публикации 0.1.1 и
+  закрепления в lock `frontends/app` (отдельный коммит).
+
 ## 2026-12-05 — референс голоса: распознанный текст, «Использовать всё равно» (ветка `feat/voice-ref-cer-override`)
 
 - Причина: `reports/2026-12-05/voice-ref-mismatch-override.md` — правильные кандидаты отбраковывались

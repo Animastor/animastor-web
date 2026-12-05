@@ -130,6 +130,7 @@ function stripCommentsRaw(src: string): string {
 // The pinned physical inventory (Phase 3 move; exact — no third category).
 const CONTOUR_FILES = [
   'index.ts',
+  'sceneFallback.ts',
   'models.ts',
   'mediaCache.ts',
   'playbackGate.ts',
@@ -139,6 +140,7 @@ const CONTOUR_FILES = [
 ].map((f) => `src/${f}`);
 const SUITE_FILES = [
   'mediaCache.test.ts',
+  'playbackPlaceholderFallback.test.ts',
   'playbackBookSwitch.test.ts',
   'playbackCacheInvalidation.test.ts',
   'playbackGate.test.ts',
