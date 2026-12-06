@@ -25,6 +25,10 @@ export interface VoiceReference {
   seed?: number;
   verification?: string;
   locked?: boolean;
+  /** AUTO_VOICE_REFERENCE.md: 'auto' — pinned by an audio command, not by a person */
+  origin?: 'auto' | string;
+  /** verdict of the auto-pinned candidate: approved | review («прослушайте») */
+  verdict?: 'approved' | 'review' | string;
   [key: string]: unknown;
 }
 
@@ -238,6 +242,14 @@ export function referenceStatus(voice: HeroVoice | null | undefined): ReferenceS
   if (voice?.reference_state === 'missing') return 'missing';
   if (voice?.reference_state === 'mismatch') return 'mismatch';
   return ref.locked ? 'pinned' : 'candidate';
+}
+
+/** The grid / card mark of an automatic voice (AUTO_VOICE_REFERENCE.md В10): null — made by a person / none. */
+export type AutoVoiceMark = 'auto' | 'review';
+export function autoVoiceMark(voice: HeroVoice | null | undefined): AutoVoiceMark | null {
+  const ref = voice?.reference;
+  if (!ref || ref.origin !== 'auto') return null;
+  return ref.verdict === 'review' ? 'review' : 'auto';
 }
 
 export interface HeroStats {

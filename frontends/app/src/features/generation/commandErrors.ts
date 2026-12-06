@@ -20,6 +20,9 @@ export type StartErrorKind =
   // VOICE_REFERENCES.md: 409 { code: 'voice_reference_required', character_ids } —
   // no work was created; the user creates / locks the voice references first
   | { kind: 'voice_reference_required'; characterIds: string[] }
+  // AUTO_VOICE_REFERENCE.md (2026-12-06): 409 { code: 'auto_exhausted', character_ids } —
+  // the automatic voice failed twice today; a person acts in the hero card
+  | { kind: 'auto_exhausted'; characterIds: string[] }
   // 422 { error/code: 'book_has_no_text', message } — nothing to generate
   | { kind: 'book_has_no_text' }
   | { kind: 'other'; message: string };
@@ -31,9 +34,9 @@ interface ErrorLike { status?: number; message?: string; body?: unknown }
 export function classifyStartError(e: unknown, requested: string[]): StartErrorKind {
   const err = (e ?? {}) as ErrorLike;
   const body = (err.body ?? null) as { error?: unknown; code?: unknown; disabled_layers?: unknown; character_ids?: unknown } | null;
-  if (err.status === 409 && body && body.code === 'voice_reference_required') {
+  if (err.status === 409 && body && (body.code === 'voice_reference_required' || body.code === 'auto_exhausted')) {
     const ids = Array.isArray(body.character_ids) ? body.character_ids.filter((x): x is string => typeof x === 'string') : [];
-    return { kind: 'voice_reference_required', characterIds: ids };
+    return body.code === 'auto_exhausted' ? { kind: 'auto_exhausted', characterIds: ids } : { kind: 'voice_reference_required', characterIds: ids };
   }
   if (err.status === 422 && body && (body.code === 'book_has_no_text' || body.error === 'book_has_no_text')) {
     return { kind: 'book_has_no_text' };
@@ -51,4 +54,9 @@ export function classifyStartError(e: unknown, requested: string[]): StartErrorK
 /** Section labels («Аудио», «Изображения», «Видео») joined for the message. */
 export function layerLabels(workerTypes: string[], label: (type: string) => string): string {
   return workerTypes.map(label).join('», «');
+}
+
+/** Voice ids → «диктор, ivan» for the 409 messages (the narrator by its label). */
+export function voiceIdsLabel(ids: string[], narratorLabel: string): string {
+  return ids.map((id) => (id === 'narrator' ? narratorLabel : id)).join(', ');
 }

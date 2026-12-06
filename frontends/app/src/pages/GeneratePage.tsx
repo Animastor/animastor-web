@@ -26,7 +26,8 @@ import { resilientReload, sharedRecovery } from '../state/resilientReloader';
 import { toast } from '../lib/ui';
 import { IconPlay, IconStop, IconSettings, IconLibrary, IconVolumeUp, IconVolumeOff, IconImage, IconImageOff, IconVideocam, IconVideocamOff } from '../app/icons';
 import { AnalysisProgressPanel } from './AnalysisProgressPanel';
-import { regenerateNeedsConfirm } from '../features/generation/generateApi';
+import { regenerateNeedsConfirm, voicesPreparingNames, voiceSkippedCount } from '../features/generation/generateApi';
+import { genProgress } from '../state/generateStore';
 import type { GenerateMode } from '../features/generation/generateApi';
 import { ReasoningBudgetNotice, isReasoningBudgetError, reasoningBudgetProvider } from '../features/ai/reasoning';
 
@@ -629,6 +630,13 @@ function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop: () => 
   const hasError = row.errorClass != null || row.errorCode != null || row.errorMessage != null;
   const cause = row.retrying && hasError ? failureText(row.errorClass, row.errorCode, row.errorMessage, row.type) : null;
   const causeNote = cause ? formatFailureText(t(cause.key), cause.arg) : null;
+  // AUTO_VOICE_REFERENCE.md: «Готовим голоса: диктор, Иван» while the audio command makes
+  // its missing voices; «Пропущено сцен: N — голос не удалось создать» after a failed series
+  const cmd = row.type === 'audio' && row.taskId ? (genProgress.value?.commands ?? []).find((c) => c.command_id === row.taskId) : null;
+  const voices = voicesPreparingNames(cmd, t('voice_narrator_lc'));
+  const voiceNote = voices ? tf('gen_voices_preparing', voices) : null;
+  const skippedVoice = voiceSkippedCount(cmd);
+  const skipNote = skippedVoice > 0 ? tf('gen_voice_skipped', String(skippedVoice)) : null;
   // Stage 155 — a cancelled command: «Отменено», no buttons; it leaves the
   // panel by the existing finished-task logic.
   if (row.state === 'cancelled' || row.cancelled) {
@@ -686,6 +694,7 @@ function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop: () => 
           <span class="gen-row__timer">{formatTimerText(elapsed)}</span>
         </div>
         <div class="gen-row__bar"><div class="gen-row__bar-fill gen-row__bar-fill--done" style={{ width: '100%' }} /></div>
+        {skipNote != null && <div class="gen-row__note">{skipNote}</div>}
       </div>
     );
   }
@@ -705,6 +714,8 @@ function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop: () => 
       </div>
       {retryNote != null && <div class="gen-row__retryline">{retryNote}</div>}
       {causeNote != null && <div class="gen-row__note">{causeNote}</div>}
+      {voiceNote != null && <div class="gen-row__note gen-row__voices">{voiceNote}</div>}
+      {skipNote != null && <div class="gen-row__note">{skipNote}</div>}
     </div>
   );
 }

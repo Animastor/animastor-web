@@ -107,6 +107,8 @@ export interface VoiceCandidate extends Partial<Omit<VoiceReference, 'verificati
   seed?: number | null;
   /** File name `<candidate_id>.wav` inside build_<book>/voices/<hero>/ — the candidate's address. */
   name: string;
+  /** an automatic candidate (AUTO_VOICE_REFERENCE.md): series S, candidate N */
+  auto?: { series: number; n: number } | null;
   candidate_id?: string;
   status?: CandidateStatus;
   verification?: 'passed' | 'failed' | string | null;
@@ -159,6 +161,10 @@ export interface VoiceCandidatesResponse {
   reference_outdated?: boolean;
   /** The pinned reference was accepted by a person past a failed check. */
   reference_verification_override?: boolean;
+  /** AUTO_VOICE_REFERENCE.md (2026-12-06) */
+  reference_origin?: 'auto' | null;
+  reference_verdict?: 'approved' | 'review' | null;
+  reference_broken?: boolean;
   design_description?: string;
   phrase?: { id: string; version: number; style: string; text: string; language: string } | null;
   duration_bounds_sec?: [number, number];
@@ -221,6 +227,32 @@ export function pinVoiceReference(bookId: string, heroId: string, name: string, 
 
 export function clearVoiceReference(bookId: string, heroId: string): Promise<unknown> {
   return deleteJson(`${hero(bookId, heroId)}/voice/reference`);
+}
+
+/** «Создать заново» (AUTO_VOICE_REFERENCE.md В6/В8): unpin a broken reference, reset the auto-series count. */
+export function resetAutoVoice(bookId: string, heroId: string): Promise<{ saved?: boolean; unpinned?: boolean; reset_at?: string }> {
+  return postJson(`${hero(bookId, heroId)}/voice/auto-reset`, {});
+}
+
+export interface VoiceAffected {
+  count: number;
+  scenes: { chapter_id: string; scene_id: string; video_ready: boolean }[];
+  layers: string[];
+}
+
+/** Scenes voiced with a previous reference of this voice (computed on read, В9). */
+export function voiceAffected(bookId: string, heroId: string): Promise<VoiceAffected> {
+  return getJson(`${hero(bookId, heroId)}/voice/affected`, { cache: 'no-store' });
+}
+
+/** «Перегенерировать N сцен» — an ordinary generation command over the affected scenes. */
+export function regenerateAffected(bookId: string, a: VoiceAffected, clientActionId: string): Promise<{ command_id: string }> {
+  return postJson(`/book/${encodeURIComponent(bookId)}/generate`, {
+    scope: { level: 'scenes', scene_ids: a.scenes.map((x) => x.scene_id) },
+    layers: a.layers,
+    mode: 'missing',
+    client_action_id: clientActionId,
+  });
 }
 
 export function voiceFileUrl(bookId: string, heroId: string, name: string): string {

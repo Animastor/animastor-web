@@ -3,6 +3,22 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-06 — автореференс голоса, этап 1 (ветка `feat/auto-voice-reference`)
+
+- Нормативно — `animastor-docs` `architecture/AUTO_VOICE_REFERENCE.md` §0, `05-frontend/HERO_CARD.md` §2, §6;
+  backend `feat/auto-voice-reference` (orchestration 2.1.0, vbook-runtime 0.9.0).
+- Панель генерации: у строки аудио — «Готовим голоса: диктор, Иван» (`voices_preparing` команды) и
+  «Пропущено сцен: N — голос не удалось создать» (`skipped_voice_auto_failed` / `skipped_voice_reference_broken`).
+- 409 при старте: `voice_reference_required` (сломанный референс) и новый `auto_exhausted` — свой текст по коду
+  («Откройте карточку героя… «Создать заново»»), диктор называется «диктор»; ссылки на несуществующую вкладку
+  «Голоса» больше нет.
+- Карточка героя: «создан автоматически» + «Заменить» (вместо «Открепить»), жёлтый «прослушайте» (`verdict: review`),
+  «Создать заново» → `POST /voice/auto-reset` (сломанный референс; без референса — сброс счёта попыток),
+  «Перегенерировать N сцен» → `GET /voice/affected` (чтение) и по нажатию `POST /generate {scope: scenes, layers}`;
+  у кандидата — «авто · серия S, кандидат N».
+- Сетка героев: точка у плитки героя с автоголосом (жёлтая — «прослушайте»).
+- Тесты: `autoVoice.test.ts`, `commandErrors.test.ts` (+2), `HeroesPanel.test.tsx` (+4); vitest 521/0, tsc OK.
+
 ## 2026-12-06 — референс голоса: вердикт approved / review / retry_needed (ветка `feat/voice-ref-verdict-tail`)
 
 - Нормативно — `animastor-docs` `architecture/VOICE_REFERENCES.md` §5.6, `05-frontend/HERO_CARD.md` §6; паритет с

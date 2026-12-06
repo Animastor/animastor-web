@@ -38,7 +38,7 @@ import type { SceneRef } from '../api/models';
 import { navigateTo, position } from './positionStore';
 import { refreshBookStructure } from './bookStructure';
 import { t, tf, vbookStageLabel } from '../app/i18n';
-import { classifyStartError, layerLabels } from '../features/generation/commandErrors';
+import { classifyStartError, layerLabels, voiceIdsLabel } from '../features/generation/commandErrors';
 // Generate API v2 (ADR ORCHESTRATION_V2 §11.1–11.2): /generate, /generate/stop,
 // /generate/progress, /generate/stream — wire types + pure helpers.
 import {
@@ -710,7 +710,7 @@ export interface GenerationRequest {
 }
 export type GenerationResult =
   | { ok: true; dirty: number; scope: string; commandId: string; existing: boolean; jobsCreated: number; skippedReady: number }
-  | { ok: false; message: string; code?: 'layer_disabled' | 'no_user_action' | 'voice_reference_required' | 'book_has_no_text' };
+  | { ok: false; message: string; code?: 'layer_disabled' | 'no_user_action' | 'voice_reference_required' | 'auto_exhausted' | 'book_has_no_text' };
 
 // ── Explicit user action (reports/2026-11-04/regenerate-sweep-fix.md) ──
 // A GPU command (POST /generate) is sent ONLY from a click handler: the caller
@@ -854,9 +854,14 @@ export async function startGeneration(req: GenerationRequest, action: UserAction
       settleRefusedStart(armed);
       return { ok: false, code: 'book_has_no_text', message: t('generate_book_has_no_text') };
     }
-    if (err.kind === 'voice_reference_required') {
+    // AUTO_VOICE_REFERENCE.md: a missing voice is made by the command itself; 409 remains
+    // for a broken pinned reference and for auto_exhausted — the hero card has «Создать заново»
+    if (err.kind === 'voice_reference_required' || err.kind === 'auto_exhausted') {
       settleRefusedStart(armed);
-      return { ok: false, code: 'voice_reference_required', message: tf('voice_ref_required', err.characterIds.join(', ')) };
+      const who = voiceIdsLabel(err.characterIds, t('voice_narrator_lc'));
+      return err.kind === 'auto_exhausted'
+        ? { ok: false, code: 'auto_exhausted', message: tf('voice_auto_exhausted', who) }
+        : { ok: false, code: 'voice_reference_required', message: tf('voice_ref_required', who) };
     }
     setGenerationStatus('ERROR');
     return { ok: false, message: err.message };

@@ -22,8 +22,10 @@ import {
   clearVoiceReference, createRule, deleteHero, deleteImageRef, deleteRule, deleteVoiceCandidate, designVoiceCandidates, imageRefUrl,
   listVoiceCandidates, patchHero, patchImageRef, patchRule, pinVoiceReference, refFileName, uploadImageRef,
   uploadVoiceCandidate, userClick, voiceFileUrl,
+  resetAutoVoice, voiceAffected, regenerateAffected,
 } from './heroApi';
-import type { VoiceCandidate } from './heroApi';
+import type { VoiceAffected, VoiceCandidate } from './heroApi';
+import { newClientActionId } from '../generation/generateApi';
 import {
   BEHAVIOUR_EMOTIONS, allRuleIds, canDeleteCandidate, canOverrideCandidate, canPinCandidate, candidateLine, cerPercent, diffDraft, dirtySummary, draftFromHero,
   duplicateWarnings, findHero, heroKind, heroMonogram, heroWarnings, isNarrator,
@@ -376,6 +378,11 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
   const [uploadText, setUploadText] = useState('');
   const [refTexts, setRefTexts] = useState<Record<string, string>>({});
   const [refOverride, setRefOverride] = useState(false);
+  const [refOrigin, setRefOrigin] = useState<string | null>(null);
+  const [refVerdict, setRefVerdict] = useState<string | null>(null);
+  const [refBroken, setRefBroken] = useState(false);
+  const [affected, setAffected] = useState<VoiceAffected | null>(null);
+  const [resetDone, setResetDone] = useState(false);
   const [overrideCand, setOverrideCand] = useState<VoiceCandidate | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const status = referenceStatus(hero.voice);
@@ -390,6 +397,9 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
       setPending(res?.pending === true);
       setOutdated(res?.reference_outdated === true);
       setRefOverride(res?.reference_verification_override === true);
+      setRefOrigin(res?.reference_origin ?? null);
+      setRefVerdict(res?.reference_verdict ?? null);
+      setRefBroken(res?.reference_broken === true);
       setUnavailable(false);
     } catch (e) {
       if (isUnavailable(e)) { setUnavailable(true); setCandidates([]); } else setError(errorText(e));
@@ -398,6 +408,16 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
 
   // Reload when the hero (or its pinned reference) changes.
   useEffect(() => { void load(); }, [load, hero.rev]);
+
+  // «Перегенерировать N сцен» (AUTO_VOICE_REFERENCE.md В9): scenes voiced with a previous
+  // reference of this voice — a READ; the server never regenerates by itself.
+  const pinnedSha = hero.voice?.reference?.locked ? hero.voice.reference.sha256 : null;
+  useEffect(() => {
+    if (!pinnedSha) { setAffected(null); return; }
+    let live = true;
+    voiceAffected(bookId, hero.id).then((a) => { if (live) setAffected(a && a.count > 0 ? a : null); }).catch(() => { if (live) setAffected(null); });
+    return () => { live = false; };
+  }, [bookId, hero.id, pinnedSha]);
 
   // While a design / upload command runs, re-read the list every 3 s (no
   // generation is started from here — only the list is re-read).
@@ -411,6 +431,11 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
   const outdatedNow = hero.voice?.reference_outdated === true || (pinned && outdated);
   const others = (candidates ?? []).filter((c) => !c.pinned);
   const overriddenNow = pinned && (ref?.verification_override === true || refOverride);
+  // AUTO_VOICE_REFERENCE.md: auto-pinned reference — «создан автоматически — заменить»,
+  // «прослушайте» for a review pin; a broken one — «Создать заново»
+  const autoNow = ref != null && (ref.origin === 'auto' || refOrigin === 'auto');
+  const reviewNow = autoNow && (ref?.verdict === 'review' || refVerdict === 'review');
+  const brokenNow = ref != null && (refBroken || status === 'missing' || status === 'mismatch');
 
   return (
     <div class="hero-ref" data-testid="hero-voice-reference">
@@ -420,7 +445,36 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
         {ref?.verification && <span class={`hero-badge hero-badge--verify-${ref.verification}`}>{tf('hero_ref_verification', ref.verification)}</span>}
         {overriddenNow && <span class="hero-badge hero-badge--override" data-testid="hero-ref-override-badge">{t('hero_ref_override_done')}</span>}
         {outdatedNow && <span class="hero-badge hero-badge--outdated" data-testid="hero-ref-outdated" title={t('hero_ref_outdated_hint')}>{t('hero_ref_outdated')}</span>}
+        {autoNow && <span class="hero-badge hero-badge--auto" data-testid="hero-ref-auto">{t('hero_ref_auto')}</span>}
+        {reviewNow && <span class="hero-badge hero-badge--review" data-testid="hero-ref-listen" title={t('hero_ref_listen_hint')}>{t('hero_ref_listen')}</span>}
       </div>
+      {brokenNow && (
+        <div class="hero-ref__actions" data-testid="hero-ref-broken">
+          <button class="btn btn--outlined hero-btn-sm" type="button" disabled={busy} data-testid="hero-ref-recreate"
+            onClick={() => void act(() => resetAutoVoice(bookId, hero.id)).then((ok) => { if (ok) { setResetDone(true); void load(); } })}>
+            {t('hero_ref_recreate')}
+          </button>
+        </div>
+      )}
+      {!brokenNow && !ref && (
+        <div class="hero-ref__actions">
+          <button class="hero-link" type="button" disabled={busy} data-testid="hero-ref-reset-auto"
+            title={t('hero_ref_recreate_hint')}
+            onClick={() => void act(() => resetAutoVoice(bookId, hero.id)).then((ok) => { if (ok) setResetDone(true); })}>
+            {t('hero_ref_recreate')}
+          </button>
+        </div>
+      )}
+      {resetDone && <p class="hero-field__hint" data-testid="hero-ref-reset-done">{t('hero_ref_recreate_done')}</p>}
+      {affected && (
+        <div class="hero-ref__actions" data-testid="hero-ref-affected">
+          <span class="hero-field__hint">{tf('hero_ref_affected', String(affected.count))}</span>
+          <button class="btn btn--outlined hero-btn-sm" type="button" disabled={busy} data-testid="hero-ref-regenerate"
+            onClick={() => void act(() => regenerateAffected(bookId, affected, newClientActionId())).then((ok) => { if (ok) setAffected(null); })}>
+            {tf('hero_ref_regenerate', String(affected.count))}
+          </button>
+        </div>
+      )}
       {outdatedNow && <p class="hero-field__hint">{t('hero_ref_outdated_hint')}</p>}
       {!unavailable && showChooseHint(status, candidates) && <p class="hero-field__hint" data-testid="hero-ref-choose-hint">{t('hero_ref_choose_hint')}</p>}
 
@@ -434,7 +488,7 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
             {[ref.source, ref.model, ref.seed != null ? `seed ${ref.seed}` : null, refFileName(ref.file)].filter(Boolean).join(' · ')}
           </p>
           <button class="hero-link hero-link--danger" type="button" disabled={busy} onClick={() => void act(() => clearVoiceReference(bookId, hero.id))}>
-            {t('hero_ref_unpin')}
+            {t(autoNow ? 'hero_ref_replace' : 'hero_ref_unpin')}
           </button>
         </div>
       )}
@@ -449,7 +503,7 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
                 {c.status === 'ready' && <audio class="hero-ref__audio" controls preload="none" src={voiceFileUrl(bookId, hero.id, c.name)} />}
                 <div class="hero-ref__candidate-row">
                   <span class={`hero-ref__meta hero-ref__state hero-ref__state--${isReviewCandidate(c) ? 'review' : c.status ?? 'ready'}`}>
-                    {[c.name, c.source, `${t(line.key)}${line.detail ? `: ${line.detail}` : ''}`,
+                    {[c.name, c.auto ? tf('hero_ref_cand_auto', String(c.auto.series), String(c.auto.n)) : c.source, `${t(line.key)}${line.detail ? `: ${line.detail}` : ''}`,
                       typeof c.duration_ms === 'number' ? `${(c.duration_ms / 1000).toFixed(1)} s` : null].filter(Boolean).join(' · ')}
                   </span>
                 </div>
