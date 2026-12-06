@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyStartError, layerLabels } from './commandErrors';
+import { classifyStartError, layerLabels, voiceIdsLabel } from './commandErrors';
 
 describe('classifyStartError (Stage 155, POST /generate 409 layer_disabled)', () => {
   it('409 layer_disabled → the disabled types from the body', () => {
@@ -58,5 +58,15 @@ describe('classifyStartError — voice references (VOICE_REFERENCES.md)', () => 
   it('409 voice_reference_required → its own kind with the character ids', () => {
     const e = { status: 409, message: 'x', body: { code: 'voice_reference_required', character_ids: ['narrator', 'anna', 3] } };
     expect(classifyStartError(e, ['audio'])).toEqual({ kind: 'voice_reference_required', characterIds: ['narrator', 'anna'] });
+  });
+});
+
+describe('AUTO_VOICE_REFERENCE.md — 409 auto_exhausted and voice labels', () => {
+  it('409 auto_exhausted → its own kind with the character ids', () => {
+    const e = { status: 409, message: 'x', body: { code: 'auto_exhausted', character_ids: ['ivan'], series_per_day: 2 } };
+    expect(classifyStartError(e, ['audio'])).toEqual({ kind: 'auto_exhausted', characterIds: ['ivan'] });
+  });
+  it('voiceIdsLabel names the narrator by its label', () => {
+    expect(voiceIdsLabel(['narrator', 'ivan'], 'диктор')).toBe('диктор, ivan');
   });
 });

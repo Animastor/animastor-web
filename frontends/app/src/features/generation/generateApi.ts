@@ -68,6 +68,8 @@ export interface GenCommand {
   error?: string | null;
   summary?: GenerateSummary | null;
   skipped?: Record<string, string[]>;
+  /** AUTO_VOICE_REFERENCE.md: voices whose auto reference this audio command waits for (name null = narrator) */
+  voices_preparing?: { hero_id: string; name: string | null; status: string }[];
   labels?: { chapter_label?: string | null; scene_label?: string | null; scene_count?: number | null };
   totals: GenCounters;
   by_layer: Record<string, GenLayerProgress>;
@@ -204,4 +206,24 @@ export function parseGenStreamEvent(data: string): GenStreamEvent | null {
     command_ids: Array.isArray(e.command_ids) ? e.command_ids.filter((x): x is string => typeof x === 'string') : [],
     progress: e.progress as GenProgress,
   };
+}
+
+
+// ── AUTO_VOICE_REFERENCE.md (2026-12-06) ─────────────────────────────────
+/** skip reasons of scenes whose voice could not be made / is broken */
+export const VOICE_SKIP_REASONS = ['skipped_voice_auto_failed', 'skipped_voice_reference_broken'] as const;
+
+/** «диктор, Иван» — the voices an audio command prepares (null: none). Pure. */
+export function voicesPreparingNames(c: GenCommand | null | undefined, narratorLabel: string): string | null {
+  const list = c?.voices_preparing ?? [];
+  if (!list.length) return null;
+  return list.map((v) => (v.hero_id === 'narrator' || !v.name ? (v.hero_id === 'narrator' ? narratorLabel : v.hero_id) : v.name)).join(', ');
+}
+
+/** Number of scenes the command skipped because a voice could not be made (В2) or is broken (В6). Pure. */
+export function voiceSkippedCount(c: GenCommand | null | undefined): number {
+  const sk = c?.skipped ?? {};
+  const ids = new Set<string>();
+  for (const r of VOICE_SKIP_REASONS) for (const id of sk[r] ?? []) ids.add(id);
+  return ids.size;
 }

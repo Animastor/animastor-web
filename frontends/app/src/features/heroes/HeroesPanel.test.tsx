@@ -28,6 +28,9 @@ vi.mock('./heroApi', async (orig) => {
     uploadImageRef: vi.fn(async () => ({})),
     patchImageRef: vi.fn(async () => ({})),
     deleteImageRef: vi.fn(async () => ({})),
+    resetAutoVoice: vi.fn(async () => ({ saved: true, unpinned: false })),
+    voiceAffected: vi.fn(async () => ({ count: 0, scenes: [], layers: ['audio'] })),
+    regenerateAffected: vi.fn(async () => ({ command_id: 'c1' })),
   };
 });
 
@@ -58,6 +61,7 @@ beforeEach(() => {
   document.documentElement.setAttribute('lang', 'ru');
   vi.clearAllMocks();
   mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [] }));
+  mock('voiceAffected').mockImplementation(async () => ({ count: 0, scenes: [], layers: ['audio'] }));
 });
 afterEach(cleanup);
 
@@ -127,7 +131,7 @@ describe('hero sheet', () => {
   it('opening a card only READS candidates — no generation, no writes', async () => {
     await openYura();
     for (const [name, fn] of Object.entries(api)) {
-      if (!vi.isMockFunction(fn) || name === 'listVoiceCandidates') continue;
+      if (!vi.isMockFunction(fn) || name === 'listVoiceCandidates' || name === 'voiceAffected') continue;   // both are reads
       expect(fn, name).not.toHaveBeenCalled();
     }
   });
@@ -626,3 +630,54 @@ describe('hero looks', () => {
   });
 });
 
+
+
+describe('AUTO_VOICE_REFERENCE.md — automatic voice in the grid and the card', () => {
+  const autoYura = (verdict: 'approved' | 'review'): Hero => ({
+    ...yura, voice: { ...yura.voice, reference: { ...yura.voice!.reference!, origin: 'auto', verdict } },
+  } as Hero);
+  const open = async (h: Hero) => {
+    const view = mount([h, narrator, shopWomen]);
+    fireEvent.click(tile(view.container, 'Юра'));
+    await waitFor(() => expect(mock('listVoiceCandidates')).toHaveBeenCalledWith('b1', 'yura'));
+    return view;
+  };
+
+  it('grid: a dot on the tile — review is its own colour; a person\'s reference has none', () => {
+    const { container } = mount([autoYura('review'), narrator, shopWomen]);
+    const dot = tile(container, 'Юра').querySelector('[data-testid="hero-tile-auto"]')!;
+    expect(dot.className).toContain('hero-tile__auto--review');
+    cleanup();
+    const plain = mount();
+    expect(tile(plain.container, 'Юра').querySelector('[data-testid="hero-tile-auto"]')).toBeNull();
+  });
+
+  it('card: «создан автоматически», «прослушайте», «Заменить» unpins', async () => {
+    const { container } = await open(autoYura('review'));
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-auto"]')).not.toBeNull());
+    expect(container.querySelector('[data-testid="hero-ref-auto"]')!.textContent).toBe('создан автоматически');
+    expect(container.querySelector('[data-testid="hero-ref-listen"]')!.textContent).toBe('прослушайте');
+    fireEvent.click(button(container, 'Заменить'));
+    await waitFor(() => expect(mock('clearVoiceReference')).toHaveBeenCalledWith('b1', 'yura'));
+  });
+
+  it('card: a broken reference offers «Создать заново» → POST auto-reset', async () => {
+    mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [], reference_broken: true }));
+    const { container } = await open(yura);
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-recreate"]')).not.toBeNull());
+    fireEvent.click(container.querySelector('[data-testid="hero-ref-recreate"]') as HTMLElement);
+    await waitFor(() => expect(mock('resetAutoVoice')).toHaveBeenCalledWith('b1', 'yura'));
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-reset-done"]')).not.toBeNull());
+  });
+
+  it('card: «Перегенерировать N сцен» sends the affected scenes as a generation command', async () => {
+    const affected = { count: 2, scenes: [{ chapter_id: 'ch1', scene_id: 's1', video_ready: true }, { chapter_id: 'ch1', scene_id: 's2', video_ready: false }], layers: ['audio', 'video'] };
+    mock('voiceAffected').mockImplementation(async () => affected);
+    const { container } = await open(autoYura('approved'));
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-regenerate"]')).not.toBeNull());
+    const btn = container.querySelector('[data-testid="hero-ref-regenerate"]') as HTMLElement;
+    expect(btn.textContent).toBe('Перегенерировать 2 сцен');
+    fireEvent.click(btn);
+    await waitFor(() => expect(mock('regenerateAffected')).toHaveBeenCalledWith('b1', affected, expect.any(String)));
+  });
+});

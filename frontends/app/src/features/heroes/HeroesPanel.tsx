@@ -15,7 +15,7 @@ import { Modal } from '../../lib/ui';
 import { HeroCard, Portrait, REF_STATUS_KEYS, errorText } from './HeroCard';
 import { createHero, deleteBrokenHeroFile, deleteHero } from './heroApi';
 import {
-  blockingIssues, brokenFileTarget, findHero, heroKind, heroStats, isNarrator, orderHeroes, validateNewHeroId,
+  autoVoiceMark, blockingIssues, brokenFileTarget, findHero, heroKind, heroStats, isNarrator, orderHeroes, validateNewHeroId,
 } from './heroModel';
 import type { BehaviourGlobals, Hero, HeroIssue, LookChapter } from './heroModel';
 
@@ -34,8 +34,11 @@ function HeroTile({ bookId, hero, onOpen }: { bookId: string; hero: Hero; onOpen
   const stats = heroStats(hero);
   const name = (hero.name ?? '').trim() || (isNarrator(hero) ? t('hero_kind_narrator') : hero.id);
   const role = isNarrator(hero) ? '' : (hero.role ?? '').trim();
+  const auto = autoVoiceMark(hero.voice);
   return (
     <button class={`hero-tile hero-tile--${kind}`} type="button" onClick={onOpen}>
+      {auto && <span class={`hero-tile__auto hero-tile__auto--${auto}`} data-testid="hero-tile-auto"
+        title={t(auto === 'review' ? 'hero_voice_auto_review' : 'hero_voice_auto')} />}
       <Portrait bookId={bookId} hero={hero} size="grid" />
       <span class="hero-tile__name">{name}</span>
       <span class="hero-tile__role">{role || t(kind === 'narrator' ? 'hero_kind_narrator' : kind === 'voice_only' ? 'hero_kind_voice_only' : 'hero_kind_character')}</span>
