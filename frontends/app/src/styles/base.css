@@ -3472,3 +3472,10 @@ button { font: inherit; color: inherit; }
 /* VBook 5: server counters of GET /assets-state under the global card */
 .gen-assets { margin: 0.25rem 0.25rem 0.75rem; font-size: 0.8125rem; color: var(--text-2); }
 .gen-assets--error { color: var(--error, #c62828); }
+
+/* VBook 5: page editor, cover controls, title page rebuild */
+.page-editor__check { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; font-size: 0.875rem; }
+.page-editor__hint { font-size: 0.75rem; color: var(--text-2); margin: -0.25rem 0 0.5rem; }
+.page-editor__notice { font-size: 0.8125rem; color: var(--text-2); margin-top: 0.5rem; }
+.page-editor__actions, .cover-controls__row { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
+.rebuild-title { margin: 0.5rem 0; }
