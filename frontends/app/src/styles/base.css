@@ -2422,6 +2422,23 @@ button { font: inherit; color: inherit; }
   font-weight: 400;
   color: var(--text); /* colorOnSurface */
 }
+/* VBook 5: pages (cover, part title / epigraph, chapter title) are their own
+   rows; a chapter title page sits inside its chapter. A not-generated element
+   is visible with its queue state (решение 20). */
+.nav-item--page {
+  background: var(--surface);
+  border: 1px dashed var(--outline-2);
+  padding: 0.75rem 1rem 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-style: italic;
+  color: var(--text);
+}
+.nav-item--page-nested { padding-left: 3rem; }
+.nav-item--not-ready .nav-item__text { opacity: 0.7; }
+.nav-item__state {
+  flex: none; margin-left: 0.5rem; font-size: 0.75rem; font-style: normal;
+  color: var(--text-2, var(--text)); opacity: 0.8;
+}
 /* Unit buttons — 1:1 proportions with Android BookStructureAdapter: the 44dp
    preview image drives the row height (no extra vertical padding), so the row
    stays compact (~48dp like Android). A hairline border + --nav-unit-bg make the

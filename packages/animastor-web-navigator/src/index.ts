@@ -4,8 +4,8 @@
 // NavigatorPorts contract. The host wires real implementations of the ports
 // in app/navigatorAdapters.ts.
 
-export { NavigatePage, buildStructure, chapterLabel, sceneLabel, unitLabel } from './NavigatePage';
-export type { NavItem } from './NavigatePage';
+export { NavigatePage, buildStructure, positionCaption, sceneLabel, stateCaption, unitLabel } from './NavigatePage';
+export type { NavItem, SceneThumbs } from './NavigatePage';
 
 export type {
   NavigatorPorts,
@@ -34,4 +34,9 @@ export type {
   BookChapter,
   BookScene,
   BookUnit,
+  PlaybackOrderItem,
+  PlaybackQueue,
+  QueueItem,
+  ReadinessState,
+  StoryboardResponse,
 } from './models';

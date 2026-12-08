@@ -622,6 +622,10 @@ const dict = {
     navigate_prologue: 'Пролог',
     navigate_scene_type: 'сцена',
     navigate_open_in_player: 'Открыть в плеере',
+    navigate_state_stale: 'устарело',
+    navigate_state_pending: 'не сгенерировано',
+    navigate_state_missing: 'нет файла',
+    navigate_state_placeholder: 'заглушка',
     no_book_loaded: 'Книга не загружена',
     // Edit (strings.xml ru)
     edit_chapter_tab: 'Глава',
@@ -1700,6 +1704,10 @@ const dict = {
     navigate_prologue: 'Prologue',
     navigate_scene_type: 'scene',
     navigate_open_in_player: 'Open in Player',
+    navigate_state_stale: 'outdated',
+    navigate_state_pending: 'not generated',
+    navigate_state_missing: 'file missing',
+    navigate_state_placeholder: 'placeholder',
     no_book_loaded: 'No book loaded',
     // Edit (strings.xml en)
     edit_chapter_tab: 'Chapter',

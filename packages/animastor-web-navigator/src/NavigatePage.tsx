@@ -1,68 +1,65 @@
 import type { JSX } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import type { BookChapter, BookData, BookScene, BookUnit } from './models';
-import { unitIndex } from './models';
 import type {
-  ActivePosition, NavigatorIconProps, NavigatorPorts, NavigatorT,
+  BookData, BookScene, BookUnit, PlaybackQueue, QueueItem, ReadinessState, StoryboardResponse,
+} from './models';
+import { PAGES_CHAPTER, apiPath, unitIndex } from './models';
+import type {
+  ActivePosition, NavigatorI18nKey, NavigatorIconProps, NavigatorPorts, NavigatorT,
 } from './ports';
 
-// NavigatePage — 1:1 with NavigateFragment + fragment_navigate.xml (stage 5).
-//  - Position bar (include_position_bar) — label from bookData + ActivePosition.
-//  - LinearProgressIndicator while the book loads; empty state when no book.
-//  - Structure tree: chapters (bold accent, indent 8) → scenes (surfaceVariant,
-//    indent 24, expandedScenes set) → units (13sp, [type] tag, 44dp preview
-//    thumbnail, active = accent + secondaryContainer).
-//  - Chapter tap toggles collapse (web fixes the Android chapter-toggle lost on
-//    rebuild — see 06 §14); scene tap toggles expandedScenes; unit tap →
+// NavigatePage — the book tree (VBook 5, web-navigator 0.2.0).
+//  - Rows in the order of `playback_order` (VBOOK_V5_API.md §2): pages are
+//    their own rows («Обложка», «Титул: ЧАСТЬ ПЕРВАЯ», «Эпиграф: …»), scenes
+//    are grouped under their chapter's `display_label` (a `body` chapter has
+//    none — its scenes are top-level). Captions are the server's labels only.
+//  - Readiness of a row = `state` of GET /playback-queue (решение 20): an
+//    element that is not generated yet is shown with its state, never hidden.
+//  - Unit thumbnails = the storyboard `image.url` (state ready) of the scene,
+//    read by the queue's versioned storyboard URL; no /preview, no build_id.
+//  - Chapter tap toggles collapse; scene tap toggles units; unit / page tap →
 //    PositionPort.navigateTo + SeekPort.seekToPosition + (mobile) /play.
-//  - Auto-expand the current position's scene (expandedScenes follows position).
-//  - Reload structure on playbackPrepared (generation completion).
+//  - Reload book + queue on playbackPrepared (generation progress) and on an
+//    EXTERNAL invalidation of the book.
 //
-// Host boundary: the page consumes ONLY the injected NavigatorPorts — never
-// the host stores, api/client, app/i18n, app/icons, app/router, app/desktop
-// or AppShell. The host wires the real implementations in navigatorAdapters.ts.
+// Host boundary: the page consumes ONLY the injected NavigatorPorts.
 
 export type NavItem =
   | { kind: 'chapter'; id: string; label: string; expanded: boolean; chapterId?: string | null }
   | {
-      kind: 'scene'; id: string; label: string; expanded: boolean;
+      kind: 'page'; id: string; label: string; pageId: string; nested: boolean;
+      isActive: boolean; state: string | null; chapterId: string | null;
+    }
+  | {
+      kind: 'scene'; id: string; label: string; expanded: boolean; state: string | null;
       chapterId?: string | null; sceneId?: string | null;
     }
   | {
       kind: 'unit'; id: string; label: string; type?: string | null;
       isActive: boolean; chapterId: string | null; sceneId: string | null;
-      unitId: string; index: number;
+      unitId: string; index: number; imageUrl: string | null;
     };
 
-// Chapter label — 1:1 with NavigateFragment.rebuildStructure chLabel rules.
-export function chapterLabel(ch: BookChapter, chIdx: number, t: NavigatorT): string {
-  const chTitle = ch.chapter_title?.slice(0, 60).replace(/\n/g, ' ')?.trim();
-  const isSpecial = ch.is_special === true;
-  if (isSpecial) {
-    switch ((ch.type ?? '').toLowerCase()) {
-      case 'cover': return t('navigate_cover');
-      case 'prologue': return t('navigate_prologue');
-      default: return chTitle ?? (ch.type ? ch.type.charAt(0).toUpperCase() + ch.type.slice(1) : '');
-    }
-  }
-  if (ch.display_number != null) {
-    const prefix = `${t('navigate_chapter')} ${ch.display_number}`;
-    if (chTitle && !/^\p{L}+\s+\d+$/u.test(chTitle)) {
-      // Android: keep the title only if it already contains a digit, else "Chapter N — Title"
-      return /\d/.test(chTitle) ? chTitle : `${prefix} — ${chTitle}`;
-    }
-    return prefix;
-  }
-  if (chTitle) return chTitle;
-  return `${t('navigate_chapter')} ${chIdx + 1}`;
+/** Unit pictures of a scene: unitId → versioned image URL (ready only). */
+export type SceneThumbs = Map<string, Map<string, string>>;
+
+const sceneKey = (chapterId: string | null | undefined, sceneId: string | null | undefined): string | null =>
+  chapterId != null && sceneId != null ? `${chapterId}|${sceneId}` : null;
+
+/** The state caption of an element that is not playable yet; null when it plays. */
+export function stateCaption(q: QueueItem | undefined, t: NavigatorT): string | null {
+  if (!q || q.playable) return null;
+  const pick = (s: ReadinessState): boolean => s !== 'ready' && s !== 'none';
+  const st: ReadinessState = pick(q.state.audio) ? q.state.audio : pick(q.state.image) ? q.state.image : 'pending';
+  return t(`navigate_state_${st}` as NavigatorI18nKey);
 }
 
-export function sceneLabel(sc: BookScene, scIdx: number, t: NavigatorT): string {
-  const scTitle = sc.scene_title?.slice(0, 60).replace(/\n/g, ' ')?.trim();
-  const scNum = sc.display_index ?? scIdx + 1;
-  return scTitle
-    ? `${t('navigate_scene')} ${scNum} — ${scTitle}`
-    : `${t('navigate_scene')} ${scNum}`;
+export function sceneLabel(label: string, sc: BookScene | undefined, t: NavigatorT): string {
+  const scTitle = sc?.scene_title?.slice(0, 60).replace(/\n/g, ' ')?.trim();
+  const head = scTitle ? `${label} — ${scTitle}` : label;
+  const scType = sc?.type;
+  // "… — type (style)" with style, else "… (type | scene)" (Android parity)
+  return sc?.style != null ? `${head} — ${scType} (${sc.style})` : `${head} (${scType ?? t('navigate_scene_type')})`;
 }
 
 export function unitLabel(u: BookUnit, uIdx: number, t: NavigatorT): string {
@@ -72,57 +69,97 @@ export function unitLabel(u: BookUnit, uIdx: number, t: NavigatorT): string {
     : `${t('navigate_unit')} ${uIdx + 1}`;
 }
 
-// rebuildStructure — pure: chapters → scenes → units (Android parity).
+/** The position bar caption from the server labels. */
+export function positionCaption(data: BookData | null, pos: ActivePosition, t: NavigatorT): string {
+  if (!data || !pos.chapterId) return t('navigate_no_position');
+  if (pos.chapterId === PAGES_CHAPTER) {
+    const page = (data.playback_order ?? []).find((o) => o.kind === 'page' && o.gen_scene_id === pos.sceneId);
+    return page?.label ?? t('navigate_no_position');
+  }
+  const ch = data.chapters?.find((c) => c.chapter_id === pos.chapterId);
+  if (!ch) return t('navigate_no_position');
+  const sc = ch.scenes?.find((s) => s.scene_id === pos.sceneId);
+  const uIdx = unitIndex(data, pos.chapterId, pos.sceneId, pos.unitIndex);
+  const scTitle = sc?.scene_title?.trim();
+  const scene = sc?.display_label ? (scTitle ? `${sc.display_label} — ${scTitle}` : sc.display_label) : null;
+  const parts = [ch.display_label?.trim() || null, scene, uIdx > 0 ? `${t('navigate_unit')} ${uIdx}` : null];
+  return parts.filter(Boolean).join(' / ') || t('navigate_no_position');
+}
+
+// buildStructure — pure: playback_order → rows (pages, chapter headers, scenes, units).
 export function buildStructure(
   data: BookData,
+  queue: PlaybackQueue | null,
   pos: ActivePosition,
   scenes: Set<string>,
   chapterExp: Map<string, boolean>,
   t: NavigatorT,
+  thumbs: SceneThumbs = new Map(),
 ): NavItem[] {
-  const chapters = data.chapters ?? [];
+  const chapters = new Map((data.chapters ?? []).map((c) => [c.chapter_id ?? '', c]));
+  const queueByPair = new Map((queue?.items ?? []).map((q) => [`${q.gen_chapter_id}|${q.gen_scene_id}`, q]));
+  const chapterCount = data.chapters?.length ?? 0;
+  // The chapter of the current position (a chapter title page belongs to its chapter).
+  const posChapter = pos.chapterId === PAGES_CHAPTER
+    ? ((data.playback_order ?? []).find((o) => o.gen_scene_id === pos.sceneId)?.chapter_id ?? null)
+    : pos.chapterId;
   const out: NavItem[] = [];
-  chapters.forEach((ch, chIdx) => {
-    const chapterId = ch.chapter_id ?? null;
-    const label = chapterLabel(ch, chIdx, t);
-    // Default rule: current chapter or ≤3 chapters are expanded (Android parity).
-    // The user override map wins over the default in both directions — 06 §14.
-    const defaultExpanded = chapterId === pos.chapterId || chapters.length <= 3;
-    const expanded = chapterId != null
-      ? (chapterExp.get(chapterId) ?? defaultExpanded)
-      : defaultExpanded;
-    out.push({ kind: 'chapter', id: chapterId ?? `ch${chIdx}`, label, expanded, chapterId });
-    if (!expanded) return;
-    (ch.scenes ?? []).forEach((sc, scIdx) => {
-      const scKey = chapterId != null && sc.scene_id != null ? `${chapterId}|${sc.scene_id}` : null;
-      const scExpanded = scKey != null && scenes.has(scKey);
-      const scType = sc.type;
-      const scStyle = sc.style;
-      // Android onBind: "… — type (style)" with style, else "… (type | scene)"
-      const scText = scStyle != null
-        ? `${sceneLabel(sc, scIdx, t)} — ${scType} (${scStyle})`
-        : `${sceneLabel(sc, scIdx, t)} (${scType ?? t('navigate_scene_type')})`;
+  let group: string | null = null;
+  let groupExpanded = true;
+  for (const item of data.playback_order ?? []) {
+    const pair = `${item.gen_chapter_id}|${item.gen_scene_id}`;
+    const inChapter = item.kind === 'scene' || item.page_kind === 'chapter_title';
+    const chId = inChapter ? item.chapter_id : null;
+    if (chId == null) {
+      group = null;
+      groupExpanded = true;
+    } else if (chId !== group) {
+      group = chId;
+      const label = chapters.get(chId)?.display_label?.trim();
+      if (label) {
+        // Default: current chapter or ≤3 chapters expanded; the override map wins (06 §14).
+        const expanded = chapterExp.get(chId) ?? (chId === posChapter || chapterCount <= 3);
+        out.push({ kind: 'chapter', id: chId, label, expanded, chapterId: chId });
+        groupExpanded = expanded;
+      } else {
+        groupExpanded = true; // a body chapter has no header — its rows stay visible
+      }
+    }
+    if (!groupExpanded) continue;
+    const state = stateCaption(queueByPair.get(pair), t);
+    if (item.kind === 'page') {
+      const pageId = item.page_id ?? item.gen_scene_id;
       out.push({
-        kind: 'scene', id: sc.scene_id ?? `sc${scIdx}`, label: scText, expanded: scExpanded,
-        chapterId, sceneId: sc.scene_id,
+        kind: 'page', id: pageId, label: item.label, pageId, nested: chId != null, state,
+        isActive: pos.chapterId === PAGES_CHAPTER && pos.sceneId === pageId, chapterId: item.chapter_id,
       });
-      if (!scExpanded) return;
-      (sc.units ?? []).forEach((u, uIdx) => {
-        const isActive = chapterId === pos.chapterId && sc.scene_id === pos.sceneId && uIdx === pos.unitIndex;
-        out.push({
-          kind: 'unit',
-          id: u.id ?? `u${uIdx}`,
-          label: unitLabel(u, uIdx, t),
-          type: u.type,
-          isActive,
-          chapterId,
-          sceneId: sc.scene_id ?? null,
-          unitId: u.id ?? `iu${String(uIdx).padStart(4, '0')}`,
-          index: uIdx,
-        });
+      continue;
+    }
+    const sc = chapters.get(item.chapter_id ?? '')?.scenes?.find((s) => s.scene_id === item.scene_id);
+    const key = sceneKey(item.chapter_id, item.scene_id);
+    const scExpanded = key != null && scenes.has(key);
+    out.push({
+      kind: 'scene', id: item.scene_id ?? pair, label: sceneLabel(item.label, sc, t), expanded: scExpanded, state,
+      chapterId: item.chapter_id, sceneId: item.scene_id,
+    });
+    if (!scExpanded) continue;
+    const pics = key != null ? thumbs.get(key) : undefined;
+    (sc?.units ?? []).forEach((u, uIdx) => {
+      const unitId = u.id ?? `iu${String(uIdx).padStart(4, '0')}`;
+      out.push({
+        kind: 'unit',
+        id: u.id ?? `u${uIdx}`,
+        label: unitLabel(u, uIdx, t),
+        type: u.type,
+        isActive: item.chapter_id === pos.chapterId && item.scene_id === pos.sceneId && uIdx === pos.unitIndex,
+        chapterId: item.chapter_id,
+        sceneId: item.scene_id ?? null,
+        unitId,
+        index: uIdx,
+        imageUrl: pics?.get(unitId) ?? null,
       });
     });
-  });
+  }
   return out;
 }
 
@@ -136,6 +173,11 @@ export function NavigatePage(props: { path?: string; ports: NavigatorPorts }) {
   // switchToPlayTab() behaviour.
   const isDesktop = shellMode.isDesktop();
   const [bookData, setBookData] = useState<BookData | null>(null);
+  const [queue, setQueue] = useState<PlaybackQueue | null>(null);
+  // Unit pictures of expanded scenes, keyed by the versioned storyboard URL
+  // (a new version of the scene → a new URL → re-read).
+  const [thumbs, setThumbs] = useState<SceneThumbs>(new Map());
+  const storyboardSeen = useRef(new Map<string, string>());
   const [loading, setLoading] = useState(false);
   // Start with the current position's scene already expanded — avoids the
   // one-frame flash of a collapsed current scene before the auto-expand effect
@@ -161,13 +203,13 @@ export function NavigatePage(props: { path?: string; ports: NavigatorPorts }) {
   }
 
   const bid = bookSource.bookId.value;
-  const bld = bookSource.buildId.value;
 
   // ── Load book (loadBook with isLoading guard like NavigateFragment) ──
   const loadBook = useCallback(async () => {
     const bId = bookSource.bookId.value;
     if (!bId) {
       setBookData(null);
+      setQueue(null);
       setLoading(false);
       return;
     }
@@ -179,6 +221,9 @@ export function NavigatePage(props: { path?: string; ports: NavigatorPorts }) {
       attempt: () => http.getJson<BookData>(`/book/${encodeURIComponent(bId)}`),
     });
     if (result.kind === 'success') setBookData(result.value);
+    // Readiness of the rows — the queue's `state` (non-fatal: rows still show).
+    const q = await http.getJson<PlaybackQueue>(`/book/${encodeURIComponent(bId)}/playback-queue`).catch(() => null);
+    setQueue(q);
     loadingRef.current = false;
     setLoading(false);
   }, [bookSource, reload, http]);
@@ -217,49 +262,36 @@ export function NavigatePage(props: { path?: string; ports: NavigatorPorts }) {
     }
   }, [positionSignal.value]);
 
-  // ── Build the structure items (rebuildStructure) ──
+  // ── Unit pictures of the expanded scenes: storyboard image.url (ready) ──
+  useEffect(() => {
+    if (!queue) return;
+    for (const q of queue.items) {
+      if (q.kind !== 'scene' || !q.storyboard) continue;
+      const key = `${q.gen_chapter_id}|${q.gen_scene_id}`;
+      if (!expandedScenes.has(key) || storyboardSeen.current.get(key) === q.storyboard) continue;
+      storyboardSeen.current.set(key, q.storyboard);
+      const url = q.storyboard;
+      void http.getJson<StoryboardResponse>(apiPath(url)).then((sb) => {
+        if (storyboardSeen.current.get(key) !== url) return; // superseded by a newer version
+        const pics = new Map<string, string>();
+        for (const iu of sb.ius ?? []) {
+          if (iu.unit_id && iu.image?.state === 'ready' && iu.image.url) pics.set(iu.unit_id, iu.image.url);
+        }
+        setThumbs((prev) => new Map(prev).set(key, pics));
+      }).catch(() => { storyboardSeen.current.delete(key); });
+    }
+  }, [queue, expandedScenes, http]);
+
+  // ── Build the structure items ──
   useEffect(() => {
     if (!bookData) { setItems([]); return; }
-    setItems(buildStructure(bookData, positionSignal.value, expandedScenes, chapterExpanded, i18n.t));
+    setItems(buildStructure(bookData, queue, positionSignal.value, expandedScenes, chapterExpanded, i18n.t, thumbs));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookData, positionSignal.value, expandedScenes, chapterExpanded, i18n.t]);
+  }, [bookData, queue, positionSignal.value, expandedScenes, chapterExpanded, i18n.t, thumbs]);
 
-  // ── Position bar label (updatePositionBar) ──
+  // ── Position bar label (server labels) ──
   useEffect(() => {
-    const p = positionSignal.value;
-    if (!p.chapterId || !bookData) { setPosLabel(i18n.t('navigate_no_position')); return; }
-    const ch = bookData.chapters?.find((c) => c.chapter_id === p.chapterId);
-    const sc = ch?.scenes?.find((s) => s.scene_id === p.sceneId);
-    const isSpecial = ch?.is_special === true;
-    const scIdx = sc?.display_index ?? 0;
-    const uIdx = unitIndex(bookData, p.chapterId, p.sceneId, p.unitIndex);
-    const chTitle = ch?.chapter_title?.trim();
-    const scTitle = sc?.scene_title?.trim();
-    let chLabel = '';
-    if (isSpecial) {
-      const type = (ch?.type ?? '').toLowerCase();
-      chLabel = type === 'cover' ? i18n.t('navigate_cover')
-        : type === 'prologue' ? i18n.t('navigate_prologue')
-        : chTitle ?? (ch?.type ? ch.type.charAt(0).toUpperCase() + ch.type.slice(1) : '');
-    } else if (ch?.display_number != null) {
-      const prefix = `${i18n.t('navigate_chapter')} ${ch.display_number}`;
-      if (chTitle && !/^\p{L}+\s+\d+$/u.test(chTitle)) {
-        chLabel = /\d/.test(chTitle) ? chTitle : `${prefix} — ${chTitle}`;
-      } else {
-        chLabel = prefix;
-      }
-    } else if (chTitle) {
-      chLabel = chTitle;
-    }
-    if (!chLabel) { setPosLabel(''); return; }
-    const scLabel = scIdx > 0 ? `${i18n.t('navigate_scene')} ${scIdx}` : '';
-    const unitText = uIdx > 0 ? `${i18n.t('navigate_unit')} ${uIdx}` : '';
-    // Android computes the same final label in every branch (chTitle folds into
-    // chLabel; only scTitle changes the separator) — collapse to one expression.
-    const full = scTitle
-      ? `${chLabel} / ${scLabel} — ${scTitle} / ${unitText}`
-      : `${chLabel} / ${scLabel} / ${unitText}`;
-    setPosLabel(full);
+    setPosLabel(positionCaption(bookData, positionSignal.value, i18n.t));
   }, [positionSignal.value, bookData, i18n.t]);
 
   // ── Scroll to the active unit after rebuild (scrollToActivePosition) ──
@@ -286,14 +318,23 @@ export function NavigatePage(props: { path?: string; ports: NavigatorPorts }) {
     navigation.navigateToPlay();
   }, [selectUnit, navigation]);
 
+  const selectPage = useCallback((item: Extract<NavItem, { kind: 'page' }>) => {
+    // A page is a position of its own: the generation pair _pages / page_id.
+    position.navigateTo({ chapterId: PAGES_CHAPTER, sceneId: item.pageId, unitId: null, unitIndex: 0 });
+    void seek.seekToPosition(PAGES_CHAPTER, item.pageId, 0, null);
+  }, [position, seek]);
+
   const onItemClick = (item: NavItem) => {
-    if (item.kind === 'chapter') {
+    if (item.kind === 'page') {
+      selectPage(item);
+      if (!isDesktop) navigation.navigateToPlay();
+    } else if (item.kind === 'chapter') {
       const id = item.chapterId;
       if (id == null) return;
       setChapterExpanded((prev) => {
         const next = new Map(prev);
         const currentlyExpanded = next.get(id)
-          ?? (id === positionSignal.value.chapterId || (bookData?.chapters?.length ?? 0) <= 3);
+          ?? ((items.find((i) => i.kind === 'chapter' && i.chapterId === id) as Extract<NavItem, { kind: 'chapter' }> | undefined)?.expanded ?? false);
         next.set(id, !currentlyExpanded);
         return next;
       });
@@ -324,8 +365,24 @@ export function NavigatePage(props: { path?: string; ports: NavigatorPorts }) {
     }
     if (item.kind === 'scene') {
       return (
-        <button key={item.id} type="button" class="nav-item nav-item--scene" onClick={() => onItemClick(item)}>
+        <button key={item.id} type="button" class={'nav-item nav-item--scene' + (item.state ? ' nav-item--not-ready' : '')} onClick={() => onItemClick(item)}>
           <span class="nav-item__text">{item.label}</span>
+          {item.state && <span class="nav-item__state">{item.state}</span>}
+        </button>
+      );
+    }
+    if (item.kind === 'page') {
+      return (
+        <button
+          key={item.id}
+          type="button"
+          data-nav-active={item.isActive ? 'true' : undefined}
+          class={'nav-item nav-item--page' + (item.nested ? ' nav-item--page-nested' : '')
+            + (item.isActive ? ' nav-item--unit-active' : '') + (item.state ? ' nav-item--not-ready' : '')}
+          onClick={() => onItemClick(item)}
+        >
+          <span class="nav-item__text">{item.label}</span>
+          {item.state && <span class="nav-item__state">{item.state}</span>}
         </button>
       );
     }
@@ -340,15 +397,7 @@ export function NavigatePage(props: { path?: string; ports: NavigatorPorts }) {
           onClick={() => onItemClick(item)}
           onDblClick={() => { if (isDesktop) openInPlayer(item); }}
         >
-          <UnitThumb
-            mediaUrl={http.mediaUrl}
-            imageOff={icons.ImageOff}
-            bookId={bid}
-            buildId={bld}
-            chapterId={item.chapterId}
-            sceneId={item.sceneId}
-            unitId={item.unitId}
-          />
+          <UnitThumb imageOff={icons.ImageOff} url={item.imageUrl} />
           <span class="nav-item__text">
             {item.type != null ? `[${item.type}] ` : ''}{item.label}
           </span>
@@ -395,23 +444,19 @@ export function NavigatePage(props: { path?: string; ports: NavigatorPorts }) {
   );
 }
 
-// Unit preview thumbnail — 1:1 with loadUnitPreview: GET /preview/{book}/{ch}/{sc}/{iu}
-// with build_id; fallback to the ic_image_off icon (tinted onSurfaceVariant).
-// The media base stays host-owned (HttpPort.mediaUrl — preview grammar contract).
-function UnitThumb({ mediaUrl, imageOff: ImageOff, bookId: bid, buildId: bld, chapterId, sceneId, unitId }: {
-  mediaUrl: (path: string) => string;
+// Unit thumbnail — the storyboard image.url (versioned, ready only); a unit
+// without a ready picture shows the image-off icon.
+function UnitThumb({ imageOff: ImageOff, url }: {
   imageOff: (props: NavigatorIconProps) => JSX.Element;
-  bookId: string; buildId: string; chapterId: string | null; sceneId: string | null; unitId: string;
+  url: string | null;
 }) {
   const [failed, setFailed] = useState(false);
-  if (!bid || !chapterId || !sceneId) return null;
-  if (failed) {
+  if (!url || failed) {
     return (
       <span class="nav-item__thumb">
         <ImageOff width={22} height={22} />
       </span>
     );
   }
-  const src = mediaUrl(`/preview/${encodeURIComponent(bid)}/${encodeURIComponent(chapterId)}/${encodeURIComponent(sceneId)}/${encodeURIComponent(unitId)}?build_id=${encodeURIComponent(bld)}`);
-  return <img class="nav-item__thumb" src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+  return <img class="nav-item__thumb" src={url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
 }

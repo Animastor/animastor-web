@@ -23,7 +23,7 @@
     "@animastor/web-generator-sse": "^0.2.0",
     "@animastor/web-generator-vbook": "^0.3.0",
     "@animastor/web-local-ai": "^0.1.0",
-    "@animastor/web-navigator": "^0.1.0",
+    "@animastor/web-navigator": "file:../../packages/animastor-web-navigator",
     "@animastor/web-player": "file:../../packages/animastor-web-player",
     "@animastor/web-settings": "^0.1.0",
     "@animastor/web-workers": "^0.2.0",
