@@ -33,8 +33,7 @@ import {
   getAssetsState,
 } from '@animastor/web-generator-config';
 import { createLayerConfigSync } from '../features/generation/layerSync';
-import { sceneRefs } from '../api/models';
-import type { SceneRef } from '../api/models';
+import { firstElementPosition, hasPlaybackElements } from '../api/models';
 import { navigateTo, position } from './positionStore';
 import { refreshBookStructure } from './bookStructure';
 import { t, tf, vbookStageLabel } from '../app/i18n';
@@ -81,14 +80,11 @@ import type {
 export type GenerationStatus = 'IDLE' | 'RUNNING' | 'ERROR' | 'SUCCESS';
 export type { VBookStage };
 
-// Re-export (playbackStore imports SceneRef from this module; single source of
-// truth lives in api/models.ts).
-export type { SceneRef };
+/** VBook 5: the event names the book only — the player reads the queue
+ *  (order, readiness, versioned media, background) from GET /playback-queue. */
 export interface PlaybackPrepared {
   bookId: string;
   buildId: string;
-  scenes: SceneRef[];
-  coverImage?: Blob;
   softRefresh?: boolean;
 }
 
@@ -881,12 +877,10 @@ export async function retryStoppedTask(row: TaskRow, action: UserAction): Promis
 }
 
 /**
- * Apply whatever generation results are available — refresh the player with the
- * latest scenes (soft refresh). Port of applyGenerationResults: builds the scene
- * list from book JSON, emits playbackPrepared with softRefresh=true.
- * The cover bitmap is fetched by the playback coordinator (loadCoverIntoState)
- * on this soft refresh — the Android loadCoverBitmap equivalent — so a cover
- * that finishes generating replaces the theater-curtains fallback automatically.
+ * Apply whatever generation results are available — tell the player to re-read
+ * its queue (GET /playback-queue, soft refresh: the position is kept). VBook 5:
+ * the host builds no scene list and fetches no cover; new versions of media come
+ * with new `?v=` URLs in the queue.
  */
 export async function applyGenerationResults(): Promise<void> {
   if (!isRegenerating.value) stopTimer();
@@ -894,24 +888,20 @@ export async function applyGenerationResults(): Promise<void> {
   if (!bid) return;
   try {
     const bookData = await refreshBookStructure(bid);
-    const scenes = sceneRefs(bookData);
-    if (scenes.length === 0) {
-      console.warn('applyGenerationResults: book has 0 scenes — skipping playback refresh');
+    if (!hasPlaybackElements(bookData)) {
+      console.warn('applyGenerationResults: book has no elements — skipping playback refresh');
       return;
     }
     // Android parity (EditFragment.loadBookAndAutoPosition): a fresh generation
-    // can finish with NO position selected — the RAW_IMPORTED book had no scenes
-    // at import time, so importBookFromFile navigated to null. Without a position
-    // the Edit screen would open empty (it only loads when chapterId+sceneId are
-    // set). When nothing is selected yet, anchor the position at the very
-    // beginning of the visual book (cover-first, same as importBookFromFile).
+    // can finish with NO position selected — anchor it at the first element of
+    // playback_order (the cover page when there is one).
     if (!position.value.chapterId) {
-      const first = scenes.find((s) => s.sceneType === 'cover') ?? scenes[0] ?? null;
+      const first = firstElementPosition(bookData);
       if (first) {
         navigateTo({ chapterId: first.chapterId, sceneId: first.sceneId, unitId: null, chunkId: null, unitIndex: 0 });
       }
     }
-    emitPlaybackPrepared({ bookId: bid, buildId: buildId.value, scenes, softRefresh: true });
+    emitPlaybackPrepared({ bookId: bid, buildId: buildId.value, softRefresh: true });
   } catch (e) {
     console.warn('applyGenerationResults failed:', (e as Error).message);
   }

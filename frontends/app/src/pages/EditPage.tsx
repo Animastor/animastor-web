@@ -40,6 +40,7 @@ import type { UnsupportedVbook } from '../features/heroes/heroModel';
 import type {
   AppConfig, BookChapter, BookData, BookScene, BookUnit, CharPassport, SceneTiming, WaveformData,
 } from '../api/models';
+import { formatPositionLabel, positionLabels } from '../api/models';
 import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
 import { useDesktopShell } from '../app/desktop';
@@ -669,26 +670,9 @@ export function EditPage(props: { path?: string }) {
       setPosLabel(t('navigate_no_position'));
       return;
     }
-    const isSpecial = ch.is_special === true;
-    const chTitle = ch.chapter_title?.trim();
-    const scTitle = sc?.scene_title?.trim();
-    let chLabel = '—';
-    if (isSpecial) {
-      const type = (ch.type ?? '').toLowerCase();
-      chLabel = type === 'cover' ? t('navigate_cover')
-        : type === 'prologue' ? t('navigate_prologue')
-        : chTitle ?? (ch.type ? ch.type.charAt(0).toUpperCase() + ch.type.slice(1) : '—');
-    } else if (chTitle) {
-      chLabel = chTitle;
-    } else if (ch.display_number != null) {
-      chLabel = `${t('navigate_chapter')} ${ch.display_number}`;
-    }
-    const scNum = sc?.display_index ?? currentScIndex + 1;
-    const scLabel = sc != null ? `${t('navigate_scene')} ${scNum}` : '—';
-    const unitLabel = `${t('navigate_unit')} ${p.unitIndex + 1}`;
-    const full = scTitle != null
-      ? `${chLabel} / ${scLabel} — ${scTitle} / ${unitLabel}`
-      : `${chLabel} / ${scLabel} / ${unitLabel}`;
+    // VBook 5: chapter / scene labels from the server (display_label)
+    const labels = positionLabels(bookData, ch.chapter_id ?? null, sc?.scene_id ?? null);
+    const full = labels ? formatPositionLabel(labels, `${t('navigate_unit')} ${p.unitIndex + 1}`) : '—';
     setPosLabel(full);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentChIndex, currentScIndex, bookData, positionSignal.value]);
@@ -1479,9 +1463,7 @@ export function EditPage(props: { path?: string }) {
   const structureChapters = useMemo<StructureParentOption[]>(() =>
     (bookData?.chapters ?? []).map((c, i) => ({
       id: c.chapter_id ?? '',
-      label: c.chapter_title?.trim()
-        ? tf('structure_chapter_option', c.display_number ?? i + 1, c.chapter_title.trim())
-        : (c.chapter_id ?? `ch-${i}`),
+      label: c.display_label?.trim() || c.title?.trim() || (c.chapter_id ?? `ch-${i}`),
     })), [bookData]);
 
   const structureScenes = useMemo<StructureParentOption[]>(() =>
@@ -1678,7 +1660,7 @@ export function EditPage(props: { path?: string }) {
     }
     out.push(sectionLabel(t('edit_section_chapter_general')));
     out.push(readonlyField('chapter_id', ch?.chapter_id ?? '—'));
-    out.push(inputCard(fieldLabel('chapter_title'), ch?.chapter_title ?? '', false, 'chapter_title'));
+    out.push(inputCard(fieldLabel('title'), ch?.title ?? '', false, 'title'));
     return out;
   };
 
@@ -1781,7 +1763,7 @@ export function EditPage(props: { path?: string }) {
   const sceneLinkLabel = (chapterId: string, sceneId: string): string => {
     const ch = chapters.find((c) => c.chapter_id === chapterId);
     const sc = ch?.scenes?.find((s) => s.scene_id === sceneId);
-    const chName = ch?.chapter_title || chapterId;
+    const chName = ch?.display_label || ch?.title || chapterId;
     return `${chName} · ${sc?.scene_title || sceneId}`;
   };
 

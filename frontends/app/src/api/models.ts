@@ -276,6 +276,116 @@ export interface BookMeta {
   language?: string | null;
   book_id?: string | null;
   defaults?: { narration_voice?: string | null } | null;
+  /** VBook 5: the cover page (VBOOK_V5_API.md §2) — null when the book has none. */
+  cover?: BookPage | null;
+  structure?: BookStructure | null;
+  /** VBook 5 step 4c: the PG value (book.json never carries it). */
+  layer_config?: LayerConfigResponse | null;
+}
+
+// ─────────────────────────────────────────────────────
+// VBook 5 — pages, parts, playback order (animastor-docs
+// 05-frontend/VBOOK_V5_API.md §1–§4). Thin client: order, labels,
+// readiness, durations and media versions come from the server only.
+// ─────────────────────────────────────────────────────
+
+export type PageKind = 'cover' | 'part_title' | 'epigraph' | 'chapter_title';
+
+export interface PageAudio {
+  voice?: string | null;
+  text?: string | null;
+}
+
+/** A page: one picture for its whole duration (+ its own audio, optional). */
+export interface BookPage {
+  page_id: string;
+  kind: PageKind;
+  /** The text on the picture (verbatim). */
+  text?: string | null;
+  /** null — a page without narration. */
+  audio?: PageAudio | null;
+  style?: string | null;
+  image?: { prompt?: string | null } | null;
+  /** Duration of a page without audio; null → the server default (5 s). */
+  hold_seconds?: number | null;
+  source_start?: number | null;
+  source_end?: number | null;
+  /** Ready label from the server («Обложка», «Титул: Глава первая»). */
+  display_label?: string | null;
+}
+
+export interface BookPart {
+  part_id: string;
+  label?: string | null;
+  number_text?: string | null;
+  title?: string | null;
+  header_line?: string | null;
+  first_segment_index?: number | null;
+  title_page?: BookPage | null;
+  epigraph_page?: BookPage | null;
+}
+
+export interface BookStructure {
+  chapters_order?: string[] | null;
+  parts?: BookPart[] | null;
+}
+
+/** GET /book playback_order[] — the one order of playback, navigation and generation. */
+export interface PlaybackOrderItem {
+  kind: 'page' | 'scene';
+  page_id?: string | null;
+  page_kind?: PageKind | null;
+  scene_id?: string | null;
+  /** The chapter the element belongs to (a part page — the chapter opening the part; the cover — null). */
+  chapter_id: string | null;
+  /** Generation / media pair: a page is `_pages` / page_id. */
+  gen_chapter_id: string;
+  gen_scene_id: string;
+  label: string;
+}
+
+/** Readiness of a layer (решение 20) — the same everywhere. */
+export type ReadinessState = 'ready' | 'stale' | 'pending' | 'missing' | 'placeholder' | 'none';
+
+export interface MediaRef {
+  /** Versioned URL (`?v=`), absolute path under /api/v1. */
+  url: string;
+  version: string;
+}
+
+/** GET /book/:id/playback-queue element (VBOOK_V5_API.md §4.1). */
+export interface PlaybackQueueItem {
+  index: number;
+  kind: 'page' | 'scene';
+  label: string;
+  chapter_id: string | null;
+  gen_chapter_id: string;
+  gen_scene_id: string;
+  state: { audio: ReadinessState; image: ReadinessState; video: ReadinessState };
+  playable: boolean;
+  duration_sec: number | null;
+  audio: MediaRef | null;
+  // scene
+  scene_id?: string;
+  storyboard?: string | null;
+  video?: MediaRef | null;
+  // page
+  page_id?: string;
+  page_kind?: PageKind;
+  has_audio?: boolean;
+  hold_seconds?: number | null;
+  image?: string | null;
+}
+
+export interface PlaybackQueue {
+  book_id: string;
+  build_id: string;
+  total: number;
+  playable: number;
+  items: PlaybackQueueItem[];
+  background: { image: string | null };
+  total_scenes?: number;
+  windows_done?: boolean;
 }
 
 export interface BookBible {
@@ -342,25 +452,35 @@ export interface BookData {
   /** Global behaviour document (behaviour.json): defaults + global rules. */
   behaviour?: BehaviourGlobals | null;
   locations?: Record<string, BookLocation> | null;
-  /** Server-computed flat scene list (thin-client contract) — preferred over traversal. */
-  scene_list?: { chapter_id?: string | null; scene_id?: string | null; type?: string | null }[] | null;
+  /** VBook 5: the one order of playback / navigation / generation, labels included. */
+  playback_order?: PlaybackOrderItem[] | null;
 }
 
 export interface BookChapter {
   chapter_id?: string | null;
   /** Look assigned to a hero for the whole chapter (scene.looks wins). */
   looks?: Record<string, string> | null;
-  chapter_title?: string | null;
+  /** chapter / prologue / epilogue / preface / introduction / afterword / appendix / body. */
   type?: string | null;
-  is_special?: boolean;
-  display_number?: number | null;
+  /** Stored word of the book («Глава»); show display_label. */
+  label?: string | null;
+  number_text?: string | null;
+  /** The chapter name (editable; PATCH …/scene/:ch/:sc `title`). */
+  title?: string | null;
+  header_line?: string | null;
+  part_id?: string | null;
+  segment_index?: number | null;
+  /** Ready label from the server; null for `body`. */
+  display_label?: string | null;
+  title_page?: BookPage | null;
   scenes?: BookScene[] | null;
 }
 
 export interface BookScene {
   scene_id?: string | null;
   scene_title?: string | null;
-  display_index?: number | null;
+  /** Ready label from the server («Сцена N»). */
+  display_label?: string | null;
   type?: string | null;
   style?: string | null;
   location?: SceneLocation | null;
@@ -469,13 +589,17 @@ export interface ImportResponse {
   dedup?: boolean;
 }
 
+type ReadinessCounts = Record<ReadinessState, number>;
+
+/** GET /book/:id/assets-state — VBook 5 (counters from the one readiness). */
 export interface AssetsStateResponse {
   book_id?: string | null;
   scope?: string | null;
-  total_chunks?: number;
+  total?: number;
   audio_ready?: number;
   image_ready?: number;
   video_ready?: number;
+  audio_placeholder?: number;
   has_audio?: boolean;
   has_image?: boolean;
   has_video?: boolean;
@@ -485,39 +609,92 @@ export interface AssetsStateResponse {
   has_assets?: boolean;
   scope_total?: number;
   scope_audio_ready?: number;
-  scope_audio_ready_real?: number;
   scope_image_ready?: number;
   scope_video_ready?: number;
   scope_all_audio_ready?: boolean;
+  scope_all_image_ready?: boolean;
+  scope_all_video_ready?: boolean;
+  scope_iu_total?: number;
+  scope_iu_ready?: number;
+  states?: { audio: ReadinessCounts; image: ReadinessCounts; video: ReadinessCounts };
+  scenes?: { total: number; audio_ready: number; image_ready: number; video_ready: number };
+  pages?: { total: number; audio_total: number; audio_ready: number; image_ready: number };
 }
 
-// Flat scene list in book order — port of BookData.sceneRefs() (BookModels.kt):
-// prefers the server-computed scene_list, falls back to chapter→scene traversal
-// (scene type comes from the scene itself, like the Android fallback).
-export interface SceneRef {
-  chapterId: string;
-  sceneId: string;
-  sceneType?: string;
+/** The playback order of the book as the server gives it (VBook 5) — never
+ *  rebuilt from chapters[].scenes. */
+export function playbackOrder(book: BookData | null | undefined): PlaybackOrderItem[] {
+  return book?.playback_order ?? [];
 }
 
-export function sceneRefs(book: BookData): SceneRef[] {
-  const flat = book.scene_list;
-  if (flat && flat.length) {
-    return flat.map((f) => ({
-      chapterId: f.chapter_id ?? '',
-      sceneId: f.scene_id ?? '',
-      sceneType: f.type ?? undefined,
-    }));
+/** True when the book has something to play or navigate (scenes or pages). */
+export function hasPlaybackElements(book: BookData | null | undefined): boolean {
+  return playbackOrder(book).length > 0;
+}
+
+/** The position anchor of the first element (the cover page if any) — the
+ *  generation pair; null for a book without elements. */
+export function firstElementPosition(book: BookData | null | undefined): { chapterId: string; sceneId: string } | null {
+  const first = playbackOrder(book)[0];
+  return first ? { chapterId: first.gen_chapter_id, sceneId: first.gen_scene_id } : null;
+}
+
+/**
+ * Server labels of a position (VBook 5, thin client): a page → its
+ * display_label («Обложка», «Титул: Глава первая»); a scene → the chapter's
+ * display_label (null for a `body` chapter) and the scene's display_label
+ * («Сцена N»). Nothing is computed or translated on the client.
+ */
+export interface PositionLabels {
+  isPage: boolean;
+  chapter: string | null;
+  scene: string | null;
+  sceneTitle: string | null;
+  units: number;
+}
+export function positionLabels(book: BookData | null | undefined, chapterId: string | null, sceneId: string | null): PositionLabels | null {
+  if (!book || !chapterId) return null;
+  if (chapterId === PAGES_CHAPTER) {
+    if (!sceneId) return null;
+    const page = findPage(book, sceneId);
+    const label = page?.display_label ?? playbackOrder(book).find((o) => o.gen_scene_id === sceneId)?.label ?? null;
+    return { isPage: true, chapter: null, scene: label, sceneTitle: null, units: 0 };
   }
-  const out: SceneRef[] = [];
+  const ch = book.chapters?.find((c) => c.chapter_id === chapterId);
+  if (!ch) return null;
+  const sc = ch.scenes?.find((s) => s.scene_id === sceneId);
+  return {
+    isPage: false,
+    chapter: ch.display_label?.trim() || null,
+    scene: sc?.display_label?.trim() || null,
+    sceneTitle: sc?.scene_title?.trim() || null,
+    units: sc?.units?.length ?? 0,
+  };
+}
+
+/** «Глава первая — Утро / Сцена 2 — Заголовок / Юнит 3»; empty parts are skipped. */
+export function formatPositionLabel(l: PositionLabels, unitLabel: string | null): string {
+  const head = [l.chapter, l.scene ? (l.sceneTitle ? `${l.scene} — ${l.sceneTitle}` : l.scene) : null].filter(Boolean).join(' / ');
+  return [head, unitLabel].filter(Boolean).join(' / ');
+}
+
+/** The page of a book by id: cover, part pages, chapter title pages. */
+export function findPage(book: BookData | null | undefined, pageId: string): BookPage | null {
+  if (!book) return null;
+  const cover = book.book?.cover;
+  if (cover && cover.page_id === pageId) return cover;
+  for (const part of book.book?.structure?.parts ?? []) {
+    if (part.title_page?.page_id === pageId) return part.title_page;
+    if (part.epigraph_page?.page_id === pageId) return part.epigraph_page;
+  }
   for (const ch of book.chapters ?? []) {
-    for (const sc of ch.scenes ?? []) {
-      out.push({ chapterId: ch.chapter_id ?? '', sceneId: sc.scene_id ?? '', sceneType: sc.type ?? undefined });
-    }
+    if (ch.title_page?.page_id === pageId) return ch.title_page;
   }
-  return out;
+  return null;
 }
 
+/** The generation / media chapter of pages (VBOOK_V5_API.md §1). */
+export const PAGES_CHAPTER = '_pages';
 
 // unitIndex() equivalent — Android returns unitOffset+1 when the scene exists.
 export function unitIndex(book: BookData | null, chapterId: string | null, sceneId: string | null, unitOffset: number): number {
@@ -828,16 +1005,20 @@ export interface SceneStatusResponse {
   audio_ready: boolean;
   video_ready: boolean;
   image_ready: boolean;
+  /** VBook 5: readiness states and content versions per layer. */
+  state?: { audio: ReadinessState; image: ReadinessState; video: ReadinessState };
+  version?: { audio: string | null; image: string | null; video: string | null };
 }
 
 // GET /scene/{b}/{ch}/{sc}/storyboard — StoryboardResponse/IuItem
 export interface StoryboardResponse {
-  chunk_id: string;
   book_id?: string | null;
   chapter_id?: string | null;
   scene_id?: string | null;
   build_id: string;
-  scene_type?: string | null;
+  /** VBook 5: exact length of the ready audio, or null. */
+  duration_sec?: number | null;
+  duration_source?: string | null;
   ius: StoryboardIu[];
 }
 
@@ -853,6 +1034,8 @@ export interface StoryboardIu {
   /** Server-computed playback duration (interval → estimate → default); the
    *  client never re-derives it (N1). */
   duration_ms?: number | null;
+  /** VBook 5: the unit picture — versioned URL + readiness. */
+  image?: { url: string; state: ReadinessState } | null;
 }
 
 /**

@@ -2,8 +2,8 @@ import type { JSX } from 'preact';
 import { isReasoningBudgetError, reasoningBudgetProvider, reasoningBudgetText } from '../features/ai/reasoning';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { getJson, postJson, deleteJson, postChatStream, mediaUrl, ApiError } from '../api/client';
-import type { AiChatResponse, AiMessage, ChatSessionApi, SessionMessageApi, BookData, BookChapter, BookScene } from '../api/models';
-import { unitIndex } from '../api/models';
+import type { AiChatResponse, AiMessage, ChatSessionApi, SessionMessageApi, BookData } from '../api/models';
+import { formatPositionLabel, positionLabels, unitIndex } from '../api/models';
 import { t, tf, currentLang, type StrKey } from '../app/i18n';
 import { bookId as generateBookId } from '../state/generateStore';
 import { position as positionSignal } from '../state/positionStore';
@@ -142,21 +142,11 @@ export function AiAssistantPage(props: { path?: string; embedded?: boolean; onCl
       // only reset to "no position" when there is genuinely nothing selected.
       if (result.kind !== 'success') return;
       const book = result.value;
-      const ch: BookChapter | undefined = book.chapters?.find((c) => c.chapter_id === pos.chapterId);
-      const sc: BookScene | undefined = ch?.scenes?.find((s) => s.scene_id === pos.sceneId);
-      const scIdx = sc?.display_index ?? 0;
-      const uIdx = unitIndex(book, pos.chapterId, pos.sceneId, pos.unitIndex);
-      const isSpecial = ch?.is_special === true;
-      const chTitle = ch?.chapter_title;
-      const scTitle = sc?.scene_title;
-      const chLabel = isSpecial ? (chTitle || (ch?.type ?? '')?.charAt(0).toUpperCase() + (ch?.type ?? '').slice(1))
-        : chTitle || (ch?.display_number != null ? `${t('navigate_chapter')} ${ch.display_number}` : '');
-      const scLabel = scIdx > 0 ? `${t('navigate_scene')} ${scIdx}` : '';
-      const unitLabel = uIdx > 0 ? `${t('navigate_unit')} ${uIdx}` : '';
-      if (!chLabel && !scLabel) { setPositionLabel(t('navigate_no_position')); return; }
-      const full = scTitle
-        ? `${chLabel} / ${scLabel} — ${scTitle}${unitLabel ? ' / ' + unitLabel : ''}`
-        : `${chLabel} / ${scLabel}${unitLabel ? ' / ' + unitLabel : ''}`;
+      // VBook 5: labels from the server (display_label / playback_order label)
+      const labels = positionLabels(book, pos.chapterId, pos.sceneId);
+      if (!labels || (!labels.chapter && !labels.scene)) { setPositionLabel(t('navigate_no_position')); return; }
+      const uIdx = labels.isPage ? 0 : unitIndex(book, pos.chapterId, pos.sceneId, pos.unitIndex);
+      const full = formatPositionLabel(labels, uIdx > 0 ? `${t('navigate_unit')} ${uIdx}` : null);
       setPositionLabel(full);
     };
     positionLabelRefreshRef.current = () => { void update(); };

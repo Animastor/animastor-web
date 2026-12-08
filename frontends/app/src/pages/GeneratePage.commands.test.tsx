@@ -164,7 +164,7 @@ describe('Generator sends a GPU command only on an explicit click', () => {
     expect(screen.getByLabelText('Continue')).toBeTruthy(); // the row button IS on screen, never clicked
     // The player picks another scene, playback is prepared again (book reload).
     navigateTo({ chapterId: CH, sceneId: 'sc-7cd391e4', unitId: null, chunkId: null, unitIndex: 0 });
-    emitPlaybackPrepared({ bookId: BOOK, buildId: `build_${BOOK}`, scenes: [], softRefresh: true });
+    emitPlaybackPrepared({ bookId: BOOK, buildId: `build_${BOOK}`, softRefresh: true });
     await flush(30_000);
     expect(regenerateCalls()).toEqual([]);
   });
