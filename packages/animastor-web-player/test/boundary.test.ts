@@ -150,8 +150,13 @@ const SUITE_FILES = [
   'playbackStore.test.ts',
   'playbackTargetCleanup.test.ts',
   'playbackVideoListener.test.ts',
+  'playbackQueueV5.test.ts',
   'boundary.test.ts', // this file — pinned too
+  // 0.2.0 (VBook 5): the queue-element fixture shared by the suites (package-owned)
+  'v5Refs.ts',
 ].map((f) => `test/${f}`);
+/** Package-owned test fixtures a suite may import (they move with the package). */
+const TEST_FIXTURES = ['test/v5Refs'];
 const BOUNDARY_TEST = 'test/boundary.test.ts';
 
 // ── src/ boundary: no package→host edge ─────────────────────────────────────
@@ -258,7 +263,7 @@ const TEST_EXTERNALS = ['vitest'] as const;
 function suiteImportViolation(suite: string, spec: string): string | null {
   if (spec.startsWith('.')) {
     const resolved = resolveRelative(suite, spec);
-    return resolved.startsWith('src/')
+    return resolved.startsWith('src/') || TEST_FIXTURES.includes(resolved)
       ? null
       : `resolves outside src/ (→ ${resolved})`;
   }

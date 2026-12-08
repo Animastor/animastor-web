@@ -21,7 +21,6 @@
 
 import type { Signal } from '@preact/signals';
 import type { JSX } from 'preact';
-import type { SceneRef } from './models';
 
 // ── Port payload types (structural copies of the host shapes) ──────────────
 
@@ -35,16 +34,16 @@ export interface PlayerActivePosition {
 }
 
 /**
- * Port payload type of the generation-completion event (host:
- * state/generateStore.PlaybackPrepared). Deliberately NOT narrowed — unlike
- * the Navigator's `{bookId, buildId}` copy, the engine consumes the FULL
- * payload (scene list, cover bitmap, soft-refresh flag).
+ * Port payload type of the generation-completion / book-open event (host:
+ * state/generateStore.PlaybackPrepared). VBook 5 (0.2.0): it names the book
+ * only — the engine reads the queue (order, readiness, versioned media,
+ * background) from GET /playback-queue itself; the host never computes a
+ * scene list or a cover bitmap.
  */
 export interface PlaybackPreparedEvent {
   bookId: string;
   buildId: string;
-  scenes: SceneRef[];
-  coverImage?: Blob;
+  /** Same book, content changed (generation progress) — keep the position. */
   softRefresh?: boolean;
 }
 

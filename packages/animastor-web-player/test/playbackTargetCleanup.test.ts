@@ -7,6 +7,7 @@
 // SEEKING. Fix: one line in the onVideoTimeUpdate reveal branch.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SceneRef } from '../src/models';
+import { readyImage, sceneRef } from './v5Refs';
 import type { PlayerPorts } from '../src/ports';
 
 // ── Mocked environment (network / Cache API / DOM are irrelevant here) ──────
@@ -21,12 +22,11 @@ const fakePorts = {
   },
   http: {
     getJson: vi.fn(async (url: string) => {
-      if (url.includes('/status')) return { audio_ready: true, video_ready: true };
       // Two units on the audio master timeline: u1 0..300ms, u2 300..600ms.
         if (url.includes('/storyboard')) return {
         ius: [
-          { unit_id: 'u1', duration_ms: 300, start_ms: 0, text: null },
-          { unit_id: 'u2', duration_ms: 300, start_ms: 300, text: null },
+          { unit_id: 'u1', image: readyImage('u1'), duration_ms: 300, start_ms: 0, text: null },
+          { unit_id: 'u2', image: readyImage('u2'), duration_ms: 300, start_ms: 300, text: null },
         ],
       };
       throw new Error(`unexpected url: ${url}`);
@@ -89,7 +89,7 @@ class FakeMedia {
 }
 
 // u1: 0..300ms (gate for target 0: min(0+150, 300−40) = 150ms; end 300ms).
-const bookA: SceneRef[] = [{ chapterId: 'ch', sceneId: 'scA1' }, { chapterId: 'ch', sceneId: 'scA2' }];
+const bookA: SceneRef[] = [sceneRef('ch', 'scA1', { video: true }), sceneRef('ch', 'scA2', { video: true })];
 
 describe('P2 — pendingVideoTargetSec cleared on successful reveal', () => {
   let audios: FakeMedia[];

@@ -1,79 +1,106 @@
-// Player-local vendored book/scene model types (the navigator/file
-// extraction precedent — docs/architecture/web-player-module-extraction-audit.md §8.1).
+// Player-local vendored model types (the navigator/file extraction precedent —
+// docs/architecture/web-player-module-extraction-audit.md §8.1).
 //
-// These are structural (NOT nominal) — they mirror the subset of api/models
-// types that the Player engine reads (BookData → sceneRefs, SceneStatusResponse,
-// StoryboardResponse). The host passes the real BookData from api/models
-// through the http port; TypeScript enforces structural compatibility without
-// the Player contour importing the host's api/models module. The pure
-// sceneRefs() helper moves with the package (it is already duplicated as
-// generateStore's re-export) — types only, no logic fork: any drift from the
-// api/models shapes is rejected at the host adapter bridge.
+// VBook 5 (0.2.0): the player reads ONLY GET /playback-queue (order, labels,
+// readiness, durations, versioned media URLs) and the scene storyboard —
+// structural copies of the server shapes (animastor-docs
+// 05-frontend/VBOOK_V5_API.md §4). There is no client-side scene list:
+// sceneRefs() / scene_list traversal / GET /status are gone.
 
-/** Flat scene list in book order (mirrors api/models.SceneRef — BookData.sceneRefs() port). */
+/** Readiness of a layer (VBOOK_FORMAT_V5 решение 20) — the server's word. */
+export type ReadinessState = 'ready' | 'stale' | 'pending' | 'missing' | 'placeholder' | 'none';
+
+/** Versioned media reference of the queue (`?v=` changes with the content). */
+export interface QueueMedia {
+  url: string;
+  version: string;
+}
+
+/** GET /book/:id/playback-queue element (animastor-docs 05-frontend/VBOOK_V5_API.md §4.1). */
+export interface PlaybackQueueItem {
+  index: number;
+  kind: 'page' | 'scene';
+  label: string;
+  chapter_id: string | null;
+  gen_chapter_id: string;
+  gen_scene_id: string;
+  state: { audio: ReadinessState; image: ReadinessState; video: ReadinessState };
+  playable: boolean;
+  duration_sec: number | null;
+  audio: QueueMedia | null;
+  scene_id?: string;
+  storyboard?: string | null;
+  video?: QueueMedia | null;
+  page_id?: string;
+  page_kind?: string;
+  has_audio?: boolean;
+  hold_seconds?: number | null;
+  image?: string | null;
+}
+
+export interface PlaybackQueue {
+  book_id: string;
+  build_id: string;
+  total: number;
+  playable: number;
+  items: PlaybackQueueItem[];
+  background: { image: string | null };
+}
+
+/**
+ * One element of the player queue — a PLAYABLE item of GET /playback-queue
+ * (решение 21: the player skips what is not playable). Identity = the
+ * generation pair (`chapterId`/`sceneId`: a page is `_pages` / page_id).
+ * Media URLs are the server's versioned URLs (absolute /api/v1 paths); the
+ * player never builds a media URL or decides readiness itself.
+ */
 export interface SceneRef {
   chapterId: string;
   sceneId: string;
-  sceneType?: string;
+  kind?: 'scene' | 'page';
+  /** Index of the element in the playback order (navigation / position). */
+  index?: number;
+  label?: string;
+  /** Ready audio (versioned URL) — null/absent: no ready audio. */
+  audioUrl?: string | null;
+  /** Versioned storyboard URL of a scene. */
+  storyboardUrl?: string | null;
+  /** Ready whole-scene video (versioned URL). */
+  videoUrl?: string | null;
+  /** Ready page picture (versioned URL); null → curtains (решение 15). */
+  imageUrl?: string | null;
+  /** Exact duration (ready audio) or the page hold — the server's number. */
+  durationSec?: number | null;
 }
 
-/** Structural subset of api/models.BookData that sceneRefs() traverses. */
-export interface BookData {
-  scene_list?: { chapter_id?: string | null; scene_id?: string | null; type?: string | null }[] | null;
-  chapters?: BookChapter[] | null;
+/** The playable elements of the queue, in order (thin client: no fallbacks). */
+export function queueRefs(queue: PlaybackQueue): SceneRef[] {
+  return (queue.items ?? []).filter((it) => it.playable).map((it) => ({
+    chapterId: it.gen_chapter_id,
+    sceneId: it.gen_scene_id,
+    kind: it.kind,
+    index: it.index,
+    label: it.label,
+    audioUrl: it.audio ? it.audio.url : null,
+    storyboardUrl: it.kind === 'scene' ? (it.storyboard ?? null) : null,
+    videoUrl: it.video ? it.video.url : null,
+    imageUrl: it.kind === 'page' ? (it.image ?? null) : null,
+    durationSec: it.duration_sec,
+  }));
 }
 
-export interface BookChapter {
-  chapter_id?: string | null;
-  scenes?: BookScene[] | null;
-}
-
-export interface BookScene {
-  scene_id?: string | null;
-  type?: string | null;
-}
-
-/** Flat scene list in book order — same algorithm as api/models.sceneRefs:
- *  prefers the server-computed scene_list, falls back to chapter→scene
- *  traversal (scene type comes from the scene itself). */
-export function sceneRefs(book: BookData): SceneRef[] {
-  const flat = book.scene_list;
-  if (flat && flat.length) {
-    return flat.map((f) => ({
-      chapterId: f.chapter_id ?? '',
-      sceneId: f.scene_id ?? '',
-      sceneType: f.type ?? undefined,
-    }));
-  }
-  const out: SceneRef[] = [];
-  for (const ch of book.chapters ?? []) {
-    for (const sc of ch.scenes ?? []) {
-      out.push({ chapterId: ch.chapter_id ?? '', sceneId: sc.scene_id ?? '', sceneType: sc.type ?? undefined });
-    }
-  }
-  return out;
-}
-
-/** GET /scene/{b}/{ch}/{sc}/status — mirrors api/models.SceneStatusResponse. */
-export interface SceneStatusResponse {
-  book_id?: string | null;
-  chapter_id?: string | null;
-  scene_id?: string | null;
-  build_id?: string | null;
-  scene_type?: string | null;
-  audio_ready: boolean;
-  video_ready: boolean;
-  image_ready: boolean;
+/** The server gives absolute /api/v1 URLs; the http port takes paths below /api/v1. */
+export function apiPath(url: string): string {
+  return url.startsWith('/api/v1/') ? url.slice('/api/v1'.length) : url;
 }
 
 /** GET /scene/{b}/{ch}/{sc}/storyboard — mirrors api/models.StoryboardResponse. */
 export interface StoryboardResponse {
-  chunk_id: string;
   book_id?: string | null;
   chapter_id?: string | null;
   scene_id?: string | null;
   build_id: string;
-  scene_type?: string | null;
+  duration_sec?: number | null;
   ius: StoryboardIu[];
 }
 
@@ -89,4 +116,6 @@ export interface StoryboardIu {
   /** Server-computed playback duration (interval → estimate → default); the
    *  client never re-derives it (N1). */
   duration_ms?: number | null;
+  /** The unit picture: versioned URL + readiness (VBook 5). */
+  image?: { url: string; state: ReadinessState } | null;
 }

@@ -363,13 +363,15 @@ describe('Phase 2.1 identity rewrite — engine idempotence makes the S7b re-ini
     preparePlayback('b1', 'build1', adoptedScenes);
     // Simulate the not-yet-adopted state the mount gate is written for by
     // pointing ensureInitialized at a DIFFERENT, never-adopted book id.
+    // VBook 5: the queue comes from GET /playback-queue (never the book JSON)
     fakePorts.http.getJson.mockImplementationOnce(async () => ({
-      chapters: [{
-        chapter_id: 'chX',
-        scenes: [{ scene_id: 'scX', scene_type: 'cover' }],
-      }],
+      book_id: 'b9', build_id: 'build9', total: 1, playable: 1, background: { image: null },
+      items: [{ index: 0, kind: 'scene', label: 'Сцена 1', chapter_id: 'chX', gen_chapter_id: 'chX', gen_scene_id: 'scX',
+        state: { audio: 'ready', image: 'pending', video: 'pending' }, playable: true, duration_sec: 3,
+        audio: { url: '/api/v1/scene/b9/chX/scX/audio?v=1', version: '1' }, storyboard: null, video: null }],
     }));
     await ensureInitialized('b9', 'build9');
-    expect(fakePorts.http.getJson).toHaveBeenCalledWith('/book/b9');
+    expect(fakePorts.http.getJson).toHaveBeenCalledWith('/book/b9/playback-queue');
+    expect(sceneQueue.value.map((r) => r.sceneId)).toEqual(['scX']);
   });
 });

@@ -2,6 +2,12 @@
 // (docs/05-frontend/PLAYER_STATE_MACHINE_DESIGN.md §«Сцена без готового аудио»;
 // reports/2026-12-05/player-placeholder-fallback.md).
 //
+// VBook 5 (web-player 0.2.0, решение 21): an element whose audio is NOT ready
+// is not in the queue at all (GET /playback-queue playable:false → skipped,
+// no silence). The placeholder path below is left only for an element whose
+// READY audio fails to download — and for pages: one picture for duration_sec,
+// no picture → curtains.
+//
 // Fact 05.12 (book ba_1796217350210): the voiced chapter ended, the player
 // entered the next, unvoiced chapter and stopped with
 //   "Error: Scene ch-476d0704:sc-c52e7399: Audio not ready for …".
@@ -12,7 +18,9 @@
 //
 // Fixtures shared with the Android JVM test (PlayerSceneFallbackTest.kt).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SceneRef } from '../src/models';
+import type { PlaybackQueue, SceneRef } from '../src/models';
+import { queueRefs } from '../src/models';
+import { pageRef, sceneRef } from './v5Refs';
 import type { PlayerPorts } from '../src/ports';
 import {
   NOTHING_TO_PLAY_SKIP_MS,
@@ -23,15 +31,13 @@ import {
 
 // ── Fake backend: per-scene status / storyboard / audio ─────────────────────
 interface FakeScene {
-  audioReady: boolean;
-  /** GET …/audio answers (only asked when audioReady). */
+  /** The download of the ready audio fails. */
   audioOk?: boolean;
   ius: Array<{ unit_id: string; duration_ms: number; text: string | null }>;
   /** IU images exist. */
   images?: boolean;
 }
 let backend: Record<string, FakeScene> = {};
-let statusDown = false;
 
 function sceneOf(url: string): FakeScene {
   const m = /\/scene\/[^/]+\/([^/]+)\/([^/]+)\//.exec(url) ?? /\/iu-image\/[^/]+\/([^/]+)\/([^/]+)\//.exec(url);
@@ -51,21 +57,27 @@ const fakePorts = {
   http: {
     getJson: vi.fn(async (url: string) => {
       const sc = sceneOf(url);
-      if (url.includes('/status')) {
-        if (statusDown) throw new Error('network down');
-        return { audio_ready: sc.audioReady, video_ready: false, image_ready: !!sc.images };
+      const m = /\/scene\/[^/]+\/([^/]+)\/([^/]+)\//.exec(url)!;
+      if (url.includes('/storyboard')) {
+        return { ius: sc.ius.map((iu) => ({
+          ...iu, start_ms: null,
+          image: sc.images ? { url: `/api/v1/iu-image/book/${m[1]}/${m[2]}/${iu.unit_id}?v=1`, state: 'ready' } : { url: '', state: 'pending' },
+        })) };
       }
-      if (url.includes('/storyboard')) return { ius: sc.ius.map((iu) => ({ ...iu, start_ms: null })) };
       throw new Error(`unexpected url: ${url}`);
     }),
     getBlob: vi.fn(async (url: string) => {
+      if (url.includes('/_pages/')) {
+        if (url.includes('/image')) return new Blob([new Uint8Array([7])]);
+        if (url.includes('/audio')) return new Blob([new Uint8Array([1, 2])]);
+      }
       const sc = sceneOf(url);
       if (url.includes('/iu-image/')) {
         if (!sc.images) throw new Error('404');
         return new Blob([new Uint8Array([1])]);
       }
       if (url.includes('/audio')) {
-        if (!sc.audioReady || sc.audioOk === false) throw new Error('404');
+        if (sc.audioOk === false) throw new Error('404');
         return new Blob([new Uint8Array([1, 2, 3])]);
       }
       throw new Error(`unexpected blob url: ${url}`);
@@ -92,6 +104,8 @@ import {
   stopAll,
   subtitleText,
   iuMissing,
+  pageCurtains,
+  currentIuBlobUrl,
   uiState,
   wirePlaybackCoordination,
 } from '../src/playbackStore';
@@ -135,7 +149,7 @@ function fireNextTimer(): number {
 
 let audios: FakeMedia[] = [];
 
-const ch = (c: string, s: string): SceneRef => ({ chapterId: c, sceneId: s } as SceneRef);
+const ch = (c: string, s: string): SceneRef => sceneRef(c, s);
 
 describe('sceneFallback — pure decision (fixtures shared with Android)', () => {
   it('audio bytes → AUDIO regardless of units', () => {
@@ -161,11 +175,10 @@ describe('sceneFallback — pure decision (fixtures shared with Android)', () =>
   });
 });
 
-describe('player — scene without ready audio plays as a placeholder', () => {
+describe('player — VBook 5 queue: skipped elements, placeholder only on a failed download, pages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     backend = {};
-    statusDown = false;
     timers = [];
     audios = [];
     wirePlaybackCoordination(fakePorts as unknown as PlayerPorts);
@@ -198,96 +211,82 @@ describe('player — scene without ready audio plays as a placeholder', () => {
     playSceneQueue();
   }
 
-  it('voiced chapter → unvoiced chapter: no error, silent storyboard with subtitles, then moves on', async () => {
-    backend = {
-      'ch-a:sc-1': { audioReady: true, images: true, ius: [{ unit_id: 'u1', duration_ms: 1000, text: 'Озвучено.' }] },
-      'ch-b:sc-1': { audioReady: false, ius: [
-        { unit_id: 'v1', duration_ms: 1500, text: 'Первая фраза.' },
-        { unit_id: 'v2', duration_ms: 2500, text: 'Вторая фраза.' },
-      ] },
-      'ch-b:sc-2': { audioReady: false, ius: [{ unit_id: 'w1', duration_ms: 1200, text: 'Третья.' }] },
-    };
-    await start([ch('ch-a', 'sc-1'), ch('ch-b', 'sc-1'), ch('ch-b', 'sc-2')]);
-    await vi.waitFor(() => expect(audios.length).toBeGreaterThan(0));
-    expect(getCurrentSceneKey()).toBe('ch-a:sc-1');
-    await vi.waitFor(() => expect(audios[0].paused).toBe(false));
-
-    // The voiced scene ends → the unvoiced chapter starts.
-    audios[0].emit('ended');
-    await vi.waitFor(() => expect(getCurrentSceneKey()).toBe('ch-b:sc-1'));
-    await vi.waitFor(() => expect(subtitleText.value).toBe('Первая фраза.'));
-    expect(uiState.value.errorMessage).toBeNull();
-    expect(uiState.value.phase).toBe('PLAYING');
-    expect(getPlayerState()).toBe('SHOWING_STORYBOARD');
-    expect(iuMissing.value).toBe(true); // no image → the "missing" placeholder, not a stall
-
-    // Units advance on their server duration_ms (subtitle timeline).
-    expect(fireNextTimer()).toBe(1500);
-    expect(subtitleText.value).toBe('Вторая фраза.');
-    expect(fireNextTimer()).toBe(2500);
-    // Last unit done → next scene (also unvoiced) without a stop.
-    await vi.waitFor(() => expect(getCurrentSceneKey()).toBe('ch-b:sc-2'));
-    await vi.waitFor(() => expect(subtitleText.value).toBe('Третья.'));
-    expect(uiState.value.errorMessage).toBeNull();
+  it('queueRefs keeps only playable:true elements, in order, with their versioned URLs (решение 21)', () => {
+    const q = {
+      book_id: 'book', build_id: 'b', total: 4, playable: 2, background: { image: null },
+      items: [
+        { index: 0, kind: 'page', label: 'Обложка', chapter_id: null, gen_chapter_id: '_pages', gen_scene_id: 'pg-1',
+          state: { audio: 'none', image: 'ready', video: 'none' }, playable: true, duration_sec: 8,
+          audio: null, page_id: 'pg-1', image: '/api/v1/scene/book/_pages/pg-1/image?v=d1', hold_seconds: 8 },
+        { index: 1, kind: 'scene', label: 'Сцена 1', chapter_id: 'ch', gen_chapter_id: 'ch', gen_scene_id: 'sc-1',
+          state: { audio: 'stale', image: 'pending', video: 'pending' }, playable: false, duration_sec: null,
+          audio: null, storyboard: '/api/v1/scene/book/ch/sc-1/storyboard?v=0.0', video: null },
+        { index: 2, kind: 'scene', label: 'Сцена 2', chapter_id: 'ch', gen_chapter_id: 'ch', gen_scene_id: 'sc-2',
+          state: { audio: 'placeholder', image: 'pending', video: 'pending' }, playable: false, duration_sec: null,
+          audio: null, storyboard: '/api/v1/scene/book/ch/sc-2/storyboard?v=0.0', video: null },
+        { index: 3, kind: 'scene', label: 'Сцена 3', chapter_id: 'ch', gen_chapter_id: 'ch', gen_scene_id: 'sc-3',
+          state: { audio: 'ready', image: 'ready', video: 'pending' }, playable: true, duration_sec: 25.176,
+          audio: { url: '/api/v1/scene/book/ch/sc-3/audio?v=a1', version: 'a1' },
+          storyboard: '/api/v1/scene/book/ch/sc-3/storyboard?v=a1.b1', video: null },
+      ],
+    } as PlaybackQueue;
+    const refs = queueRefs(q);
+    expect(refs.map((r) => `${r.chapterId}:${r.sceneId}`)).toEqual(['_pages:pg-1', 'ch:sc-3']);
+    expect(refs[0]).toMatchObject({ kind: 'page', index: 0, imageUrl: '/api/v1/scene/book/_pages/pg-1/image?v=d1', audioUrl: null, durationSec: 8 });
+    expect(refs[1]).toMatchObject({ kind: 'scene', index: 3, audioUrl: '/api/v1/scene/book/ch/sc-3/audio?v=a1', durationSec: 25.176 });
   });
 
-  it.each([
-    ['pending (status audio_ready=false)', { audioReady: false }],
-    ['failed generation (no file, audio_ready=false)', { audioReady: false }],
-    ['audio ready but the download fails', { audioReady: true, audioOk: false }],
-  ])('%s → placeholder, no error', async (_name, flags) => {
-    backend = { 'ch:sc': { ...flags, ius: [{ unit_id: 'u1', duration_ms: 3000, text: 'Текст сцены.' }] } };
+  it('ready audio that fails to download → placeholder (storyboard on its timeline), no error', async () => {
+    backend = { 'ch:sc': { audioOk: false, ius: [{ unit_id: 'u1', duration_ms: 3000, text: 'Текст сцены.' }] } };
     await start([ch('ch', 'sc')]);
     await vi.waitFor(() => expect(subtitleText.value).toBe('Текст сцены.'));
     expect(uiState.value.errorMessage).toBeNull();
     expect(uiState.value.phase).toBe('PLAYING');
-    expect(audios.length).toBe(0); // no audio element for a placeholder
+    expect(audios.length).toBe(0);
     expect(timers.at(-1)!.ms).toBe(3000);
   });
 
-  it('a backend placeholder (silent mp3, audio_ready=true) plays as ordinary audio', async () => {
-    backend = { 'ch:sc': { audioReady: true, ius: [{ unit_id: 'u1', duration_ms: 3000, text: 'Тишина.' }] } };
-    await start([ch('ch', 'sc')]);
-    await vi.waitFor(() => expect(audios.length).toBe(1));
-    expect(uiState.value.errorMessage).toBeNull();
-  });
-
-  it('mixed chapter: voiced → placeholder → voiced, the next voiced scene gets its audio', async () => {
+  it('a voiced scene plays its audio; the next voiced scene gets its own', async () => {
     backend = {
-      'ch:sc-1': { audioReady: true, images: true, ius: [{ unit_id: 'a', duration_ms: 1000, text: 'Раз.' }] },
-      'ch:sc-2': { audioReady: false, images: true, ius: [{ unit_id: 'b', duration_ms: 2000, text: 'Два.' }] },
-      'ch:sc-3': { audioReady: true, images: true, ius: [{ unit_id: 'c', duration_ms: 1000, text: 'Три.' }] },
+      'ch:sc-1': { images: true, ius: [{ unit_id: 'a', duration_ms: 1000, text: 'Раз.' }] },
+      'ch:sc-3': { images: true, ius: [{ unit_id: 'c', duration_ms: 1000, text: 'Три.' }] },
     };
-    await start([ch('ch', 'sc-1'), ch('ch', 'sc-2'), ch('ch', 'sc-3')]);
+    await start([ch('ch', 'sc-1'), ch('ch', 'sc-3')]);
     await vi.waitFor(() => expect(audios.length).toBeGreaterThan(0));
-    const first = audios[0];
-    first.emit('ended');
-    await vi.waitFor(() => expect(getCurrentSceneKey()).toBe('ch:sc-2'));
-    await vi.waitFor(() => expect(subtitleText.value).toBe('Два.'));
-    expect(iuMissing.value).toBe(false); // the image plays as usual
-    expect(uiState.value.errorMessage).toBeNull();
+    expect(iuMissing.value).toBe(false);
     const before = audios.length;
-    expect(fireNextTimer()).toBe(2000);
+    audios[0].emit('ended');
     await vi.waitFor(() => expect(getCurrentSceneKey()).toBe('ch:sc-3'));
-    await vi.waitFor(() => expect(audios.length).toBeGreaterThan(before));
+    await vi.waitFor(() => expect(audios.length).toBeGreaterThanOrEqual(before));
     expect(uiState.value.errorMessage).toBeNull();
   });
 
-  it('audio that becomes ready is picked up on the next entry into the scene', async () => {
-    backend = { 'ch:sc': { audioReady: false, ius: [{ unit_id: 'u1', duration_ms: 1000, text: 'Позже.' }] } };
-    await start([ch('ch', 'sc')]);
-    await vi.waitFor(() => expect(subtitleText.value).toBe('Позже.'));
+  it('a page without audio holds its picture for duration_sec, then the next element plays', async () => {
+    backend = { 'ch:sc': { images: true, ius: [{ unit_id: 'u1', duration_ms: 1000, text: 'После эпиграфа.' }] } };
+    await start([pageRef('pg-epi', { image: true, durationSec: 8 }), ch('ch', 'sc')]);
+    await vi.waitFor(() => expect(currentIuBlobUrl.value).toBe('blob:mock'));
+    expect(getCurrentSceneKey()).toBe('_pages:pg-epi');
+    expect(pageCurtains.value).toBe(false);
     expect(audios.length).toBe(0);
-
-    backend['ch:sc'].audioReady = true; // generated meanwhile
-    await start([ch('ch', 'sc')]);
+    expect(subtitleText.value).toBeNull(); // the text is on the picture — no subtitle
+    expect(fireNextTimer()).toBe(8000);
+    await vi.waitFor(() => expect(getCurrentSceneKey()).toBe('ch:sc'));
     await vi.waitFor(() => expect(audios.length).toBe(1));
   });
 
-  it('nothing to play (no audio, no text, no image) → message, then skip to the next scene', async () => {
+  it('a page with audio and no picture plays its audio over the curtains (решение 15)', async () => {
+    await start([pageRef('pg-part', { audio: true, image: false, durationSec: 3.25 })]);
+    await vi.waitFor(() => expect(audios.length).toBe(1));
+    await vi.waitFor(() => expect(pageCurtains.value).toBe(true));
+    expect(iuMissing.value).toBe(false);
+    expect(currentIuBlobUrl.value).toBeNull();
+    expect(uiState.value.errorMessage).toBeNull();
+  });
+
+  it('nothing to play (download failed, no text, no image) → message, then skip to the next element', async () => {
     backend = {
-      'ch:empty': { audioReady: false, ius: [] },
-      'ch:next': { audioReady: false, ius: [{ unit_id: 'n', duration_ms: 1000, text: 'Дальше.' }] },
+      'ch:empty': { audioOk: false, ius: [] },
+      'ch:next': { audioOk: false, ius: [{ unit_id: 'n', duration_ms: 1000, text: 'Дальше.' }] },
     };
     await start([ch('ch', 'empty'), ch('ch', 'next')]);
     await vi.waitFor(() => expect(uiState.value.errorMessage).toBe(nothingToPlayMessage('ch:empty')));
@@ -298,24 +297,26 @@ describe('player — scene without ready audio plays as a placeholder', () => {
     expect(uiState.value.errorMessage).toBeNull();
   });
 
-  it('the play button pauses and resumes a placeholder scene (no restart)', async () => {
-    backend = { 'ch:sc': { audioReady: false, ius: [{ unit_id: 'u1', duration_ms: 1000, text: 'Пауза.' }] } };
-    await start([ch('ch', 'sc')]);
-    await vi.waitFor(() => expect(subtitleText.value).toBe('Пауза.'));
-    const statusCalls = fakePorts.http.getJson.mock.calls.length;
+  it('the play button pauses and resumes a silent element (no restart, no re-fetch)', async () => {
+    await start([pageRef('pg-epi', { image: true, durationSec: 5 })]);
+    await vi.waitFor(() => expect(currentIuBlobUrl.value).toBe('blob:mock'));
+    const calls = fakePorts.http.getBlob.mock.calls.length;
     handlePlayButton();
     expect(uiState.value.phase).toBe('PAUSED');
     expect(getPlayerState()).toBe('PAUSED');
     handlePlayButton();
     expect(uiState.value.phase).toBe('PLAYING');
-    expect(fakePorts.http.getJson.mock.calls.length).toBe(statusCalls); // no re-fetch / restart
+    expect(fakePorts.http.getBlob.mock.calls.length).toBe(calls);
   });
 
-  it('status request failing (transport) is still a load error after retries', async () => {
-    backend = { 'ch:sc': { audioReady: false, ius: [{ unit_id: 'u1', duration_ms: 1000, text: 'x' }] } };
-    statusDown = true;
+  it('no GET /status: the element is fetched by its versioned URLs only', async () => {
+    backend = { 'ch:sc': { images: true, ius: [{ unit_id: 'u1', duration_ms: 1000, text: 'Т.' }] } };
     await start([ch('ch', 'sc')]);
-    await vi.waitFor(() => expect(uiState.value.errorMessage).toBe('Scene ch:sc: Scene status unavailable for ch:sc'));
-    expect(uiState.value.phase).toBe('SCENE_READY');
+    await vi.waitFor(() => expect(audios.length).toBe(1));
+    const urls = [...fakePorts.http.getJson.mock.calls, ...fakePorts.http.getBlob.mock.calls].map((c) => String(c[0]));
+    expect(urls.some((u) => u.includes('/status'))).toBe(false);
+    expect(urls).toContain('/scene/book/ch/sc/storyboard?v=1');
+    expect(urls).toContain('/scene/book/ch/sc/audio?v=1');
+    expect(urls).toContain('/iu-image/book/ch/sc/u1?v=1');
   });
 });

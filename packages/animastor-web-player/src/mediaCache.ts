@@ -1,7 +1,11 @@
-// Media cache — equivalent of util/SimpleDiskCache.kt (audio/video/image/preview/iu blobs).
-// Uses Cache API keyed by `${buildId}_${sceneKey}_${kind}`; supports clearCache(buildId?).
-// Mirrors Android behavior in PlaybackViewModel: clearCache() when buildId changes
-// in preparePlayback; clearCache() on refreshContent (backend updates in-place).
+// Media cache — equivalent of util/SimpleDiskCache.kt (audio/image blobs).
+//
+// VBook 5 (0.2.0, animastor-docs 05-frontend/VBOOK_V5_API.md §1): the key is
+// the FULL server URL with its content version (`…/audio?v=<version>`). A
+// regenerated element gets a new version → a new URL → a cache miss → the new
+// file; the client never decides freshness by build id or scene key. When a
+// new version of a URL is stored, the older versions of the same path are
+// evicted (no stale blobs pile up).
 
 const CACHE_NAME = 'animastor-media';
 
@@ -9,75 +13,62 @@ async function openCache(): Promise<Cache> {
   return await caches.open(CACHE_NAME);
 }
 
-function key(buildId: string, sceneKey: string, kind: 'audio' | 'video' | 'image' | 'preview' | 'iu'): string {
-  // buildId is empty for blank/manual books — never emit a leading "//"
-  // (scheme-relative) URL, which Cache API match/put would reject.
-  const build = buildId || '_blank';
-  return `/${build}/${sceneKey}/${kind}`;
+/** Cache API needs an absolute request URL; the path stays the identity. */
+function request(url: string): string {
+  return new URL(url, 'http://animastor.media').toString();
 }
 
-export async function getMedia(
-  buildId: string, sceneKey: string,
-  kind: 'audio' | 'video' | 'image' | 'preview' | 'iu'
-): Promise<Blob | undefined> {
+/** The path of a URL without its query (`?v=`) — the identity of the element. */
+function pathOf(url: string): string {
+  const q = url.indexOf('?');
+  return q < 0 ? url : url.slice(0, q);
+}
+
+export async function getMedia(url: string): Promise<Blob | undefined> {
   const cache = await openCache();
-  const match = await cache.match(key(buildId, sceneKey, kind));
+  const match = await cache.match(request(url));
   return match ? await match.blob() : undefined;
 }
 
-export async function putMedia(
-  buildId: string, sceneKey: string,
-  kind: 'audio' | 'video' | 'image' | 'preview' | 'iu',
-  blob: Blob
-): Promise<void> {
+export async function putMedia(url: string, blob: Blob): Promise<void> {
   const cache = await openCache();
-  const res = new Response(blob);
-  await cache.put(key(buildId, sceneKey, kind), res);
+  const path = pathOf(request(url));
+  const full = request(url);
+  // Older versions of the same element go — only the current one is kept.
+  for (const k of await cache.keys()) {
+    if (k.url !== full && pathOf(k.url) === path) await cache.delete(k);
+  }
+  await cache.put(full, new Response(blob));
 }
 
-// Mirrors Repository.clearCache() / PlaybackViewModel clearCache on buildId change.
-// When buildId is omitted, wipes the entire media cache (matches Repository.clearCache()).
-// Returns the number of entries deleted (SettingsFragment toast "Cleared N cached files").
-export async function clearCache(buildId?: string): Promise<number> {
+/** Wipe the media cache — all of it, or only one book's entries (URLs carry the book id). */
+export async function clearCache(bookId?: string): Promise<number> {
   const cache = await openCache();
   const keys = await cache.keys();
-  const targets = buildId
-    ? keys.filter((k) => k.url.includes(`/${buildId}/`))
-    : keys;
+  const seg = bookId ? `/${encodeURIComponent(bookId)}/` : null;
+  const targets = seg ? keys.filter((k) => k.url.includes(seg)) : keys;
   await Promise.all(targets.map((k) => cache.delete(k)));
   return targets.length;
 }
 
-// ── Scene-level cache invalidation (delete chapter/scene/unit) ──
-// Evicts all media cache entries whose URL path contains the scene key
-// "${chapterId}:${sceneId}". Safe for partial eviction: a unit delete
-// clears only that scene's cached blobs (audio/video/IU/etc.).
-export async function evictSceneMedia(buildId: string, chapterId: string, sceneId: string): Promise<number> {
+/** Evict the cached media of one element (scene or page pair) of a book. */
+export async function evictSceneMedia(bookId: string, chapterId: string, sceneId: string): Promise<number> {
   const cache = await openCache();
   const keys = await cache.keys();
-  // Scene key format in URL path: /${buildId}/${chapterId}:${sceneId}/...
-  const sceneSegment = `${chapterId}:${sceneId}`;
-  const targets = keys.filter((k) => {
-    const url = k.url;
-    return url.includes(`/${buildId}/`) && url.includes(sceneSegment);
-  });
+  const e = encodeURIComponent;
+  const sceneSeg = `/${e(bookId)}/${e(chapterId)}/${e(sceneId)}/`;
+  const targets = keys.filter((k) => k.url.includes(sceneSeg));
   await Promise.all(targets.map((k) => cache.delete(k)));
   return targets.length;
 }
 
-// ── Chapter-level cache invalidation (delete chapter) ──
-// Evicts all media cache entries for every scene belonging to the chapter.
-// Since scene keys are "${chapterId}:${sceneId}", matching on the chapter
-// prefix is sufficient — every scene in the chapter has the same prefix.
-export async function evictChapterMedia(buildId: string, chapterId: string): Promise<number> {
+/** Evict the cached media of every element of a chapter. */
+export async function evictChapterMedia(bookId: string, chapterId: string): Promise<number> {
   const cache = await openCache();
   const keys = await cache.keys();
-  // Match any URL containing "chapterId:" followed by anything (the scene part)
-  const prefix = `${chapterId}:`;
-  const targets = keys.filter((k) => {
-    const url = k.url;
-    return url.includes(`/${buildId}/`) && url.includes(prefix);
-  });
+  const e = encodeURIComponent;
+  const chSeg = `/${e(bookId)}/${e(chapterId)}/`;
+  const targets = keys.filter((k) => k.url.includes(chSeg));
   await Promise.all(targets.map((k) => cache.delete(k)));
   return targets.length;
 }
