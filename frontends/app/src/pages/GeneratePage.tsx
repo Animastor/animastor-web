@@ -68,7 +68,7 @@ export function GeneratePage(props: { path?: string }) {
   // GPU retry policy — caption of the scene a command failed on (§ТЗ фронтам п.4):
   // resolved from the ALREADY LOADED book, same lookup as the backend scene_label.
   const sceneCaption = useCallback((fs: FailedSceneRef | null): string | null =>
-    failedSceneCaption(bookData?.chapters ?? null, fs), [bookData]);
+    failedSceneCaption(bookData?.playback_order ?? null, fs), [bookData]);
 
   const bid = bookId.value;
   const currentPhase = phase.value;
@@ -310,7 +310,7 @@ export function GeneratePage(props: { path?: string }) {
       if (r.taskId && dismissed.has(r.taskId)) return false;
       if (r.type === 'vbook') return type === 'vbook';
       if (r.type === 'audio') return type === 'audio';
-      if (r.type === 'cover' || r.type === 'image') return type === 'image';
+      if (r.type === 'image') return type === 'image';
       if (r.type === 'video') return type === 'video';
       return false;
     });
@@ -858,7 +858,6 @@ function globalElapsedSeconds(): number {
 // buildLabels — TaskLabels for computeProgressRows (localized).
 function buildLabels(): TaskLabels {
   return {
-    cover: t('progress_cover_generating'),
     audio: t('progress_label_audio'),
     image: t('progress_label_image'),
     video: t('progress_label_video'),
@@ -866,6 +865,11 @@ function buildLabels(): TaskLabels {
     vbookLabel: 'VBook, scenes',
     vbookAnalyzing: t('progress_vbook_analyzing'),
     vbookScenesFormat: (ready, total) => tf('progress_vbook_scenes', ready, total),
+    // VBook 5: «сцены 3/12 · страницы 2/10» (pages only when the scope has any)
+    itemsFormat: (i) => [
+      i.scenes.total > 0 ? tf('progress_items_scenes', i.scenes.done, i.scenes.total) : null,
+      i.pages.total > 0 ? tf('progress_items_pages', i.pages.done, i.pages.total) : null,
+    ].filter(Boolean).join(' · ') || null,
   };
 }
 

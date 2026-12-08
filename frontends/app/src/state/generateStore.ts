@@ -33,9 +33,9 @@ import {
   getAssetsState,
 } from '@animastor/web-generator-config';
 import { createLayerConfigSync } from '../features/generation/layerSync';
-import { firstElementPosition, hasPlaybackElements } from '../api/models';
+import { PAGES_CHAPTER, firstElementPosition, hasPlaybackElements } from '../api/models';
 import { navigateTo, position } from './positionStore';
-import { refreshBookStructure } from './bookStructure';
+import { peekBookStructure, refreshBookStructure } from './bookStructure';
 import { t, tf, vbookStageLabel } from '../app/i18n';
 import { classifyStartError, layerLabels, voiceIdsLabel } from '../features/generation/commandErrors';
 // Generate API v2 (ADR ORCHESTRATION_V2 §11.1–11.2): /generate, /generate/stop,
@@ -813,7 +813,11 @@ export async function startGeneration(req: GenerationRequest, action: UserAction
   if (armed.startedTimer) startTimer();
   startProgressStream(bId);
   try {
-    const scope = toGenerateScope(req.scope, req.chapterId, req.sceneId);
+    // VBook 5: a page position → its chapter for the «chapter» scope (playback_order)
+    const pageChapterId = req.chapterId === PAGES_CHAPTER
+      ? (peekBookStructure()?.data.playback_order ?? []).find((o) => o.gen_scene_id === req.sceneId)?.chapter_id ?? null
+      : null;
+    const scope = toGenerateScope(req.scope, req.chapterId, req.sceneId, pageChapterId);
     if (!scope) throw Object.assign(new Error('no position for the scope'), { status: 0 });
     // generate API v2: one client_action_id per click (the UserAction id);
     // the answer is {command_id, existing, summary} — no build_id.
@@ -996,7 +1000,7 @@ export async function cancelTask(type: string, taskId?: string | null): Promise<
   }
   try {
     // generate API v2: a row ■ stops its command, a section ■ its layer.
-    // VBook / cover are not orchestration layers — they keep cancel-worker (задача H).
+    // VBook is not an orchestration layer — it keeps cancel-worker (задача H); no cover worker (VBook 5).
     const body = stopBody(type, taskId ?? null);
     if (body) {
       const res = await postJson<{ ok?: boolean; command_id?: string } | null>(`/book/${encodeURIComponent(bId)}/generate/stop`, body);

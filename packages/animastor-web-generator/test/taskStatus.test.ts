@@ -45,14 +45,14 @@ describe('taskRowState', () => {
 describe('blockedWorkerType / commandWorkerType', () => {
   it('parses no_worker:<type>', () => {
     expect(blockedWorkerType('no_worker:audio', 'audio')).toBe('audio');
-    expect(blockedWorkerType('no_worker:image', 'cover')).toBe('image');
+    expect(blockedWorkerType('no_worker:image', 'audio')).toBe('image');
     expect(blockedWorkerType('no_worker:video', 'video')).toBe('video');
   });
   it('falls back to the row type for an absent/odd reason', () => {
-    expect(blockedWorkerType(null, 'cover')).toBe('image');
+    expect(blockedWorkerType(null, 'image')).toBe('image');
     expect(blockedWorkerType('weird', 'audio')).toBe('audio');
     expect(blockedWorkerType(undefined, 'vbook')).toBe(null);
-    expect(commandWorkerType('cover')).toBe('image');
+    expect(commandWorkerType('cover')).toBe(null); // VBook 5: no cover rows
     expect(commandWorkerType('vbook')).toBe(null);
   });
 });
@@ -68,10 +68,10 @@ describe('retryCommandFor', () => {
       .toEqual({ workerTypes: ['audio'], scope: 'whole_book', chapterId: null, sceneId: null });
     expect(retryCommandFor({ ...base, state: 'blocked', scope: 'from_current_scene' }))
       .toEqual({ workerTypes: ['audio'], scope: 'from_current_scene', chapterId: 'ch-1', sceneId: 'sc-1' });
-    expect(retryCommandFor({ ...base, type: 'cover', state: 'blocked', scope: 'whole_book' })?.workerTypes).toEqual(['image']);
+    expect(retryCommandFor({ ...base, type: 'image', state: 'blocked', scope: 'whole_book' })?.workerTypes).toEqual(['image']);
     expect(retryCommandFor({ ...base, state: 'failed', scope: 'current_scene' }))
       .toEqual({ workerTypes: ['audio'], scope: 'current_scene', chapterId: 'ch-1', sceneId: 'sc-1' });
-    expect(retryCommandFor({ ...base, type: 'cover', state: 'failed', scope: 'whole_book' })?.workerTypes).toEqual(['image']);
+    expect(retryCommandFor({ ...base, type: 'image', state: 'failed', scope: 'whole_book' })?.workerTypes).toEqual(['image']);
   });
   it('nothing to repeat for active / done / cancelled rows or unknown types', () => {
     for (const state of ['active', 'done', 'cancelled'] as const) {
@@ -98,7 +98,7 @@ describe('failureText', () => {
     expect(failureText('oom', 'cuda_oom', 'CUDA out of memory', 'image').key).toBe('task_failed_oom');
     expect(failureText('unknown', null, 'something broke', 'image').key).toBe('task_failed_unknown');
     expect(failureText(null, null, null, 'image').key).toBe('task_failed_unknown');
-    expect(failureText(undefined, undefined, undefined, 'cover').key).toBe('task_failed_unknown');
+    expect(failureText(undefined, undefined, undefined, 'image').key).toBe('task_failed_unknown');
   });
 
   it('passes the server message as the argument (6323 example)', () => {
@@ -158,36 +158,28 @@ describe('retryLine / formatRetryCountdown', () => {
   });
 });
 
-describe('failedSceneCaption', () => {
-  const chapters = [
-    {
-      chapter_id: 'ch-1', display_number: 2, chapter_title: 'The Road',
-      scenes: [
-        { scene_id: 'sc-1', display_index: 1, scene_title: 'Departure', type: null },
-        { scene_id: 'sc-2', display_index: 2, scene_title: null, type: null },
-        { scene_id: 'sc-3', display_index: 0, scene_title: '  ', type: null },
-      ],
-    },
-    { chapter_id: 'ch-cover', scenes: [{ scene_id: 'sc-cover', display_index: 0, scene_title: null, type: 'cover' }] },
+describe('failedSceneCaption (VBook 5: the server label of the element)', () => {
+  const order = [
+    { gen_chapter_id: '_pages', gen_scene_id: 'pg-cover', label: 'Обложка' },
+    { gen_chapter_id: '_pages', gen_scene_id: 'pg-ch1', label: 'Титул: Глава первая' },
+    { gen_chapter_id: 'ch-1', gen_scene_id: 'sc-1', label: 'Сцена 1' },
+    { gen_chapter_id: 'ch-1', gen_scene_id: 'sc-2', label: '  ' },
   ];
 
-  it('computes the scene label from the loaded book (backend scene_label format)', () => {
-    expect(failedSceneCaption(chapters, { chapter_id: 'ch-1', scene_id: 'sc-1' })).toBe('Scene 1 — Departure');
-    expect(failedSceneCaption(chapters, { chapter_id: 'ch-1', scene_id: 'sc-2' })).toBe('Scene 2');
-    expect(failedSceneCaption(chapters, { chapter_id: 'ch-1', scene_id: 'sc-3' })).toBe('ch-1/sc-3');
-    expect(failedSceneCaption(chapters, { chapter_id: 'ch-cover', scene_id: 'sc-cover' })).toBe('Cover');
+  it('takes the label of the element from playback_order (pages included)', () => {
+    expect(failedSceneCaption(order, { chapter_id: 'ch-1', scene_id: 'sc-1' })).toBe('Сцена 1');
+    expect(failedSceneCaption(order, { chapter_id: '_pages', scene_id: 'pg-ch1' })).toBe('Титул: Глава первая');
   });
 
-  it('falls back to chapter_id/scene_id when the scene is not in the book', () => {
-    expect(failedSceneCaption(chapters, { chapter_id: 'ch-x', scene_id: 'sc-x' })).toBe('ch-x/sc-x');
-    expect(failedSceneCaption(chapters, { chapter_id: 'ch-1', scene_id: 'sc-x' })).toBe('ch-1/sc-x');
-    expect(failedSceneCaption([], { chapter_id: 'ch-1', scene_id: 'sc-1' })).toBe('ch-1/sc-1');
+  it('falls back to chapter_id/scene_id when the element is not in the book or has no label', () => {
+    expect(failedSceneCaption(order, { chapter_id: 'ch-1', scene_id: 'sc-2' })).toBe('ch-1/sc-2');
+    expect(failedSceneCaption(order, { chapter_id: 'ch-x', scene_id: 'sc-x' })).toBe('ch-x/sc-x');
     expect(failedSceneCaption(null, { chapter_id: 'ch-1', scene_id: 'sc-1' })).toBe('ch-1/sc-1');
   });
 
   it('null without a failed_scene or without ids', () => {
-    expect(failedSceneCaption(chapters, null)).toBe(null);
-    expect(failedSceneCaption(chapters, {})).toBe(null);
-    expect(failedSceneCaption(chapters, { chapter_id: 'ch-1' })).toBe(null);
+    expect(failedSceneCaption(order, null)).toBe(null);
+    expect(failedSceneCaption(order, {})).toBe(null);
+    expect(failedSceneCaption(order, { chapter_id: 'ch-1' })).toBe(null);
   });
 });

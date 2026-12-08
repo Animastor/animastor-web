@@ -793,6 +793,8 @@ export interface ProgressTask {
   retry_no?: number | null;
   retry_max?: number | null;
   retry_at?: number | null;
+  /** VBook 5: scenes / pages of the layer apart (by_layer[layer].items). */
+  items?: { scenes: { done: number; total: number }; pages: { done: number; total: number } } | null;
 }
 
 // GET /book/{id}/agent-status — AgentStatusResponse

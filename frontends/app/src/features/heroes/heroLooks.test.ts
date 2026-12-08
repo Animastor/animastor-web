@@ -60,9 +60,9 @@ describe('lookUsage', () => {
   it('lists the places that reference each look; forced base scenes go under "base"', () => {
     const u = lookUsage(chapters, 'yura');
     expect(Object.keys(u).sort()).toEqual(['base', 'beard', 'coat']);
-    expect(u.coat).toEqual([{ chapterId: 'ch-000002', sceneId: null, chapterNumber: 2, chapterTitle: '', sceneNumber: null, sceneTitle: '' }]);
-    expect(u.beard).toMatchObject([{ chapterId: 'ch-000003', sceneId: 'sc-000031', chapterTitle: 'Зима', sceneNumber: 1 }]);
-    expect(u.base).toMatchObject([{ chapterId: 'ch-000002', sceneId: 'sc-000022', sceneTitle: 'Дома' }]);
+    expect(u.coat).toEqual([{ chapterId: 'ch-000002', sceneId: null, chapterLabel: 'Глава 2', sceneLabel: '' }]);
+    expect(u.beard).toMatchObject([{ chapterId: 'ch-000003', sceneId: 'sc-000031', chapterLabel: 'Глава 3 — Зима', sceneLabel: 'Сцена 1' }]);
+    expect(u.base).toMatchObject([{ chapterId: 'ch-000002', sceneId: 'sc-000022', sceneLabel: 'Дома' }]);
   });
   it('another hero and an empty book have no usage', () => {
     expect(lookUsage(chapters, 'shop_women')).toEqual({});

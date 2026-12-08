@@ -13,6 +13,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import type { ProgressPanelResponse, ProgressTask } from '../../api/models';
+import { PAGES_CHAPTER } from '../../api/models';
 
 export type GenerateMode = 'missing' | 'all';
 export type GenLayer = 'audio' | 'image' | 'video';
@@ -53,8 +54,11 @@ export interface GenCounters {
   queued: number; running: number; done: number; failed: number; cancelled: number;
   retrying: number; joined_queued: number; joined_running: number;
 }
-export interface GenLayerProgress extends GenCounters { ready: number; total: number; percent: number; scenes: number }
-export interface GenSceneProgress extends GenCounters { chapter_id: string; scene_id: string; layer: string }
+/** VBook 5: scenes and pages of a layer apart (VBOOK_V5_API.md §5). */
+export interface GenItems { scenes: { done: number; total: number }; pages: { done: number; total: number } }
+export interface GenLayerProgress extends GenCounters { ready: number; total: number; percent: number; scenes: number; items?: GenItems }
+/** A progress line: a scene, or a page (`chapter_id: "_pages"`) — shown by `label`, never by id. */
+export interface GenSceneProgress extends GenCounters { chapter_id: string; scene_id: string; layer: string; label?: string | null }
 
 export interface GenCommand {
   command_id: string;
@@ -94,11 +98,17 @@ export interface GenStreamEvent {
 }
 
 /** The scope dialog id (current_scene / current_chapter / from_current_scene /
- *  whole_book) + the position → the /generate scope. null: the position is missing. */
-export function toGenerateScope(scope: string, chapterId: string | null, sceneId: string | null): GenScope | null {
+ *  whole_book) + the position → the /generate scope. null: the position is missing.
+ *  VBook 5: the position may be a page (`_pages` / page_id) — «scene» and «from
+ *  current» take the pair as is; «chapter» takes the page's chapter
+ *  (`pageChapterId`, from playback_order; the cover has none → null). */
+export function toGenerateScope(scope: string, chapterId: string | null, sceneId: string | null, pageChapterId: string | null = null): GenScope | null {
   switch (scope) {
     case 'whole_book': return { level: 'book' };
-    case 'current_chapter': return chapterId ? { level: 'chapter', chapter_id: chapterId } : null;
+    case 'current_chapter': {
+      const ch = chapterId === PAGES_CHAPTER ? pageChapterId : chapterId;
+      return ch ? { level: 'chapter', chapter_id: ch } : null;
+    }
     case 'current_scene': return chapterId && sceneId ? { level: 'scene', chapter_id: chapterId, scene_id: sceneId } : null;
     case 'from_current_scene': return chapterId && sceneId ? { level: 'from_current_scene', chapter_id: chapterId, scene_id: sceneId } : null;
     default: return null;
@@ -120,8 +130,9 @@ export function newClientActionId(): string {
 }
 
 /** The body of POST /generate/stop for a row ■ (taskId = command_id), a section ■ (layer)
- *  or «Stop all» (book). null: not an orchestration layer (vbook / cover) — the
- *  caller keeps the VBook stop (cancel-worker type=vbook, задача H). */
+ *  or «Stop all» (book). null: not an orchestration layer (vbook) — the caller
+ *  keeps the VBook stop (cancel-worker type=vbook, задача H). VBook 5: there is
+ *  no cover worker — `cancel-worker type: cover` is never sent. */
 export function stopBody(type: string | null, commandId?: string | null): { command_id: string } | { layer: GenLayer } | Record<string, never> | null {
   if (commandId) return { command_id: commandId };
   if (type === 'audio' || type === 'image' || type === 'video') return { layer: type };
@@ -178,6 +189,7 @@ function taskOf(c: GenCommand, layer: string): ProgressTask {
     retry_no: null,
     retry_max: null,
     retry_at: null,
+    items: t.items ?? null,
   };
 }
 

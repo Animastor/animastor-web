@@ -1012,7 +1012,8 @@ const dict = {
     worker_type_video: 'видео',
     generate_layer_disabled: 'Включите слой «{0}», чтобы генерировать',
     generate_book_has_no_text: 'В книге пока нет текста — добавьте текст в сцены и запустите генерацию.',
-    progress_cover_generating: 'Генерация обложки...',
+    progress_items_scenes: 'сцены {0}/{1}',
+    progress_items_pages: 'страницы {0}/{1}',
     progress_vbook_analyzing: 'Анализ...',
     progress_vbook_scenes: '{0}/{1}',
     // Failed VBook window (backend agent session `failed`): the red row of the
@@ -2093,7 +2094,8 @@ const dict = {
     worker_type_video: 'video',
     generate_layer_disabled: 'Turn on the «{0}» layer to generate',
     generate_book_has_no_text: 'The book has no text yet — add text to its scenes, then start the generation.',
-    progress_cover_generating: 'Generating cover...',
+    progress_items_scenes: 'scenes {0}/{1}',
+    progress_items_pages: 'pages {0}/{1}',
     progress_vbook_analyzing: 'Analyzing...',
     progress_vbook_scenes: '{0}/{1}',
     // Failed VBook window (backend agent session `failed`): the red row of the

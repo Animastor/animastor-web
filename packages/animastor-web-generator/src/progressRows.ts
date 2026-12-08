@@ -14,7 +14,7 @@
 //  ProgressRowContext callbacks — the domain never touches a signal.
 // ═══════════════════════════════════════════════════════════════
 
-import type { ProgressPanelResponse, ProgressTask } from './models';
+import type { ProgressItems, ProgressPanelResponse, ProgressTask } from './models';
 import type { VBookProgress, VBookStage } from './vbookProgress';
 import type { GenerationTimerState } from './timer';
 import { blockedWorkerType, isStoppedState, taskRowState } from './taskStatus';
@@ -145,7 +145,6 @@ export interface TaskRow {
 
 /** Localized label strings for the worker progress panel (TaskLabels.kt). */
 export interface TaskLabels {
-  cover: string;
   audio: string;
   image: string;
   video: string;
@@ -153,6 +152,9 @@ export interface TaskLabels {
   vbookLabel: string;
   vbookAnalyzing: string;
   vbookScenesFormat: (ready: number, total: number) => string;
+  /** VBook 5: the row counter from `items` («сцены 3/12 · страницы 2/10»);
+   *  absent → the plain ready/total counter. */
+  itemsFormat?: (items: ProgressItems) => string | null;
 }
 
 export type ProgressPanelState =
@@ -268,7 +270,7 @@ export function computeProgressRows(
       total: sw.total,
       percent: done ? 100 : sw.percent,
       done,
-      countText: null,
+      countText: sw.items && labels.itemsFormat ? labels.itemsFormat(sw.items) : null,
       indeterminate: stopped ? false : sw.indeterminate,
       cancelled: sw.cancelled,
       state,
@@ -289,8 +291,7 @@ export function computeProgressRows(
   if (panel != null) {
     for (const sw of panel.tasks) {
       if (!sw.visible) continue;
-      const label = sw.type === 'cover' ? labels.cover
-        : sw.type === 'audio' ? labels.audio
+      const label = sw.type === 'audio' ? labels.audio
         : sw.type === 'image' ? labels.image
         : sw.type === 'video' ? labels.video
         : sw.type;
