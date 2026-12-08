@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { getJson, POLL_REQUEST_TIMEOUT_MS } from '../api/client';
 import { onPanelRefreshRequested, requestPanelRefresh, waitForNextPoll } from '../state/panelRefresh';
 import type { BookData, BookChapter, BookScene, WorkerCounts } from '../api/models';
+import { assetsSummary } from '../features/generation/assetsSummary';
 import { formatPositionLabel, positionLabels } from '../api/models';
 import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
@@ -10,7 +11,7 @@ import { useDesktopShell } from '../app/desktop';
 import { workerType } from '../app/routeState';
 import {
   bookId, phase, vbookProgress, isRegenerating,
-  audioEnabled, imageEnabled, videoEnabled, vbookEnabled, layerConfigSaving,
+  audioEnabled, imageEnabled, videoEnabled, vbookEnabled, layerConfigSaving, layerConfigSaveError, assetsState,
   setAudioEnabled, setImageEnabled, setVideoEnabled, setVBookEnabled,
   startGeneration, startVBookGeneration, cancelGeneration, cancelTask, retryStoppedTask, dismissStoppedTask, dismissedTaskIds,
   dismissVBookFailure,
@@ -380,6 +381,11 @@ export function GeneratePage(props: { path?: string }) {
           </button>
         </div>
       </div>
+
+      {/* VBook 5: what is ready — counted by the server by readiness over
+          playback_order (scenes and pages apart; a placeholder is not ready). */}
+      {assetsSummary(assetsState.value) && <div class="gen-assets" aria-live="polite">{assetsSummary(assetsState.value)}</div>}
+      {layerConfigSaveError.value && <div class="gen-assets gen-assets--error" role="alert">{layerConfigSaveError.value}</div>}
 
       {/* VBook section */}
       <WorkerSection

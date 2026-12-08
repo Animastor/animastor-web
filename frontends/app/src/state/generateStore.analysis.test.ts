@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // ═══════════════════════════════════════════════════════════════
 //  GENERATE STORE — host-side progress wiring tests
 // ═══════════════════════════════════════════════════════════════
@@ -45,63 +46,71 @@ import {
   cancelGeneration,
   generationStatus,
   isRegenerating,
+  layerConfigSaveError,
   loadLayerConfig,
+  setAudioEnabled,
   phase,
   resetAnalysisProgress,
   vbookAnalysisProgress,
 } from './generateStore';
 import { createProgressTrackingState, routeProgressEvent } from '@animastor/web-generator';
 import type { AnalysisProgress } from './generateStore';
+import { resetBookStructureForTests } from './bookStructure';
 
 // Pin bookId so loadLayerConfig has a current book.
 beforeEach(() => {
   bookId.value = 'test-book';
 });
 
-describe('loadLayerConfig — analysis_mode roundtrip', () => {
-  it('parses analysis_mode=parallel and analysis_parallelism=4 from the response', async () => {
+describe('loadLayerConfig — book.layer_config of GET /book (VBook 5) + analysis_mode roundtrip', () => {
+  const base = { audio_enabled: true, image_enabled: true, video_enabled: true, vbook_enabled: true, chunk_size: 3 };
+  async function serve(cfg: Record<string, unknown> | null) {
     const { getJson } = await import('../api/client');
-    (getJson as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      audio_enabled: true,
-      image_enabled: true,
-      video_enabled: true,
-      vbook_enabled: true,
-      chunk_size: 3,
-      analysis_mode: 'parallel',
-      analysis_parallelism: 4,
+    const fn = getJson as ReturnType<typeof vi.fn>;
+    fn.mockReset();
+    fn.mockImplementation(async (path: string) => {
+      if (path === '/book/test-book') return { manifest: { book_id: 'test-book' }, chapters: [], book: cfg ? { layer_config: cfg } : {} };
+      if (path === '/book/test-book/layer-config') return { ...base, analysis_mode: 'parallel', analysis_parallelism: 2 };
+      throw new Error(`unexpected ${path}`);
     });
+    resetBookStructureForTests();
+    return fn;
+  }
+
+  it('reads the settings from book.layer_config (no GET /layer-config)', async () => {
+    const fn = await serve({ ...base, analysis_mode: 'parallel', analysis_parallelism: 4 });
     await loadLayerConfig();
     expect(analysisMode.value).toBe('parallel');
     expect(analysisParallelism.value).toBe(4);
+    expect(fn.mock.calls.map((c) => c[0])).not.toContain('/book/test-book/layer-config');
+  });
+
+  it('falls back to GET /layer-config when the book has no layer_config', async () => {
+    const fn = await serve(null);
+    await loadLayerConfig();
+    expect(fn.mock.calls.map((c) => c[0])).toContain('/book/test-book/layer-config');
+    expect(analysisParallelism.value).toBe(2);
   });
 
   it('defaults analysis_mode to sequential when missing or unknown', async () => {
-    const { getJson } = await import('../api/client');
-    (getJson as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      audio_enabled: true,
-      image_enabled: true,
-      video_enabled: true,
-      vbook_enabled: true,
-      chunk_size: 3,
-      // analysis_mode deliberately omitted
-    });
+    await serve({ ...base });
     await loadLayerConfig();
     expect(analysisMode.value).toBe('sequential');
   });
 
   it('clamps analysis_parallelism to [1, 8] from server-supplied value', async () => {
-    const { getJson } = await import('../api/client');
-    (getJson as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      audio_enabled: true,
-      image_enabled: true,
-      video_enabled: true,
-      vbook_enabled: true,
-      chunk_size: 3,
-      analysis_mode: 'parallel',
-      analysis_parallelism: 999,
-    });
+    await serve({ ...base, analysis_mode: 'parallel', analysis_parallelism: 999 });
     await loadLayerConfig();
     expect(analysisParallelism.value).toBe(8);
+  });
+});
+
+describe('PUT /layer-config 409 book_not_registered (VBook 5 step 4c)', () => {
+  it('shows a clear message instead of the raw code', async () => {
+    const { putJson } = await import('../api/client');
+    (putJson as ReturnType<typeof vi.fn>).mockRejectedValueOnce(Object.assign(new Error('book_not_registered'), { status: 409, code: 'book_not_registered' }));
+    setAudioEnabled(false);
+    await vi.waitFor(() => expect(layerConfigSaveError.value).toMatch(/не зарегистрирована|not registered/));
   });
 });
 

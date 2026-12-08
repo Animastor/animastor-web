@@ -32,10 +32,11 @@ import {
   loadLayerConfig as loadLayerConfigDomain,
   getAssetsState,
 } from '@animastor/web-generator-config';
+import type { AssetsState } from '@animastor/web-generator-config';
 import { createLayerConfigSync } from '../features/generation/layerSync';
 import { PAGES_CHAPTER, firstElementPosition, hasPlaybackElements } from '../api/models';
 import { navigateTo, position } from './positionStore';
-import { peekBookStructure, refreshBookStructure } from './bookStructure';
+import { getBookStructure, peekBookStructure, refreshBookStructure } from './bookStructure';
 import { t, tf, vbookStageLabel } from '../app/i18n';
 import { classifyStartError, layerLabels, voiceIdsLabel } from '../features/generation/commandErrors';
 // Generate API v2 (ADR ORCHESTRATION_V2 §11.1–11.2): /generate, /generate/stop,
@@ -353,7 +354,14 @@ const layerSync = createLayerConfigSync(
     persist: async (config) => {
       const id = bookId.value;
       if (!id) return;
-      await putJson(`/book/${encodeURIComponent(id)}/layer-config`, config);
+      try {
+        await putJson(`/book/${encodeURIComponent(id)}/layer-config`, config);
+      } catch (e) {
+        // VBook 5 step 4c: PG is the only store — a book without a `books` row
+        // cannot keep its layer settings (409 book_not_registered).
+        if ((e as { code?: string })?.code === 'book_not_registered') throw new Error(t('layer_config_not_registered'));
+        throw e;
+      }
     },
     onChange: (s) => {
       layerConfigSaving.value = s.pending;
@@ -368,7 +376,11 @@ export function setImageEnabled(v: boolean): void { imageEnabled.value = v; laye
 export function setVideoEnabled(v: boolean): void { videoEnabled.value = v; layerSync.request({ video_enabled: v }); }
 
 export async function loadLayerConfig(): Promise<void> {
-  const cfg = await loadLayerConfigDomain(
+  // VBook 5 (решение 22): the settings come with the book — `book.layer_config`
+  // of GET /book (PostgreSQL); GET /layer-config only when the field is absent.
+  const bid = bookId.value;
+  const fromBook = bid ? await getBookStructure(bid).then((d) => d.book?.layer_config ?? null).catch(() => null) : null;
+  const cfg = fromBook ?? await loadLayerConfigDomain(
     { getBookId: () => bookId.value },
     { getJson, putJson },
   );
@@ -401,7 +413,11 @@ export async function refreshAssetsState(): Promise<void> {
     { getJson, putJson },
   );
   hasAssets.value = s?.has_assets ?? false;
+  assetsState.value = s;
 }
+
+/** The last GET /assets-state (VBook 5: counted by readiness, pages included). */
+export const assetsState = signal<AssetsState | null>(null);
 
 // ── Generation timer (wall-clock; Android: timerStartedAt/finalElapsedSeconds) ──
 // Explicit state object (generationProgress/timer.ts) — the host owns ONE

@@ -1,6 +1,6 @@
 {
   "name": "@animastor/web-generator-config",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Layer-config load/persist domain logic for Animastor web frontend. Pure functions that fetch and save book layer configuration (audio/image/video/vbook toggles, analysis mode/parallelism) through injected identity and transport ports. No host stores, signals, api/client, or UI dependencies.",
   "keywords": [
     "animastor",
