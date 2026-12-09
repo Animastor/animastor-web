@@ -14,9 +14,9 @@
 //   - Wire types are vendored locally (models.ts).
 // ═══════════════════════════════════════════════════════════════
 
-import type { LayerConfig, AssetsState } from './models';
+import type { LayerConfig, AssetsState, ReadinessCounts } from './models';
 
-export type { LayerConfig, AssetsState };
+export type { LayerConfig, AssetsState, ReadinessCounts };
 
 // ── Port interfaces ─────────────────────────────────────────
 

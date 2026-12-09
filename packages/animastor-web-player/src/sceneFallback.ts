@@ -17,7 +17,8 @@ export type ScenePlaybackMode = 'AUDIO' | 'PLACEHOLDER' | 'NOTHING';
 /** Minimal shape of a unit the decision needs (IuImageItem / RawIu satisfy it). */
 export interface FallbackIu {
   text: string | null;
-  status: 'READY' | 'NOT_GENERATED' | 'FAILED';
+  /** CURTAINS — a page whose picture is not ready (VBook 5): shows the curtains. */
+  status: 'READY' | 'NOT_GENERATED' | 'FAILED' | 'CURTAINS';
 }
 
 /** How long the "nothing to play" message stays before the skip. */

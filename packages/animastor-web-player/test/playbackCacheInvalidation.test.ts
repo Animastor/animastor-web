@@ -79,7 +79,7 @@ describe('Delete Scene — cache invalidation', () => {
 
   it('calls evictSceneMedia for the deleted scene', () => {
     invalidateDeletedScene('ch1', 'sc2', 'build1');
-    expect(evictSceneMedia).toHaveBeenCalledWith('build1', 'ch1', 'sc2');
+    expect(evictSceneMedia).toHaveBeenCalledWith('book1', 'ch1', 'sc2'); // VBook 5: URL keys carry the book id
   });
 
   it('updates sceneCount in uiState', () => {
@@ -124,7 +124,7 @@ describe('Delete Chapter — cache invalidation', () => {
 
   it('calls evictChapterMedia for the deleted chapter', () => {
     invalidateDeletedChapter('ch1', ['sc1', 'sc2'], 'build1');
-    expect(evictChapterMedia).toHaveBeenCalledWith('build1', 'ch1');
+    expect(evictChapterMedia).toHaveBeenCalledWith('book1', 'ch1');
   });
 
   it('updates sceneCount', () => {

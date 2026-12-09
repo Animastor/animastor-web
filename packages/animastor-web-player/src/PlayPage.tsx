@@ -17,7 +17,7 @@ import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useSignalEffect } from '@preact/signals';
 import {
-  uiState, missingIuPosition, coverImage, previewImage, currentIuBlobUrl,
+  uiState, missingIuPosition, coverImage, previewImage, currentIuBlobUrl, pageCurtains,
   subtitleText, iuMissing, videoVisible, pendingExternalSeek,
   layerAudio, layerImage, layerVideo, layerSubtitles,
   handlePlayButton, pauseIfPlaying, checkPendingExternalSeek, ensureInitialized,
@@ -207,6 +207,7 @@ export function PlayPage(props: { path?: string; ports: PlayerPorts }) {
   useSignalEffect(() => {
     void currentIuBlobUrl.value;
     void coverImage.value;
+    void pageCurtains.value;
     void subtitleText.value;
     void layerImage.value;
     void layerSubtitles.value;
@@ -230,8 +231,9 @@ export function PlayPage(props: { path?: string; ports: PlayerPorts }) {
   // ── Render state (fragment observeState collectors) ──
   const imgSrc = s.phase === 'SCENE_READY' && previewImage.value ? previewImage.value : currentIuBlobUrl.value;
   const showResult = !!imgSrc && layerImage.value;
-  const showCover = !!coverImage.value && !showResult;
-  const showCurtains = !coverImage.value && !showResult && !previewImage.value;
+  // VBook 5: a page without a ready picture plays over the curtains (решение 15)
+  const showCover = !!coverImage.value && !showResult && !pageCurtains.value;
+  const showCurtains = (!coverImage.value && !showResult && !previewImage.value) || (pageCurtains.value && !showResult);
   const loading = s.phase === 'DOWNLOADING' || s.phase === 'LOADING_BOOK' || s.phase === 'BUFFERING';
   const showVideo = videoVisible.value && layerVideo.value;
   const showPause = s.phase === 'PLAYING' || s.phase === 'BUFFERING';

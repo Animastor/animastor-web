@@ -3,6 +3,27 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-08 — VBook 5, шаг 5: web (ветка `feat/vbook-v5`, не влита)
+
+- Нормативно — `animastor-docs` `05-frontend/VBOOK_V5_API.md` §1–§7, `architecture/VBOOK_FORMAT_V5.md` решения 15,
+  19–22, паритет — `architecture/ANDROID_WEB_PARITY.md` «VBook 5 — шаг 5 (web)»; backend `feat/vbook-v5` `7ba4545`.
+- Тонкий клиент: порядок, подписи, готовность, длительности и версии медиа — только с сервера. Модели v5
+  (`api/models.ts`, `api/vbookApi.ts`); `scene_list`, `is_special`, `display_number`, `display_index`,
+  `chapter_title`, `*_real`, `total_chunks`, `chunk_id`, `sceneRefs()` удалены.
+- `@animastor/web-player` **0.2.0**: очередь только `GET /playback-queue` (играемое, `?v=`-URL, страницы — картинка
+  на `duration_sec`, без картинки — шторы, фон `background.image`), кэш по полному URL, позиция по паре.
+- `@animastor/web-navigator` **0.2.0**: строки из `playback_order`, страницы — свои строки, главы по
+  `display_label`, состояние элемента из очереди, картинки юнитов — `image.url` сторибоарда.
+- `@animastor/web-generator` **0.5.0**: «сцены N/M · страницы N/M» (`items`), подписи падений по `label`, без
+  строк `cover`. `@animastor/web-generator-config` **0.2.0**: `assets-state` v5.
+- Генератор: строка «что готово» из `assets-state`; скоуп от позиции-страницы; `layer_config` из `GET /book`,
+  `409 book_not_registered` — понятный текст.
+- Редактор: панель страницы (`PATCH /pages/:pageId`), «Добавить / Удалить обложку», название главы `title`,
+  «Пересобрать титул» с подтверждением.
+- Пакеты player / navigator / generator / generator-config подключены через `file:` до публикации.
+- Тесты: vitest app 536/0, пакеты: player 93/0, navigator 36/0, generator 107/0, generator-config 22/0; tsc OK;
+  `app-web-rebuild.sh` OK.
+
 ## 2026-12-06 — автореференс голоса, этап 1 (ветка `feat/auto-voice-reference`)
 
 - Нормативно — `animastor-docs` `architecture/AUTO_VOICE_REFERENCE.md` §0, `05-frontend/HERO_CARD.md` §2, §6;

@@ -15,7 +15,7 @@ import { UnsupportedBookPanel } from '../features/myBooks/UnsupportedBookPanel';
 import { bookId as openBookId, phase as playerPhase, blankBookJustCreated } from '../state/generateStore';
 import { getJson } from '../api/client';
 import type { BookData } from '../api/models';
-import { sceneRefs } from '../api/models';
+import { hasPlaybackElements } from '../api/models';
 import { useDesktopShell } from './desktop';
 import { navigatorPorts } from './navigatorAdapters';
 import { filePorts, OPEN_FILE_EVENT } from './fileAdapters';
@@ -111,7 +111,7 @@ function DesktopWorkspace({ path, isSecondary, children }: { path: string; isSec
     void getJson<BookData>(`/book/${encodeURIComponent(bId)}`)
       .then((bd) => {
         if (disposed) return;
-        navigate(sceneRefs(bd).length > 0 ? '/play' : '/generate', { replace: true });
+        navigate(hasPlaybackElements(bd) ? '/play' : '/generate', { replace: true });
       })
       .catch(() => {
         // Book fetch failed (transient network / stale id) — fall back to the

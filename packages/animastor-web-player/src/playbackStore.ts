@@ -10,7 +10,9 @@
 // Key ports (1:1 with the Android source, deviations in docs/06 §16):
 //  - scene queue + currentIndex/currentUnitIndex (PlaybackViewModel)
 //  - preloadAhead(3) with parallel fetch + retryWithBackoff (3, 1s→2→5s)
-//  - fetchSceneData: status → audio/video/IU (parallel) + mediaCache (Cache API)
+//  - VBook 5 (0.2.0): the queue is GET /playback-queue only (playable elements,
+//    versioned media URLs, pages, background); fetchSceneData reads the
+//    element URLs (no /status) + mediaCache keyed by the versioned URL
 //  - gapless: two <audio> + early switch −200ms (06 §1.2 variant A)
 //  - IU cycling on requestAnimationFrame over audio.currentTime (06 §1.3 A),
 //    silent-IU timer mode for scenes without audio (Cover)
@@ -31,8 +33,8 @@
 // this directory keeps the package boundary rules from today).
 import { signal } from '@preact/signals';
 import { shouldRevealSeekVideo, unitEndMs, unitRevealGateSec, unitStartMs } from './playbackGate';
-import type { BookData, SceneStatusResponse, StoryboardResponse } from './models';
-import { sceneRefs } from './models';
+import type { PlaybackQueue, StoryboardResponse } from './models';
+import { apiPath, queueRefs } from './models';
 import { NOTHING_TO_PLAY_SKIP_MS, nothingToPlayMessage, resolveScenePlayback } from './sceneFallback';
 import type { SceneRef } from './models';
 import type { PlayerActivePosition, PlayerPorts } from './ports';
@@ -75,6 +77,10 @@ export const layerSubtitles = signal(true);
 export const coverImage = signal<string | null>(null);      // blob URL (state.coverImage)
 export const previewImage = signal<string | null>(null);    // blob URL (state.previewImage)
 export const currentIuBlobUrl = signal<string | null>(null); // resultImage src
+/** VBook 5: the current element is a page whose picture is not ready — the
+ *  curtains cover the surface for its duration (решение 15), even when a
+ *  background (cover picture) is set. */
+export const pageCurtains = signal(false);
 // ── Player state machine (T6) — see docs/05-frontend/PLAYER_STATE_MACHINE_DESIGN.md ──
 // The 7 states are STORED (single source of truth for the four semantic flags
 // isPaused / videoHasFrame / videoSeekInFlight / pendingVideoRevealSec — now
@@ -120,7 +126,7 @@ export const iuMissing = signal(false);                      // iuMissingOverlay
 export const videoVisible = signal(false);                   // videoSurface visibility
 
 // ── IuImageItem / IuStatus / PreloadedScene (GenerateViewModel.kt:1564) ──
-export type IuStatus = 'READY' | 'NOT_GENERATED' | 'FAILED';
+export type IuStatus = 'READY' | 'NOT_GENERATED' | 'FAILED' | 'CURTAINS';
 export interface IuImageItem {
   blobUrl: string | null;
   durationMs: number;
@@ -246,6 +252,9 @@ interface SavedPosition {
   buildId: string;
   index: number;
   posMs: number;
+  /** VBook 5: the element is identified by its generation pair (a page: `_pages` / page_id). */
+  chapterId?: string | null;
+  sceneId?: string | null;
 }
 let pendingPositionRestore: SavedPosition | null = null;
 
@@ -268,11 +277,8 @@ export function getPendingVideoTargetSec(): number {
 
 function sceneKeyOf(ref: SceneRef): string { return `${ref.chapterId}:${ref.sceneId}`; }
 function enc(s: string): string { return encodeURIComponent(s); }
-function scenePath(chId: string, scId: string, kind: string): string {
-  return `/scene/${enc(bookId.value)}/${enc(chId)}/${enc(scId)}/${kind}?build_id=${enc(buildId.value)}`;
-}
-function iuPath(bId: string, bld: string, chId: string, scId: string, unitId: string): string {
-  return `/iu-image/${enc(bId)}/${enc(chId)}/${enc(scId)}/${enc(unitId)}?build_id=${enc(bld)}`;
+function refOfKey(sceneKey: string): SceneRef | undefined {
+  return sceneQueue.value.find((s) => sceneKeyOf(s) === sceneKey);
 }
 function currentSceneRef(): SceneRef | undefined { return sceneQueue.value[currentIndex]; }
 export function currentChapterId(): string | null { return currentSceneRef()?.chapterId ?? null; }
@@ -353,9 +359,9 @@ export function preparePlayback(bId: string, bBuild: string, scenes: SceneRef[])
     previewImage.value = null;
   }
 
-  if (prevBuildId !== bBuild || prevBookId !== bId) {
-    void clearMediaCache();
-  }
+  // VBook 5: no cache wipe on a build / book change — every media URL carries
+  // its content version, a changed element is a different URL (cache miss).
+  void prevBuildId;
   uiState.value = {
     ...initial,
     phase: scenes.length ? 'SCENE_READY' : 'IDLE',
@@ -399,10 +405,8 @@ export function refreshContent(bId: string, bBuild: string, scenes: SceneRef[]):
   sceneQueue.value = scenes;
   currentIndex = newIndex >= 0 ? newIndex : 0;
 
-  // Backend updates content in-place — always clear the cache so the next
-  // fetch hits the network and returns freshly generated content.
-  void clearMediaCache();
-
+  // VBook 5: the refreshed queue carries new versioned URLs for regenerated
+  // elements — the cache needs no wipe (a new version is a new key).
   const phase = uiState.value.phase;
   if (phase === 'PLAYING' || phase === 'PAUSED') {
     needsContentRefresh = true;
@@ -434,52 +438,58 @@ export function setPreviewImage(blobUrl: string | null): void {
   previewImage.value = blobUrl;
 }
 
-/** Ensure the player is initialized for a book (PlaybackViewModel.ensureInitialized):
- *  fetch book JSON → preparePlayback → load cover from the first (cover) scene. */
-export async function ensureInitialized(targetBookId: string, targetBuildId: string): Promise<void> {
-  if (bookId.value && bookId.value === targetBookId) return;
+/** GET /book/:id/playback-queue — the ONLY source of the queue (VBook 5,
+ *  решение 21). Returns null on a transport failure. */
+async function fetchQueue(targetBookId: string): Promise<PlaybackQueue | null> {
   try {
-    const bookData = await ports().http.getJson<BookData>(`/book/${enc(targetBookId)}`);
-    const scenes = sceneRefs(bookData);
-    const coverScene = scenes.find((s) => s.sceneType === 'cover');
-    preparePlayback(targetBookId, targetBuildId, scenes);
-    const first = coverScene ?? scenes[0];
-    if (first) void loadCoverIntoState(first.chapterId, first.sceneId);
-    if (pendingPositionRestore && pendingPositionRestore.bookId === targetBookId) {
-      const saved = pendingPositionRestore;
-      pendingPositionRestore = null;
-      applyRestoredPosition(saved);
-    }
+    return await ports().http.getJson<PlaybackQueue>(`/book/${enc(targetBookId)}/playback-queue`);
   } catch (e) {
-    console.warn('ensureInitialized failed:', (e as Error).message);
+    console.warn('playback-queue failed:', (e as Error).message);
+    return null;
   }
 }
 
-/** Cover via first scene's first IU image (PlaybackViewModel.loadCoverIntoState),
- *  with the same ~5× retry/backoff as loadCoverBitmap (PLAYER_STATE.md §3).
- *  Called from the coordinator on every prepare (book open + generation
- *  completion) so a cover that was missing at open time replaces the curtains
- *  as soon as it becomes available — no manual page refresh needed. */
-async function loadCoverIntoState(chapterId: string | null, sceneId: string | null): Promise<void> {
-  if (!chapterId || !sceneId) return;
-  // Capture the book/build at call time: a retry that outlives a book switch
-  // must fetch the SAME book's cover and never clobber the new book's cover
-  // with a stale async result (Android ties this to one book via the VM scope).
-  const bId = bookId.value;
-  const bld = buildId.value;
-  if (!bId) return;
+/** (Re)load the queue of a book and hand it to the engine: a new book →
+ *  preparePlayback, the same book after generation → refreshContent. The
+ *  background (cover picture) follows the queue. */
+export async function loadQueue(targetBookId: string, targetBuildId: string, softRefresh = false): Promise<void> {
+  const queue = await fetchQueue(targetBookId);
+  if (!queue) return;
+  const scenes = queueRefs(queue);
+  const bld = queue.build_id || targetBuildId;
+  if (softRefresh && bookId.value === targetBookId) refreshContent(targetBookId, bld, scenes);
+  else preparePlayback(targetBookId, bld, scenes);
+  void loadBackground(targetBookId, queue.background?.image ?? null);
+}
+
+/** Ensure the player is initialized for a book (PlaybackViewModel.ensureInitialized):
+ *  the queue from GET /playback-queue → preparePlayback → background. */
+export async function ensureInitialized(targetBookId: string, targetBuildId: string): Promise<void> {
+  if (bookId.value && bookId.value === targetBookId) return;
+  await loadQueue(targetBookId, targetBuildId);
+  if (bookId.value === targetBookId && pendingPositionRestore && pendingPositionRestore.bookId === targetBookId) {
+    const saved = pendingPositionRestore;
+    pendingPositionRestore = null;
+    applyRestoredPosition(saved);
+  }
+}
+
+/** Background before the start = the cover picture from the queue
+ *  (background.image, versioned URL); none → the curtains (решение 15). */
+async function loadBackground(bId: string, url: string | null): Promise<void> {
+  if (!url) {
+    if (bookId.value === bId && coverImage.value) {
+      URL.revokeObjectURL(coverImage.value);
+      coverImage.value = null;
+    }
+    return;
+  }
   try {
-    const blob = await ports().http.retryWithBackoff(async () => {
-      const sb = await ports().http.getJson<StoryboardResponse>(`/scene/${enc(bId)}/${enc(chapterId)}/${enc(sceneId)}/storyboard?build_id=${enc(bld)}`);
-      const iu = sb.ius?.[0];
-      if (!iu) throw new Error('no IU');
-      return await ports().http.getBlob(iuPath(bId, bld, chapterId, sceneId, iu.unit_id));
-    }, 5, 1000, 5000);
-    // bookId+buildId guard: a stale async result for a previous book/build must
-    // never clobber the current book's cover (Android ties this to one VM scope).
-    if (blob.size > 0 && bookId.value === bId && buildId.value === bld) setCoverImage(blob);
+    const blob = await cachedBlob(url);
+    // a stale async result for another book must never clobber this one
+    if (blob.size > 0 && bookId.value === bId) setCoverImage(blob);
   } catch {
-    /* cover stays unset — curtains fallback */
+    /* background stays unset — curtains */
   }
 }
 
@@ -508,7 +518,6 @@ export function resumeFromCurrentScene(): void {
     pendingSeekPositionMs = -1;
     savedPlaybackPositionMs = 0;
     needsContentRefresh = false;
-    void clearMediaCache();
   } else {
     pendingSeekPositionMs = savedPlaybackPositionMs;
   }
@@ -676,8 +685,11 @@ export async function seekToPosition(chapterId: string, sceneId: string, unitInd
     return;
   }
   try {
-    const bookData = await ports().http.getJson<BookData>(`/book/${enc(bId)}`);
-    const allScenes = sceneRefs(bookData);
+    // VBook 5: the element may have become playable since the queue was
+    // loaded — re-read the queue (never the book JSON).
+    const queue = await fetchQueue(bId);
+    if (!queue) throw new Error('playback-queue unavailable');
+    const allScenes = queueRefs(queue);
     const allKeys = allScenes.map(sceneKeyOf);
     const newIdx = allKeys.indexOf(sceneKey);
     if (newIdx >= 0) {
@@ -760,6 +772,7 @@ export function closeBook(): void {
   currentIuBlobUrl.value = null;
   subtitleText.value = null;
   iuMissing.value = false;
+  pageCurtains.value = false;
   currentIndex = 0;
   currentUnitIndex = 0;
   pendingExternalUnitId = null;
@@ -786,7 +799,8 @@ export function invalidateDeletedScene(
   bumpSceneEpoch();
   clearPreloadCache();
   // Evict media cache entries for the deleted scene (async, fire-and-forget)
-  void evictSceneMedia(buildId_, chapterId, sceneId);
+  void buildId_;
+  void evictSceneMedia(bookId.value, chapterId, sceneId);
   // Remove from scene queue
   const queue = sceneQueue.value.filter((s) => sceneKeyOf(s) !== deletedKey);
   sceneQueue.value = queue;
@@ -812,7 +826,8 @@ export function invalidateDeletedChapter(
   bumpSceneEpoch();
   clearPreloadCache();
   // Evict all media for this chapter (async, fire-and-forget)
-  void evictChapterMedia(buildId_, chapterId);
+  void buildId_;
+  void evictChapterMedia(bookId.value, chapterId);
   // Remove all matching scenes from queue
   const deletedKeys = new Set(chapterSceneIds.map((sid) => `${chapterId}:${sid}`));
   const queue = sceneQueue.value.filter((s) => !deletedKeys.has(sceneKeyOf(s)));
@@ -829,7 +844,7 @@ export function invalidateDeletedBook(): void {
   bumpSceneEpoch();
   stopAll();
   clearPreloadCache();
-  void clearMediaCache();
+  void clearMediaCache(bookId.value || undefined);
   sceneQueue.value = [];
   currentIndex = 0;
   currentUnitIndex = 0;
@@ -1135,33 +1150,31 @@ interface SceneAssets {
 }
 const inflightAssets = new Map<string, Promise<SceneAssets>>();
 
-/** fetchSceneAssets: status → audio/IU in parallel. Audio NOT ready
- *  (pending / failed / no placeholder file) is not an error: the scene comes
- *  back with an empty audio blob and plays as a placeholder (silence + units
- *  on their server duration_ms — sceneFallback.ts). Only a failed STATUS
- *  request throws (transport — retryWithBackoff in playNext re-tries). The
- *  placeholder audio is never cached, so ready audio that appears while the
- *  book is open is picked up on the next entry into the scene. Media blobs go through the
- *  Cache API keyed `${buildId}_${sceneKey}` (SimpleDiskCache equivalent).
- *  Video is deliberately NOT part of the bundle — it is fetched on demand by
- *  ensureSceneVideo only when the scene actually plays with the video layer on
- *  (saves ~43 MB per preloaded/skipped scene). */
+/** fetchSceneAssets — everything comes from the queue element (VBook 5):
+ *  ready audio = its versioned URL (no URL → silent element), a scene's
+ *  storyboard = its versioned URL (units, text, timings, unit pictures with
+ *  their readiness), a page = ONE picture for its whole duration_sec (no
+ *  picture → curtains). No GET /status: readiness is the server's.
+ *  Media blobs go through the Cache API keyed by the versioned URL.
+ *  Video is deliberately NOT part of the bundle — it is streamed by
+ *  ensureSceneVideo only when the scene plays with the video layer on. */
 async function fetchSceneAssets(sceneKey: string): Promise<SceneAssets> {
-  const [chId, scId] = sceneKey.split(':', 2);
-  const status = await ports().http.getJson<SceneStatusResponse>(scenePath(chId, scId, 'status')).catch(() => null);
-  if (!status) {
-    throw new Error(`Scene status unavailable for ${sceneKey}`);
+  const ref = refOfKey(sceneKey);
+  if (!ref) throw new Error(`Element ${sceneKey} is not in the queue`);
+  const audioP = ref.audioUrl ? getSceneAudioBlob(ref.audioUrl) : Promise.resolve(new Blob([]));
+  if (ref.kind === 'page') {
+    const durationMs = Math.max(0, Math.round((ref.durationSec ?? 0) * 1000));
+    const imageP = ref.imageUrl ? cachedBlob(ref.imageUrl).catch(() => null) : Promise.resolve(null);
+    const [audio, image] = await Promise.all([audioP, imageP]);
+    const status: IuStatus = image ? 'READY' : 'CURTAINS';
+    return {
+      audio,
+      videoReady: false,
+      iuSequence: [{ blob: image, durationMs, unitId: null, text: null, status, startMs: 0 }],
+    };
   }
-  if (!status.audio_ready) {
-    const iuSequence = await fetchIuSequence(chId, scId);
-    return { audio: new Blob([]), videoReady: !!status.video_ready, iuSequence };
-  }
-
-  const [audio, iuSequence] = await Promise.all([
-    getSceneAudioBlob(chId, scId, sceneKey),
-    fetchIuSequence(chId, scId),
-  ]);
-  return { audio, videoReady: !!status.video_ready, iuSequence };
+  const [audio, iuSequence] = await Promise.all([audioP, fetchIuSequence(ref)]);
+  return { audio, videoReady: !!ref.videoUrl, iuSequence };
 }
 
 /** fetchSceneData: shared fetch of scene assets + per-call object URLs. */
@@ -1190,14 +1203,18 @@ async function fetchSceneData(sceneKey: string): Promise<PreloadedScene> {
   };
 }
 
-async function getSceneAudioBlob(chId: string, scId: string, sceneKey: string): Promise<Blob> {
-  const bld = buildId.value;
-  const cached = await getMedia(bld, sceneKey, 'audio');
+/** A media blob by its versioned URL — Cache API first (key = the URL). */
+async function cachedBlob(url: string): Promise<Blob> {
+  const cached = await getMedia(url);
   if (cached) return cached;
+  const blob = await ports().http.getBlob(apiPath(url));
+  void putMedia(url, blob);
+  return blob;
+}
+
+async function getSceneAudioBlob(url: string): Promise<Blob> {
   try {
-    const blob = await ports().http.getBlob(scenePath(chId, scId, 'audio'));
-    void putMedia(bld, sceneKey, 'audio', blob);
-    return blob;
+    return await cachedBlob(url);
   } catch {
     // Android Repository.getSceneAudio failure → byteArrayOf() → silent scene
     // (timer-based IU cycling via handleSilentChunk). Match that instead of
@@ -1206,36 +1223,30 @@ async function getSceneAudioBlob(chId: string, scId: string, sceneKey: string): 
   }
 }
 
-/** fetchIuSequence: storyboard → each IU image blob (placeholder on failure,
- *  never skip the index — DONT_DO #3). */
-async function fetchIuSequence(chapterId: string, sceneId: string): Promise<RawIu[]> {
+/** fetchIuSequence: storyboard (versioned URL from the queue) → each unit
+ *  picture by its versioned URL when the server says it is ready; otherwise
+ *  the "not generated" placeholder (never skip the index — DONT_DO #3). */
+async function fetchIuSequence(ref: SceneRef): Promise<RawIu[]> {
+  if (!ref.storyboardUrl) return [];
   try {
-    const sb = await ports().http.getJson<StoryboardResponse>(scenePath(chapterId, sceneId, 'storyboard'));
+    const sb = await ports().http.getJson<StoryboardResponse>(apiPath(ref.storyboardUrl));
     if (!sb.ius || sb.ius.length === 0) return [];
     return await Promise.all(sb.ius.map(async (iu) => {
       const durationMs = iu.duration_ms ?? 200; // N1: server-computed; floor fallback
       const text = iu.text ?? null;
       const startMs = iu.start_ms ?? null;
-      try {
-        const blob = await getIuImageBlob(chapterId, sceneId, iu.unit_id);
-        return { blob, durationMs, unitId: iu.unit_id ?? null, text, status: 'READY' as IuStatus, startMs };
-      } catch {
-        return { blob: null, durationMs, unitId: iu.unit_id ?? null, text, status: 'NOT_GENERATED' as IuStatus, startMs };
+      const unitId = iu.unit_id ?? null;
+      if (iu.image && iu.image.state === 'ready' && iu.image.url) {
+        try {
+          const blob = await cachedBlob(iu.image.url);
+          return { blob, durationMs, unitId, text, status: 'READY' as IuStatus, startMs };
+        } catch { /* fall through: not available */ }
       }
+      return { blob: null, durationMs, unitId, text, status: 'NOT_GENERATED' as IuStatus, startMs };
     }));
   } catch {
     return [];
   }
-}
-
-async function getIuImageBlob(chId: string, scId: string, unitId: string): Promise<Blob> {
-  const bld = buildId.value;
-  const key = `${chId}:${scId}:${unitId}`;
-  const cached = await getMedia(bld, key, 'iu');
-  if (cached) return cached;
-  const blob = await ports().http.getBlob(iuPath(bookId.value, bld, chId, scId, unitId));
-  void putMedia(bld, key, 'iu', blob);
-  return blob;
 }
 
 /** tryPreloadNextScene / getPreloadedScene. */
@@ -1609,9 +1620,16 @@ function showIu(item: IuImageItem): void {
   if (item.blobUrl && item.status === 'READY') {
     currentIuBlobUrl.value = item.blobUrl;
     iuMissing.value = false;
+    pageCurtains.value = false;
+  } else if (item.status === 'CURTAINS') {
+    // a page without a ready picture — curtains for its duration (решение 15)
+    currentIuBlobUrl.value = null;
+    iuMissing.value = false;
+    pageCurtains.value = true;
   } else {
     currentIuBlobUrl.value = null;
     iuMissing.value = true;
+    pageCurtains.value = false;
   }
   updateSubtitleIfEnabled(item.text);
 }
@@ -1619,11 +1637,13 @@ function showIu(item: IuImageItem): void {
 function showIuMissing(): void {
   currentIuBlobUrl.value = null;
   iuMissing.value = true;
+  pageCurtains.value = false;
 }
 
 function showCoverOnly(): void {
   currentIuBlobUrl.value = null;
   iuMissing.value = false;
+  pageCurtains.value = false;
   subtitleText.value = null;
 }
 
@@ -1707,8 +1727,9 @@ function ensureSceneVideo(sceneKey: string | null, explicitSeekMs: number | null
   if (seekAttachedVideo(explicitSeekMs)) {
     return;
   }
-  const [chId, scId] = sceneKey.split(':', 2);
-  const url = ports().http.videoUrl(scenePath(chId, scId, 'video'));
+  const videoUrl = refOfKey(sceneKey)?.videoUrl;
+  if (!videoUrl) return;
+  const url = ports().http.videoUrl(apiPath(videoUrl));
   playVideoOverlay(url, explicitSeekMs);
 }
 
@@ -2041,6 +2062,7 @@ export function stopAll(): void {
   currentIuBlobUrl.value = null;
   subtitleText.value = null;
   iuMissing.value = false;
+  pageCurtains.value = false;
   sceneTransitionPending = false;
   nextChainReady = false;
   // T6: STOP → IDLE (the four semantic flags are folded into the state).
@@ -2080,6 +2102,8 @@ function savePlaybackPosition(): void {
       buildId: buildId.value,
       index: currentIndex,
       posMs,
+      chapterId: currentChapterId(),
+      sceneId: currentSceneId(),
     } satisfies SavedPosition));
   } catch { /* storage unavailable */ }
 }
@@ -2089,7 +2113,12 @@ function applyRestoredPosition(saved: SavedPosition): void {
   needsRotationResume = true;
   pendingSeekPositionMs = saved.posMs;
   stopAll();
-  currentIndex = Math.min(saved.index, Math.max(0, sceneQueue.value.length - 1));
+  // VBook 5: the element is found by its pair (a page or a scene); the index
+  // is only the fallback for an element that left the queue.
+  const byPair = saved.chapterId && saved.sceneId
+    ? sceneQueue.value.findIndex((s) => s.chapterId === saved.chapterId && s.sceneId === saved.sceneId)
+    : -1;
+  currentIndex = byPair >= 0 ? byPair : Math.min(saved.index, Math.max(0, sceneQueue.value.length - 1));
   uiState.value = { ...uiState.value, phase: 'SCENE_READY', currentIndex, currentUnitIndex: 0 };
 }
 
@@ -2147,25 +2176,11 @@ export function wirePlaybackCoordination(injected: PlayerPorts): void {
   playerPorts = injected;
   if (wired) return;
   wired = true;
+  // VBook 5: the event only says WHICH book is ready / changed — the engine
+  // re-reads GET /playback-queue (order, readiness, versions) itself; the
+  // host never computes a scene list (thin client).
   injected.generation.onPlaybackPrepared((prep) => {
-    if (prep.softRefresh) {
-      refreshContent(prep.bookId, prep.buildId, prep.scenes);
-    } else {
-      preparePlayback(prep.bookId, prep.buildId, prep.scenes);
-    }
-    if (prep.coverImage != null) {
-      setCoverImage(prep.coverImage);
-    } else {
-      // Android parity (GenerateViewModel.loadCoverBitmap +
-      // PlaybackViewModel.loadCoverIntoState): the cover is (re)loaded from the
-      // first scene even when the preparation payload carries no bitmap — at
-      // book open AND on generation completion. A failed load (cover not
-      // generated yet) leaves the curtains fallback up; a later success
-      // replaces them — and a new book without a cover falls back to the
-      // curtains again (preparePlayback drops the previous book's cover).
-      const coverScene = prep.scenes.find((s) => s.sceneType === 'cover') ?? prep.scenes[0];
-      if (coverScene) void loadCoverIntoState(coverScene.chapterId, coverScene.sceneId);
-    }
+    void loadQueue(prep.bookId, prep.buildId, !!prep.softRefresh);
   });
   // Data-layer invalidation subscriber (Android GenerateViewModel init
   // parity): any book-bundle invalidation evicts the player's JSON-derived

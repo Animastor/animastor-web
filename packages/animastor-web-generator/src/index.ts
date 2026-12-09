@@ -70,8 +70,7 @@ export {
   taskRowState,
 } from './taskStatus';
 export type {
-  CaptionChapter,
-  CaptionScene,
+  CaptionElement,
   FailureKey,
   FailureText,
   FailedSceneRef,
@@ -98,4 +97,4 @@ export { routeProgressEvent } from './sseRouting';
 export type { ProgressEventSink } from './sseRouting';
 
 // ── Vendored wire types (for host adapter compatibility checks) ──
-export type { ProgressEvent, ProgressPanelResponse, ProgressTask } from './models';
+export type { ProgressEvent, ProgressItems, ProgressPanelResponse, ProgressTask } from './models';

@@ -33,6 +33,27 @@ describe('toGenerateScope', () => {
   });
 });
 
+describe('VBook 5 — the position may be a page; scenes and pages apart', () => {
+  it('a page position: scene / from-current take the pair, chapter takes the page\'s chapter', () => {
+    expect(toGenerateScope('current_scene', '_pages', 'pg-1')).toEqual({ level: 'scene', chapter_id: '_pages', scene_id: 'pg-1' });
+    expect(toGenerateScope('from_current_scene', '_pages', 'pg-1')).toEqual({ level: 'from_current_scene', chapter_id: '_pages', scene_id: 'pg-1' });
+    expect(toGenerateScope('current_chapter', '_pages', 'pg-1', 'ch-1')).toEqual({ level: 'chapter', chapter_id: 'ch-1' });
+    // the cover has no chapter → no chapter scope
+    expect(toGenerateScope('current_chapter', '_pages', 'pg-cover', null)).toBeNull();
+  });
+
+  it('by_layer.items reaches the panel row (scenes and pages apart)', () => {
+    const items = { scenes: { done: 3, total: 12 }, pages: { done: 2, total: 10 } };
+    const panel = aggregateToPanel(agg([{ by_layer: { audio: { ...zero, ready: 5, total: 22, percent: 23, scenes: 22, items } } }]));
+    expect(panel.tasks[0].items).toEqual(items);
+    expect(aggregateToPanel(agg([{ by_layer: { audio: { ...zero, ready: 0, total: 1, percent: 0, scenes: 1 } } }])).tasks[0].items).toBeNull();
+  });
+
+  it('stopBody never builds a cover stop', () => {
+    expect(stopBody('cover')).toBeNull();
+  });
+});
+
 describe('two buttons (ADR §11.2)', () => {
   it('«Regenerate» is confirmed only for a scope wider than one scene', () => {
     expect(regenerateNeedsConfirm('current_scene')).toBe(false);

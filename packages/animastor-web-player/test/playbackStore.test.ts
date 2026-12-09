@@ -11,6 +11,7 @@
 // Network / Cache API / DOM are stubbed — they are irrelevant to this contract.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SceneRef } from '../src/models';
+import { readyImage, sceneRef } from './v5Refs';
 import type { PlayerPorts } from '../src/ports';
 
 // ── Fake PlayerPorts (Phase 1 prep: the engine reaches host infrastructure
@@ -26,8 +27,7 @@ const fakePorts = {
   },
   http: {
     getJson: vi.fn(async (url: string) => {
-      if (url.includes('/status')) return { audio_ready: true, video_ready: false };
-      if (url.includes('/storyboard')) return { ius: [{ unit_id: 'u1', duration_ms: 500, start_ms: 0, text: null }] };
+      if (url.includes('/storyboard')) return { ius: [{ unit_id: 'u1', image: readyImage('u1'), duration_ms: 500, start_ms: 0, text: null }] };
       throw new Error(`unexpected url: ${url}`);
     }),
     getBlob: vi.fn(async () => new Blob([])),
@@ -51,7 +51,7 @@ import {
   wirePlaybackCoordination,
 } from '../src/playbackStore';
 
-const silentScene: SceneRef[] = [{ chapterId: 'ch', sceneId: 'sc' } as SceneRef];
+const silentScene: SceneRef[] = [sceneRef('ch', 'sc')];
 
 /** Drive the store into a playing SILENT scene (no audio player): the mocked
  *  fetch resolves to an empty-audio scene → handleSilentChunk → timer cycling

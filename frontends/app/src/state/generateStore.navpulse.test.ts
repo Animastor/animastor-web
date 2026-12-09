@@ -53,7 +53,7 @@ import type { TaskLabels } from '@animastor/web-generator';
 import type { ProgressPanelResponse, ProgressTask } from '../api/models';
 
 const LABELS: TaskLabels = {
-  cover: 'Cover', audio: 'Audio', image: 'Image', video: 'Video',
+  audio: 'Audio', image: 'Image', video: 'Video',
   generationDone: 'Done', vbookLabel: 'VBook, scenes',
   vbookAnalyzing: 'Analyzing…', vbookScenesFormat: (r: number, t: number) => `${r}/${t}`,
 };

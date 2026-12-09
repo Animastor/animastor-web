@@ -20,7 +20,7 @@ import type { ProgressPanelResponse, ProgressTask } from '../src/models';
 const NOW = 1_000_000;
 
 const LABELS: TaskLabels = {
-  cover: 'Cover', audio: 'Audio', image: 'Image', video: 'Video',
+  audio: 'Audio', image: 'Image', video: 'Video',
   generationDone: 'Done', vbookLabel: 'VBook, scenes',
   vbookAnalyzing: 'Analyzing…', vbookScenesFormat: (r, t) => `${r}/${t}`,
 };
@@ -70,6 +70,22 @@ function panel(tasks: ProgressTask[], anyIncomplete = true): ProgressPanelRespon
 }
 
 describe('computeProgressRows — server rows', () => {
+  it('VBook 5: scenes and pages counted apart — the row counter comes from items', () => {
+    const h = harness();
+    const labels: TaskLabels = {
+      ...LABELS,
+      itemsFormat: (i) => `scenes ${i.scenes.done}/${i.scenes.total} · pages ${i.pages.done}/${i.pages.total}`,
+    };
+    const items = { scenes: { done: 3, total: 12 }, pages: { done: 2, total: 10 } };
+    const state = computeProgressRows(h.ctx, panel([task({ ready: 5, total: 22, items })]), null, labels);
+    if (state.kind !== 'rows') throw new Error('rows expected');
+    expect(state.rows[0].countText).toBe('scenes 3/12 · pages 2/10');
+    // without items (older backend) / without the formatter → the plain counter
+    const plain = computeProgressRows(harness().ctx, panel([task({ ready: 5, total: 22 })]), null, labels);
+    if (plain.kind !== 'rows') throw new Error('rows expected');
+    expect(plain.rows[0].countText).toBeNull();
+  });
+
   it('builds a running row and marks the session regenerating', () => {
     const h = harness();
     const state = computeProgressRows(h.ctx, panel([task({ ready: 2, total: 5, percent: 40 })]), null, LABELS);
@@ -153,7 +169,7 @@ describe('computeProgressRows — server rows', () => {
   it('sibling rows of one task key separately — completion of one does not expire the other', () => {
     const h = harness();
     startGenerationTimer(h.ctx.timer, NOW);
-    const fast: ProgressTask = task({ task_id: 'T', type: 'image', scene_id: 'cover-scene', ready: 1, total: 1, done: true });
+    const fast: ProgressTask = task({ task_id: 'T', type: 'image', scene_id: 'pg-cover', ready: 1, total: 1, done: true });
     const slow: ProgressTask = task({ task_id: 'T', type: 'image', scene_id: 'real-scene', ready: 3, total: 5 });
     const state = computeProgressRows(h.ctx, panel([fast, slow]), null, LABELS);
     expect(state.kind).toBe('rows');

@@ -3,13 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { getJson, POLL_REQUEST_TIMEOUT_MS } from '../api/client';
 import { onPanelRefreshRequested, requestPanelRefresh, waitForNextPoll } from '../state/panelRefresh';
 import type { BookData, BookChapter, BookScene, WorkerCounts } from '../api/models';
+import { assetsSummary } from '../features/generation/assetsSummary';
+import { formatPositionLabel, positionLabels } from '../api/models';
 import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
 import { useDesktopShell } from '../app/desktop';
 import { workerType } from '../app/routeState';
 import {
   bookId, phase, vbookProgress, isRegenerating,
-  audioEnabled, imageEnabled, videoEnabled, vbookEnabled, layerConfigSaving,
+  audioEnabled, imageEnabled, videoEnabled, vbookEnabled, layerConfigSaving, layerConfigSaveError, assetsState,
   setAudioEnabled, setImageEnabled, setVideoEnabled, setVBookEnabled,
   startGeneration, startVBookGeneration, cancelGeneration, cancelTask, retryStoppedTask, dismissStoppedTask, dismissedTaskIds,
   dismissVBookFailure,
@@ -67,7 +69,7 @@ export function GeneratePage(props: { path?: string }) {
   // GPU retry policy — caption of the scene a command failed on (§ТЗ фронтам п.4):
   // resolved from the ALREADY LOADED book, same lookup as the backend scene_label.
   const sceneCaption = useCallback((fs: FailedSceneRef | null): string | null =>
-    failedSceneCaption(bookData?.chapters ?? null, fs), [bookData]);
+    failedSceneCaption(bookData?.playback_order ?? null, fs), [bookData]);
 
   const bid = bookId.value;
   const currentPhase = phase.value;
@@ -111,22 +113,14 @@ export function GeneratePage(props: { path?: string }) {
   useEffect(() => {
     const p = positionSignal.value;
     if (!p.chapterId || !bookData) { setPosLabel(t('navigate_no_position')); setPosUnitCount(null); return; }
-    const ch: BookChapter | undefined = bookData.chapters?.find((c) => c.chapter_id === p.chapterId);
+    // VBook 5: labels from the server; the position may be a page (_pages / page_id)
+    const labels = positionLabels(bookData, p.chapterId, p.sceneId);
+    if (!labels) { setPosLabel(t('navigate_no_position')); setPosUnitCount(null); return; }
+    const ch: BookChapter | undefined = labels.isPage ? undefined : bookData.chapters?.find((c) => c.chapter_id === p.chapterId);
     const sc: BookScene | undefined = ch?.scenes?.find((s) => s.scene_id === p.sceneId);
-    const isSpecial = ch?.is_special === true;
-    const scIdx = sc?.display_index ?? 0;
     const allUnits = sc?.units ?? [];
     const uIdx = allUnits.length ? Math.min(Math.max(p.unitIndex, 0), allUnits.length - 1) : 0;
-    const chTitle = ch?.chapter_title?.trim();
-    const scTitle = sc?.scene_title?.trim();
-    const chLabel = isSpecial
-      ? (chTitle || (ch?.type?.charAt(0).toUpperCase() + (ch?.type ?? '').slice(1) || ''))
-      : chTitle || (ch?.display_number != null ? `${t('navigate_chapter')} ${ch.display_number}` : t('navigate_no_position'));
-    const scLabel = scIdx > 0 ? `${t('navigate_scene')} ${scIdx}` : '';
-    const unitLabel = uIdx >= 0 && allUnits.length ? `${t('navigate_unit')} ${uIdx + 1}` : '';
-    const full = scTitle
-      ? `${chLabel} / ${scLabel} — ${scTitle}${unitLabel ? ' / ' + unitLabel : ''}`
-      : `${chLabel} / ${scLabel}${unitLabel ? ' / ' + unitLabel : ''}`;
+    const full = formatPositionLabel(labels, allUnits.length ? `${t('navigate_unit')} ${uIdx + 1}` : null);
     setPosLabel(full || t('navigate_no_position'));
     setPosUnitCount(allUnits.length ? tf('navigate_units_count', allUnits.length) : null);
   }, [positionSignal.value, bookData]);
@@ -317,7 +311,7 @@ export function GeneratePage(props: { path?: string }) {
       if (r.taskId && dismissed.has(r.taskId)) return false;
       if (r.type === 'vbook') return type === 'vbook';
       if (r.type === 'audio') return type === 'audio';
-      if (r.type === 'cover' || r.type === 'image') return type === 'image';
+      if (r.type === 'image') return type === 'image';
       if (r.type === 'video') return type === 'video';
       return false;
     });
@@ -387,6 +381,11 @@ export function GeneratePage(props: { path?: string }) {
           </button>
         </div>
       </div>
+
+      {/* VBook 5: what is ready — counted by the server by readiness over
+          playback_order (scenes and pages apart; a placeholder is not ready). */}
+      {assetsSummary(assetsState.value) && <div class="gen-assets" aria-live="polite">{assetsSummary(assetsState.value)}</div>}
+      {layerConfigSaveError.value && <div class="gen-assets gen-assets--error" role="alert">{layerConfigSaveError.value}</div>}
 
       {/* VBook section */}
       <WorkerSection
@@ -865,7 +864,6 @@ function globalElapsedSeconds(): number {
 // buildLabels — TaskLabels for computeProgressRows (localized).
 function buildLabels(): TaskLabels {
   return {
-    cover: t('progress_cover_generating'),
     audio: t('progress_label_audio'),
     image: t('progress_label_image'),
     video: t('progress_label_video'),
@@ -873,6 +871,11 @@ function buildLabels(): TaskLabels {
     vbookLabel: 'VBook, scenes',
     vbookAnalyzing: t('progress_vbook_analyzing'),
     vbookScenesFormat: (ready, total) => tf('progress_vbook_scenes', ready, total),
+    // VBook 5: «сцены 3/12 · страницы 2/10» (pages only when the scope has any)
+    itemsFormat: (i) => [
+      i.scenes.total > 0 ? tf('progress_items_scenes', i.scenes.done, i.scenes.total) : null,
+      i.pages.total > 0 ? tf('progress_items_pages', i.pages.done, i.pages.total) : null,
+    ].filter(Boolean).join(' · ') || null,
   };
 }
 

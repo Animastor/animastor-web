@@ -62,11 +62,12 @@ function wireRealSeams(): void {
   });
 }
 
+// VBook 5: the order is playback_order; the cover is a page (_pages / pg-cover)
 const COVER_BOOK = {
   manifest: { book_id: 'b1', build_id: 'bd1' },
-  scene_list: [
-    { chapter_id: 'ch1', scene_id: 'sc-cover', type: 'cover' },
-    { chapter_id: 'ch1', scene_id: 'sc-1', type: 'dialogue' },
+  playback_order: [
+    { kind: 'page', page_id: 'pg-cover', page_kind: 'cover', chapter_id: null, gen_chapter_id: '_pages', gen_scene_id: 'pg-cover', label: 'Обложка' },
+    { kind: 'scene', scene_id: 'sc-1', chapter_id: 'ch1', gen_chapter_id: 'ch1', gen_scene_id: 'sc-1', label: 'Сцена 1' },
   ],
 };
 
@@ -151,10 +152,10 @@ describe('importBookFromFile', () => {
     expect(fileStore.navigationEvent.value).toBe('play');
     // clear-on-entry proved: the seeded stale error is gone
     expect(fileStore.errorMessage.value).toBeNull();
-    // position anchored at the cover
-    expect(position.value).toMatchObject({ chapterId: 'ch1', sceneId: 'sc-cover', unitIndex: 0 });
+    // position anchored at the first element — the cover page
+    expect(position.value).toMatchObject({ chapterId: '_pages', sceneId: 'pg-cover', unitIndex: 0 });
     // player warmed through the seam
-    expect(playbackPreparedEmit).toHaveBeenCalledWith({ bookId: 'b1', buildId: 'bd1', scenes: expect.any(Array) });
+    expect(playbackPreparedEmit).toHaveBeenCalledWith({ bookId: 'b1', buildId: 'bd1' });
     // snapshot is a non-fatal convenience
     expect(postJson).toHaveBeenCalledWith('/book/b1/snapshot');
     // session persisted through generateStore.loadBook (single write path)
@@ -183,7 +184,7 @@ describe('importBookFromFile', () => {
   it('TXT path without assets/scenes: phase IDLE + navigate to generate', async () => {
     postMultipart.mockResolvedValue({ book_id: 'b3', build_id: '', format: 'txt' });
     getJson.mockImplementation((path) => {
-      if (path === '/book/b3') return Promise.resolve({ manifest: {}, scene_list: [] });
+      if (path === '/book/b3') return Promise.resolve({ manifest: {}, playback_order: [] });
       if (path === '/book/b3/assets-state') return Promise.resolve({ has_assets: false });
       return Promise.reject(new Error('404 ' + path));
     });
@@ -212,7 +213,7 @@ describe('importBookFromFile', () => {
 describe('openBookById', () => {
   it('loads by id through the shared identity + emits playbackPrepared', async () => {
     getJson.mockImplementation((path) => {
-      if (path === '/book/link-9') return Promise.resolve({ manifest: { book_id: 'b9', build_id: 'bd9' }, scene_list: [{ chapter_id: 'c', scene_id: 's', type: 'cover' }] });
+      if (path === '/book/link-9') return Promise.resolve({ manifest: { book_id: 'b9', build_id: 'bd9' }, playback_order: [{ kind: 'scene', scene_id: 's', chapter_id: 'c', gen_chapter_id: 'c', gen_scene_id: 's', label: 'Сцена 1' }] });
       if (path === '/book/b9/assets-state') return Promise.resolve({ has_assets: true });
       return Promise.reject(new Error('404 ' + path));
     });
@@ -223,13 +224,13 @@ describe('openBookById', () => {
     expect(generateStore.buildId.value).toBe('bd9');
     expect(generateStore.phase.value).toBe('SCENE_READY');
     expect(fileStore.navigationEvent.value).toBe('play');
-    expect(playbackPreparedEmit).toHaveBeenCalledWith({ bookId: 'b9', buildId: 'bd9', scenes: expect.any(Array) });
+    expect(playbackPreparedEmit).toHaveBeenCalledWith({ bookId: 'b9', buildId: 'bd9' });
     expect(JSON.parse(localStorage.getItem(BOOK_KEY)!)).toEqual({ id: 'b9', build: 'bd9' });
   });
 
   it('tolerates copy-pasted download URLs (…/book/<id>/download → last segment)', async () => {
     getJson.mockImplementation((path) =>
-      path === '/book/x9' ? Promise.resolve({ manifest: {}, scene_list: [] }) : Promise.reject(new Error('404'))
+      path === '/book/x9' ? Promise.resolve({ manifest: {}, playback_order: [] }) : Promise.reject(new Error('404'))
     );
 
     await fileStore.openBookById('/api/v1/book/x9/');
@@ -309,7 +310,7 @@ describe('restoreBookSession', () => {
     localStorage.setItem(BOOK_KEY, JSON.stringify({ id: 'kept', build: 'bd-kept' }));
     getJson.mockImplementation((path) => {
       if (path === '/book/kept/status') return Promise.resolve({ ready: true });
-      if (path === '/book/kept') return Promise.resolve({ manifest: { book_id: 'kept', build_id: 'bd-kept' }, scene_list: [{ chapter_id: 'c', scene_id: 's', type: 'cover' }] });
+      if (path === '/book/kept') return Promise.resolve({ manifest: { book_id: 'kept', build_id: 'bd-kept' }, playback_order: [{ kind: 'scene', scene_id: 's', chapter_id: 'c', gen_chapter_id: 'c', gen_scene_id: 's', label: 'Сцена 1' }] });
       return Promise.reject(new Error('404 ' + path));
     });
 
@@ -319,7 +320,7 @@ describe('restoreBookSession', () => {
     expect(generateStore.bookId.value).toBe('kept');
     expect(generateStore.buildId.value).toBe('bd-kept');
     expect(generateStore.phase.value).toBe('SCENE_READY');
-    expect(playbackPreparedEmit).toHaveBeenCalledWith({ bookId: 'kept', buildId: 'bd-kept', scenes: expect.any(Array) });
+    expect(playbackPreparedEmit).toHaveBeenCalledWith({ bookId: 'kept', buildId: 'bd-kept' });
     // boot restore never navigates: the pre-existing event value is untouched
     expect(fileStore.navigationEvent.value).toBe('play');
   });
@@ -327,7 +328,7 @@ describe('restoreBookSession', () => {
   it('falls back to the most recent server book when nothing is persisted', async () => {
     getJson.mockImplementation((path) => {
       if (path === '/books') return Promise.resolve({ books: [{ book_id: 'recent-1', build_id: 'rb' }] });
-      if (path === '/book/recent-1') return Promise.resolve({ manifest: {}, scene_list: [] });
+      if (path === '/book/recent-1') return Promise.resolve({ manifest: {}, playback_order: [] });
       return Promise.reject(new Error('404 ' + path));
     });
 
@@ -435,7 +436,7 @@ describe('errorMessage ownership — Step 20 error-preservation matrix', () => {
     fileStore.errorMessage.value = 'stale error';
     // A successful open is the "new transition": it must clear on entry.
     getJson.mockImplementation((path) =>
-      path === '/book/b9' ? Promise.resolve({ manifest: { book_id: 'b9', build_id: 'bd9' }, scene_list: [{ chapter_id: 'c', scene_id: 's', type: 'cover' }] })
+      path === '/book/b9' ? Promise.resolve({ manifest: { book_id: 'b9', build_id: 'bd9' }, playback_order: [{ kind: 'scene', scene_id: 's', chapter_id: 'c', gen_chapter_id: 'c', gen_scene_id: 's', label: 'Сцена 1' }] })
         : path === '/book/b9/assets-state' ? Promise.resolve({ has_assets: true })
         : Promise.reject(new Error('404 ' + path))
     );

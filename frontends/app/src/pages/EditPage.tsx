@@ -40,6 +40,8 @@ import type { UnsupportedVbook } from '../features/heroes/heroModel';
 import type {
   AppConfig, BookChapter, BookData, BookScene, BookUnit, CharPassport, SceneTiming, WaveformData,
 } from '../api/models';
+import { PAGES_CHAPTER, findPage, formatPositionLabel, positionLabels } from '../api/models';
+import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
 import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
 import { useDesktopShell } from '../app/desktop';
@@ -345,6 +347,14 @@ export function EditPage(props: { path?: string }) {
     const bId = bookIdSignal.value;
     if (bId) emitLocal(bookResource(bId));
   }, []);
+
+  // VBook 5: after a page / cover / title page change re-read the canonical book
+  // (thin client: the server decided what changed and what became stale).
+  const reloadAfterPageChange = useCallback(() => {
+    const bId = bookIdSignal.value;
+    if (!bId) return;
+    void getJson<BookData>(`/book/${encodeURIComponent(bId)}`).then(applyFreshBook).catch(() => {});
+  }, [applyFreshBook]);
 
   const markDirty = useCallback(() => {
     if (saveDirtyRef.current) return;
@@ -665,30 +675,19 @@ export function EditPage(props: { path?: string }) {
     const totalUnits = sc?.units?.length ?? 0;
     setHasUnits(totalUnits > 0);
     setUnitCountText(totalUnits > 0 ? tf('navigate_units_count', totalUnits) : '');
+    if (p.chapterId === PAGES_CHAPTER) {
+      // a page: its server label («Обложка», «Титул: Глава первая»)
+      setPosLabel(positionLabels(bookData, p.chapterId, p.sceneId)?.scene ?? t('navigate_no_position'));
+      setHasUnits(false);
+      return;
+    }
     if (!p.chapterId || !ch) {
       setPosLabel(t('navigate_no_position'));
       return;
     }
-    const isSpecial = ch.is_special === true;
-    const chTitle = ch.chapter_title?.trim();
-    const scTitle = sc?.scene_title?.trim();
-    let chLabel = '—';
-    if (isSpecial) {
-      const type = (ch.type ?? '').toLowerCase();
-      chLabel = type === 'cover' ? t('navigate_cover')
-        : type === 'prologue' ? t('navigate_prologue')
-        : chTitle ?? (ch.type ? ch.type.charAt(0).toUpperCase() + ch.type.slice(1) : '—');
-    } else if (chTitle) {
-      chLabel = chTitle;
-    } else if (ch.display_number != null) {
-      chLabel = `${t('navigate_chapter')} ${ch.display_number}`;
-    }
-    const scNum = sc?.display_index ?? currentScIndex + 1;
-    const scLabel = sc != null ? `${t('navigate_scene')} ${scNum}` : '—';
-    const unitLabel = `${t('navigate_unit')} ${p.unitIndex + 1}`;
-    const full = scTitle != null
-      ? `${chLabel} / ${scLabel} — ${scTitle} / ${unitLabel}`
-      : `${chLabel} / ${scLabel} / ${unitLabel}`;
+    // VBook 5: chapter / scene labels from the server (display_label)
+    const labels = positionLabels(bookData, ch.chapter_id ?? null, sc?.scene_id ?? null);
+    const full = labels ? formatPositionLabel(labels, `${t('navigate_unit')} ${p.unitIndex + 1}`) : '—';
     setPosLabel(full);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentChIndex, currentScIndex, bookData, positionSignal.value]);
@@ -1219,9 +1218,10 @@ export function EditPage(props: { path?: string }) {
       const body: Record<string, unknown> = { fields };
 
       if (tab === CHAPTER_TAB) {
-        // Chapter-level fields only — chapter_title (and future chapter data).
+        // Chapter-level fields only — the chapter name `title` (VBook 5). The
+        // title page is NOT rebuilt by this: «Пересобрать титул» does it.
         const chapterTitle = fv['chapter_title']?.trim();
-        if (chapterTitle) body['chapter_title'] = chapterTitle;
+        if (chapterTitle) body['title'] = chapterTitle;
       } else if (tab === SCENE_TAB) {
         const sceneKeys = ['scene_title', 'type', 'style', 'participants', 'location.id', 'env.time', 'env.lighting', 'env.weather', 'env.mood', 'env.atmosphere', 'env.country', 'env.epoch'];
         sceneKeys.forEach((k) => { if (k in fv) fields[k] = fv[k]; });
@@ -1242,7 +1242,7 @@ export function EditPage(props: { path?: string }) {
         }
       }
 
-      if (Object.keys(fields).length > 0 || body['chapter_title']) {
+      if (Object.keys(fields).length > 0 || body['title']) {
         await patchJson(`/book/${encodeURIComponent(bId)}/scene/${encodeURIComponent(chapterId)}/${encodeURIComponent(sceneId)}`, body);
       }
 
@@ -1479,9 +1479,7 @@ export function EditPage(props: { path?: string }) {
   const structureChapters = useMemo<StructureParentOption[]>(() =>
     (bookData?.chapters ?? []).map((c, i) => ({
       id: c.chapter_id ?? '',
-      label: c.chapter_title?.trim()
-        ? tf('structure_chapter_option', c.display_number ?? i + 1, c.chapter_title.trim())
-        : (c.chapter_id ?? `ch-${i}`),
+      label: c.display_label?.trim() || c.title?.trim() || (c.chapter_id ?? `ch-${i}`),
     })), [bookData]);
 
   const structureScenes = useMemo<StructureParentOption[]>(() =>
@@ -1678,7 +1676,13 @@ export function EditPage(props: { path?: string }) {
     }
     out.push(sectionLabel(t('edit_section_chapter_general')));
     out.push(readonlyField('chapter_id', ch?.chapter_id ?? '—'));
-    out.push(inputCard(fieldLabel('chapter_title'), ch?.chapter_title ?? '', false, 'chapter_title'));
+    // VBook 5: the chapter name is `title` (sent as `title`; the field key stays chapter_title)
+    out.push(inputCard(fieldLabel('chapter_title'), ch?.title ?? '', false, 'chapter_title'));
+    if (ch?.display_label) out.push(readonlyField(t('page_editor_title'), ch.display_label));
+    // The title page is rebuilt only by this explicit action (VBOOK_V5_API.md §3).
+    if (chId && ch?.title_page) {
+      out.push(<RebuildTitleButton key="rebuild-title" bookId={bookIdSignal.value} chapterId={chId} onChanged={reloadAfterPageChange} />);
+    }
     return out;
   };
 
@@ -1781,7 +1785,7 @@ export function EditPage(props: { path?: string }) {
   const sceneLinkLabel = (chapterId: string, sceneId: string): string => {
     const ch = chapters.find((c) => c.chapter_id === chapterId);
     const sc = ch?.scenes?.find((s) => s.scene_id === sceneId);
-    const chName = ch?.chapter_title || chapterId;
+    const chName = ch?.display_label || ch?.title || chapterId;
     return `${chName} · ${sc?.scene_title || sceneId}`;
   };
 
@@ -1901,6 +1905,14 @@ export function EditPage(props: { path?: string }) {
     ['title', 'author', 'language'].forEach((key) => {
       out.push(inputCard(fieldLabel(key), bookValues[key] ?? '', false, key));
     });
+    // VBook 5: the cover is a page — add (title, author) / delete with a confirmation
+    out.push(sectionLabel(t('cover_section')));
+    out.push(
+      <CoverControls key="cover-controls" bookId={bookIdSignal.value} cover={bookMeta?.cover ?? null}
+        defaultTitle={bookMeta?.title ?? ''} defaultAuthor={bookMeta?.author ?? ''}
+        onChanged={reloadAfterPageChange}
+        onOpenCover={(pageId) => navigateTo({ chapterId: PAGES_CHAPTER, sceneId: pageId, unitId: null, unitIndex: 0 })} />
+    );
     out.push(sectionLabel(t('edit_tabs_global_world')));
     [
       ['country', bible?.country ?? ''],
@@ -2068,6 +2080,22 @@ export function EditPage(props: { path?: string }) {
       document.body.style.overflow = prevOverflow;
     };
   }, [draftRecoverOpen, discardDraft]);
+
+  // ── VBook 5: the position is a page (_pages / page_id) → the page panel ──
+  const posNow = positionSignal.value;
+  if (posNow.chapterId === PAGES_CHAPTER && posNow.sceneId) {
+    const page = findPage(bookData, posNow.sceneId);
+    return (
+      <section class="page edit-page edit-page--page">
+        <button class="gen-posbar edit-posbar" type="button" onClick={() => { if (!isDesktop) navigate('/navigate'); }}>
+          <span class="gen-posbar__label">{posLabel}</span>
+        </button>
+        {page
+          ? <PageEditor bookId={bookIdSignal.value} page={page} onChanged={reloadAfterPageChange} />
+          : <div class="edit-empty-inline">{loading ? '' : t('navigate_no_position')}</div>}
+      </section>
+    );
+  }
 
   return (
     <section class="page edit-page">

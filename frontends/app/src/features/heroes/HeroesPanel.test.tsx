@@ -550,7 +550,7 @@ describe('hero looks', () => {
   it('«where in effect» goes to the chapter or scene', async () => {
     const { container, onNavigate } = await openYura();
     fireEvent.click(slot(container, 'С бородой'));
-    fireEvent.click(button(container.querySelector('.hero-look__places')!, 'Зима'));
+    fireEvent.click(button(container.querySelector('.hero-look__places')!, 'Глава 3 — Зима · Сцена 1'));
     expect(onNavigate).toHaveBeenCalledWith('ch-000003', 'sc-000031');
     fireEvent.click(slot(container, 'В пальто'));
     fireEvent.click(button(container.querySelector('.hero-look__places')!, 'Глава 2'));
@@ -598,7 +598,7 @@ describe('hero looks', () => {
     fireEvent.click(button(container, 'Назначить'));
     const modal = document.querySelector('.modal')!;
     const rows = [...modal.querySelectorAll<HTMLLabelElement>('.hero-assign__row')];
-    expect(rows.map((r) => r.textContent)).toEqual(['Пролог', 'сцена 1', 'Глава 2', 'сцена 1', 'Дома', 'Зима', 'сцена 1']);
+    expect(rows.map((r) => r.textContent)).toEqual(['Пролог', 'Сцена 1', 'Глава 2', 'Сцена 1', 'Дома', 'Глава 3 — Зима', 'Сцена 1']);
     const box = (i: number) => rows[i].querySelector('input') as HTMLInputElement;
     expect(rows.map((_, i) => box(i).checked)).toEqual([false, false, true, false, false, false, false]);
     fireEvent.click(box(2)); // release chapter 2

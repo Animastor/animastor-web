@@ -7,7 +7,7 @@
 // stays in the host app and becomes the composition root for @animastor/web-navigator.
 
 import { signal } from '@preact/signals';
-import { getJson, mediaUrl } from '../api/client';
+import { getJson } from '../api/client';
 import { t } from './i18n';
 import { navigate } from './router';
 import { DESKTOP_SHELL_QUERY } from './desktop';
@@ -72,7 +72,7 @@ export const navigatorPorts: NavigatorPorts = {
   },
   shellMode: { isDesktop: () => desktopShell.value },
   navigation: { navigateToPlay: () => navigate('/play') },
-  http: { getJson: navigatorGetJson, mediaUrl },
+  http: { getJson: navigatorGetJson },
   i18n: { t },
   icons: { Play: IconPlay, ImageOff: IconImageOff },
 };

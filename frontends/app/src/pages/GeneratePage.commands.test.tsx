@@ -74,10 +74,15 @@ vi.mock('../api/client', () => ({
     if (url.startsWith('/book/')) {
       return {
         book_id: BOOK,
-        chapters: [{ chapter_id: CH, chapter_title: 'Пролог', display_number: 1, scenes: [
-          { scene_id: SC, scene_title: 'Алгоритмы и конфликты', display_index: 4, units: [{}] },
-          { scene_id: 'sc-7cd391e4', scene_title: 'B', display_index: 2, units: [{}] },
+        // VBook 5 shape: display_label from the server, playback_order
+        chapters: [{ chapter_id: CH, type: 'prologue', title: 'Пролог', display_label: 'Пролог', scenes: [
+          { scene_id: SC, scene_title: 'Алгоритмы и конфликты', display_label: 'Сцена 4', units: [{}] },
+          { scene_id: 'sc-7cd391e4', scene_title: 'B', display_label: 'Сцена 2', units: [{}] },
         ] }],
+        playback_order: [
+          { kind: 'scene', scene_id: SC, chapter_id: CH, gen_chapter_id: CH, gen_scene_id: SC, label: 'Сцена 4' },
+          { kind: 'scene', scene_id: 'sc-7cd391e4', chapter_id: CH, gen_chapter_id: CH, gen_scene_id: 'sc-7cd391e4', label: 'Сцена 2' },
+        ],
       };
     }
     return {};
@@ -164,7 +169,7 @@ describe('Generator sends a GPU command only on an explicit click', () => {
     expect(screen.getByLabelText('Continue')).toBeTruthy(); // the row button IS on screen, never clicked
     // The player picks another scene, playback is prepared again (book reload).
     navigateTo({ chapterId: CH, sceneId: 'sc-7cd391e4', unitId: null, chunkId: null, unitIndex: 0 });
-    emitPlaybackPrepared({ bookId: BOOK, buildId: `build_${BOOK}`, scenes: [], softRefresh: true });
+    emitPlaybackPrepared({ bookId: BOOK, buildId: `build_${BOOK}`, softRefresh: true });
     await flush(30_000);
     expect(regenerateCalls()).toEqual([]);
   });

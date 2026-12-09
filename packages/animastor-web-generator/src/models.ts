@@ -65,6 +65,15 @@ export interface ProgressTask {
   retry_max?: number | null;
   /** When the server retries (ms epoch) while retrying, else null. */
   retry_at?: number | null;
+  /** VBook 5: scenes and pages of the layer apart (`by_layer[layer].items`) —
+   *  «сцены 3/12 · страницы 2/10», not «5/22». Absent on older backends. */
+  items?: ProgressItems | null;
+}
+
+/** Done / total of the scenes and of the pages of one command layer. */
+export interface ProgressItems {
+  scenes: { done: number; total: number };
+  pages: { done: number; total: number };
 }
 
 /** SSE /book/{id}/progress-stream — ProgressEvent (api/models.ts:701).

@@ -14,6 +14,7 @@
 // for the test.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SceneRef } from '../src/models';
+import { readyImage, sceneRef } from './v5Refs';
 import type { PlayerPorts } from '../src/ports';
 
 // ── Mocked environment (network / Cache API / DOM are irrelevant here) ──────
@@ -28,8 +29,7 @@ const fakePorts = {
   },
   http: {
     getJson: vi.fn(async (url: string) => {
-      if (url.includes('/status')) return { audio_ready: true, video_ready: true };
-      if (url.includes('/storyboard')) return { ius: [{ unit_id: 'u1', duration_ms: 500, start_ms: 0, text: null }] };
+      if (url.includes('/storyboard')) return { ius: [{ unit_id: 'u1', image: readyImage('u1'), duration_ms: 500, start_ms: 0, text: null }] };
       throw new Error(`unexpected url: ${url}`);
     }),
     getBlob: vi.fn(async () => new Blob([new Uint8Array([1])])), // non-empty audio + iu image
@@ -87,8 +87,8 @@ class FakeMedia {
   removeAttribute(attr: string): void { if (attr === 'src') this.src = null; }
 }
 
-const sceneA: SceneRef[] = [{ chapterId: 'ch', sceneId: 'scA' }];
-const twoScenes: SceneRef[] = [{ chapterId: 'ch', sceneId: 'scA' }, { chapterId: 'ch', sceneId: 'scB' }];
+const sceneA: SceneRef[] = [sceneRef('ch', 'scA', { video: true })];
+const twoScenes: SceneRef[] = [sceneRef('ch', 'scA', { video: true }), sceneRef('ch', 'scB', { video: true })];
 
 describe('P1-2 — single loadedmetadata listener slot', () => {
   let audios: FakeMedia[];

@@ -1,9 +1,7 @@
-// Tests for mediaCache scene/chapter-level eviction functions.
-//
-// Covers §7 (Web Cache API) of the Local Cache Invalidation audit:
-// - evictSceneMedia: evicts only the entries for a specific scene
-// - evictChapterMedia: evicts all entries for a chapter (all its scenes)
-// - Ensures correct cache key format and no invalid keys (e.g. "//ch-...")
+// mediaCache — VBook 5 (web-player 0.2.0): the key is the FULL versioned URL.
+// - a new version of a URL is a miss (→ the new file); storing it evicts the
+//   older versions of the same element;
+// - evictSceneMedia / evictChapterMedia / clearCache(book) by URL path.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock the Cache API
@@ -32,65 +30,64 @@ vi.stubGlobal('caches', {
   })),
 });
 
-import { evictSceneMedia, evictChapterMedia } from '../src/mediaCache';
+import { clearCache, evictChapterMedia, evictSceneMedia, getMedia, putMedia } from '../src/mediaCache';
 
-describe('evictSceneMedia', () => {
-  beforeEach(() => {
-    mockCacheStore.clear();
+const H = 'http://animastor.media';
+const u = (path: string) => `${H}${path}`;
+
+describe('mediaCache — key = versioned URL', () => {
+  beforeEach(() => { mockCacheStore.clear(); });
+
+  it('a stored URL is a hit; another version of the same element is a miss', async () => {
+    await putMedia('/api/v1/scene/b1/ch1/sc1/audio?v=a1', new Blob(['one']));
+    expect(await getMedia('/api/v1/scene/b1/ch1/sc1/audio?v=a1')).toBeDefined();
+    expect(await getMedia('/api/v1/scene/b1/ch1/sc1/audio?v=a2')).toBeUndefined();
   });
 
-  it('evicts only entries for the specified scene', async () => {
-    // Populate cache with entries for different scenes
-    mockCacheStore.set('/build1/ch1:sc1/audio', new Response('a1'));
-    mockCacheStore.set('/build1/ch1:sc1/video', new Response('v1'));
-    mockCacheStore.set('/build1/ch1:sc2/audio', new Response('a2'));
-    mockCacheStore.set('/build1/ch2:sc3/audio', new Response('a3'));
-
-    const evicted = await evictSceneMedia('build1', 'ch1', 'sc1');
-    expect(evicted).toBe(2);
-    expect(mockCacheStore.has('/build1/ch1:sc1/audio')).toBe(false);
-    expect(mockCacheStore.has('/build1/ch1:sc1/video')).toBe(false);
-    expect(mockCacheStore.has('/build1/ch1:sc2/audio')).toBe(true);
-    expect(mockCacheStore.has('/build1/ch2:sc3/audio')).toBe(true);
-  });
-
-  it('returns 0 when no entries match', async () => {
-    mockCacheStore.set('/build1/ch1:sc1/audio', new Response('a1'));
-    const evicted = await evictSceneMedia('build1', 'ch99', 'sc99');
-    expect(evicted).toBe(0);
-    expect(mockCacheStore.size).toBe(1);
-  });
-
-  it('does not produce invalid cache keys (no "//" prefix)', async () => {
-    // Verify that the cache key format is always valid
-    mockCacheStore.set('/_blank/ch1:sc1/audio', new Response('a1'));
-    const evicted = await evictSceneMedia('_blank', 'ch1', 'sc1');
-    expect(evicted).toBe(1);
+  it('storing a new version evicts the older versions of that element only', async () => {
+    await putMedia('/api/v1/scene/b1/ch1/sc1/audio?v=a1', new Blob(['one']));
+    await putMedia('/api/v1/scene/b1/ch1/sc2/audio?v=a1', new Blob(['other']));
+    await putMedia('/api/v1/scene/b1/ch1/sc1/audio?v=a2', new Blob(['two']));
+    expect([...mockCacheStore.keys()].sort()).toEqual([
+      u('/api/v1/scene/b1/ch1/sc1/audio?v=a2'),
+      u('/api/v1/scene/b1/ch1/sc2/audio?v=a1'),
+    ]);
   });
 });
 
-describe('evictChapterMedia', () => {
+describe('evictSceneMedia / evictChapterMedia / clearCache(book)', () => {
   beforeEach(() => {
     mockCacheStore.clear();
+    mockCacheStore.set(u('/api/v1/scene/b1/ch1/sc1/audio?v=1'), new Response('a1'));
+    mockCacheStore.set(u('/api/v1/iu-image/b1/ch1/sc1/u1?v=1'), new Response('i1'));
+    mockCacheStore.set(u('/api/v1/scene/b1/ch1/sc2/audio?v=1'), new Response('a2'));
+    mockCacheStore.set(u('/api/v1/scene/b1/ch2/sc3/audio?v=1'), new Response('a3'));
+    mockCacheStore.set(u('/api/v1/scene/b1/_pages/pg-1/image?v=1'), new Response('p1'));
+    mockCacheStore.set(u('/api/v1/scene/b2/ch1/sc1/audio?v=1'), new Response('x'));
   });
 
-  it('evicts all entries for scenes in the chapter', async () => {
-    mockCacheStore.set('/build1/ch1:sc1/audio', new Response('a1'));
-    mockCacheStore.set('/build1/ch1:sc1/video', new Response('v1'));
-    mockCacheStore.set('/build1/ch1:sc2/audio', new Response('a2'));
-    mockCacheStore.set('/build1/ch1:sc2/preview', new Response('p2'));
-    mockCacheStore.set('/build1/ch2:sc3/audio', new Response('a3'));
-
-    const evicted = await evictChapterMedia('build1', 'ch1');
-    expect(evicted).toBe(4);
-    expect(mockCacheStore.has('/build1/ch2:sc3/audio')).toBe(true);
-    expect(mockCacheStore.size).toBe(1);
+  it('evicts only the entries of one element of one book (audio + unit pictures)', async () => {
+    expect(await evictSceneMedia('b1', 'ch1', 'sc1')).toBe(2);
+    expect(mockCacheStore.has(u('/api/v1/scene/b1/ch1/sc2/audio?v=1'))).toBe(true);
+    expect(mockCacheStore.has(u('/api/v1/scene/b2/ch1/sc1/audio?v=1'))).toBe(true);
   });
 
-  it('returns 0 when the chapter has no cached entries', async () => {
-    mockCacheStore.set('/build1/ch2:sc3/audio', new Response('a3'));
-    const evicted = await evictChapterMedia('build1', 'ch99');
-    expect(evicted).toBe(0);
-    expect(mockCacheStore.size).toBe(1);
+  it('evicts a page by its pair (_pages / page_id)', async () => {
+    expect(await evictSceneMedia('b1', '_pages', 'pg-1')).toBe(1);
+  });
+
+  it('returns 0 when nothing matches', async () => {
+    expect(await evictSceneMedia('b1', 'ch99', 'sc99')).toBe(0);
+  });
+
+  it('evicts every element of a chapter of that book', async () => {
+    expect(await evictChapterMedia('b1', 'ch1')).toBe(3);
+    expect(mockCacheStore.has(u('/api/v1/scene/b1/ch2/sc3/audio?v=1'))).toBe(true);
+    expect(mockCacheStore.has(u('/api/v1/scene/b2/ch1/sc1/audio?v=1'))).toBe(true);
+  });
+
+  it('clearCache(book) drops one book; clearCache() drops everything', async () => {
+    expect(await clearCache('b2')).toBe(1);
+    expect(await clearCache()).toBe(5);
   });
 });

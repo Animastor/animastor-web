@@ -709,15 +709,17 @@ export type LookField = typeof LOOK_FIELDS[number];
 /** The parts of a chapter / scene the resolver reads. */
 export interface LookChapter {
   chapter_id?: string | null;
-  chapter_title?: string | null;
-  display_number?: number | null;
+  /** VBook 5: the server caption («Глава первая — Утро», «Пролог»). */
+  display_label?: string | null;
+  title?: string | null;
   looks?: Record<string, string> | null;
   scenes?: LookScene[] | null;
 }
 export interface LookScene {
   scene_id?: string | null;
   scene_title?: string | null;
-  display_index?: number | null;
+  /** VBook 5: «Сцена N», numbered by the server. */
+  display_label?: string | null;
   participants?: string[] | null;
   looks?: Record<string, string> | null;
   look_patch?: Record<string, LookPatch | null> | null;
@@ -822,10 +824,17 @@ export interface LookPlace {
   chapterId: string;
   /** null — the whole chapter. */
   sceneId: string | null;
-  chapterNumber: number | null;
-  chapterTitle: string;
-  sceneNumber: number | null;
-  sceneTitle: string;
+  /** Server captions (VBook 5) — never numbered on the client. */
+  chapterLabel: string;
+  sceneLabel: string;
+}
+
+/** Captions of a chapter / scene: the scene title wins, then the server label. */
+export function lookChapterLabel(ch: LookChapter): string {
+  return ch.display_label?.trim() || ch.title?.trim() || (ch.chapter_id ?? '');
+}
+export function lookSceneLabel(sc: LookScene): string {
+  return sc.scene_title?.trim() || sc.display_label?.trim() || (sc.scene_id ?? '');
 }
 
 /**
@@ -836,16 +845,16 @@ export interface LookPlace {
 export function lookUsage(chapters: readonly LookChapter[] | null | undefined, heroId: string): Record<string, LookPlace[]> {
   const out: Record<string, LookPlace[]> = {};
   const add = (id: string, place: LookPlace) => { (out[id] ??= []).push(place); };
-  (chapters ?? []).forEach((ch, ci) => {
+  (chapters ?? []).forEach((ch) => {
     const chapterId = ch?.chapter_id;
     if (!chapterId) return;
-    const head = { chapterId, chapterNumber: ch.display_number ?? ci + 1, chapterTitle: ch.chapter_title ?? '' };
+    const head = { chapterId, chapterLabel: lookChapterLabel(ch) };
     const own = ch.looks?.[heroId];
-    if (own) add(own, { ...head, sceneId: null, sceneNumber: null, sceneTitle: '' });
-    (ch.scenes ?? []).forEach((sc, si) => {
+    if (own) add(own, { ...head, sceneId: null, sceneLabel: '' });
+    (ch.scenes ?? []).forEach((sc) => {
       const id = sc?.looks?.[heroId];
       if (!id || !sc.scene_id) return;
-      add(id, { ...head, sceneId: sc.scene_id, sceneNumber: sc.display_index ?? si + 1, sceneTitle: sc.scene_title ?? '' });
+      add(id, { ...head, sceneId: sc.scene_id, sceneLabel: lookSceneLabel(sc) });
     });
   });
   return out;

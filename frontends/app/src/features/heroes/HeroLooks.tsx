@@ -18,6 +18,7 @@ import { assignLook, createLook, deleteLook, lookImageUrl, patchLook } from './h
 import {
   BASE_LOOK, LOOK_FIELDS, diffAssignment, diffLook, draftFromLook, findLook, isEmptyAssignment, lookFieldsFromDraft,
   lookPlaceKey, lookUsage, previewLook, tokensToText, validateLookDraft, validateNewLookId,
+  lookChapterLabel, lookSceneLabel,
 } from './heroModel';
 import type { Hero, HeroLook, LookChapter, LookDraft, LookField, LookPlace } from './heroModel';
 
@@ -30,8 +31,7 @@ const FIELD_LABELS: Record<LookField, StrKey> = {
 };
 
 export function placeLabel(p: LookPlace): string {
-  const chapter = p.chapterTitle.trim() || tf('look_place_chapter', p.chapterNumber ?? '?');
-  return p.sceneId === null ? chapter : `${chapter} · ${p.sceneTitle.trim() || tf('look_place_scene', p.sceneNumber ?? '?')}`;
+  return p.sceneId === null ? p.chapterLabel : `${p.chapterLabel} · ${p.sceneLabel}`;
 }
 
 export function HeroLooks({ bookId, hero, chapters, busy, act, onNavigate }: {
@@ -266,25 +266,24 @@ function AssignLookDialog({ hero, look, chapters, current, busy, onClose, onAppl
       ]}>
       <p class="hero-field__hint">{t('look_assign_hint')}</p>
       <div class="hero-assign">
-        {rows.map((ch, ci) => {
+        {rows.map((ch) => {
           const chapterId = ch.chapter_id as string;
           const chKey = lookPlaceKey(chapterId, null);
           // Scenes are offered only where the hero takes part.
           const scenes = (ch.scenes ?? []).filter((s) => s.scene_id && (s.participants ?? []).includes(hero.id));
-          const head = { chapterId, chapterNumber: ch.display_number ?? ci + 1, chapterTitle: ch.chapter_title ?? '' };
+          const head = { chapterId, chapterLabel: lookChapterLabel(ch) };
           return (
             <div class="hero-assign__chapter" key={chapterId}>
               <label class="hero-assign__row">
                 <input type="checkbox" checked={checked.has(chKey)} onChange={() => toggle(chKey)} />
-                <span>{placeLabel({ ...head, sceneId: null, sceneNumber: null, sceneTitle: '' })}</span>
+                <span>{placeLabel({ ...head, sceneId: null, sceneLabel: '' })}</span>
               </label>
               {scenes.map((sc) => {
                 const scKey = lookPlaceKey(chapterId, sc.scene_id as string);
-                const number = sc.display_index ?? ((ch.scenes ?? []).indexOf(sc) + 1);
                 return (
                   <label class="hero-assign__row hero-assign__row--scene" key={scKey}>
                     <input type="checkbox" checked={checked.has(scKey)} onChange={() => toggle(scKey)} />
-                    <span>{sc.scene_title?.trim() || tf('look_place_scene', number)}</span>
+                    <span>{lookSceneLabel(sc)}</span>
                   </label>
                 );
               })}

@@ -52,8 +52,7 @@ import { t } from '../app/i18n';
 import type {
   AssetsStateResponse, BookStatus, ImportResponse, RecentBooksResponse,
 } from '../api/models';
-import { sceneRefs } from '../api/models';
-import type { SceneRef } from '../api/models';
+import { firstElementPosition, hasPlaybackElements } from '../api/models';
 import { navigateTo, clearPosition } from './positionStore';
 import { resolveLanguage } from '../app/theme';
 import { readPersistedBookSession } from '@animastor/web-book-session';
@@ -142,7 +141,7 @@ export interface GenerationResetSeam {
 /** Player-warming port (host: generateStore.emitPlaybackPrepared → wired by
  *  playbackStore.wirePlaybackCoordination). */
 export interface PlaybackPreparedSeam {
-  emit(prep: { bookId: string; buildId: string; scenes: SceneRef[] }): void;
+  emit(prep: { bookId: string; buildId: string }): void;
 }
 
 /** Player release port (host: playbackStore.closeBook) — the removed
@@ -217,24 +216,24 @@ export async function importBookFromFile(file: File): Promise<void> {
     session.loadBook(bId, res.build_id ?? '');
     markBookOpened(bId);
     const bookData = await refreshBookStructure(bId).catch(() => null);
-    const scenes = bookData ? sceneRefs(bookData) : [];
-    const first = scenes.find((s) => s.sceneType === 'cover') ?? scenes[0] ?? null;
+    const hasElements = hasPlaybackElements(bookData);
+    const first = firstElementPosition(bookData);
     navigateTo({ chapterId: first?.chapterId ?? null, sceneId: first?.sceneId ?? null, unitIndex: 0 });
 
     if (res.format === 'vbook') {
       // snapshot is a server-side convenience — non-fatal if it fails
       void postJson(`/book/${encodeURIComponent(bId)}/snapshot`).catch(() => {});
-      playbackPrepared.emit({ bookId: bId, buildId: session.buildId.value, scenes });
-      session.phase.value = scenes.length ? 'SCENE_READY' : 'IDLE';
-      navigationEvent.value = scenes.length ? 'play' : 'generate';
+      playbackPrepared.emit({ bookId: bId, buildId: session.buildId.value });
+      session.phase.value = hasElements ? 'SCENE_READY' : 'IDLE';
+      navigationEvent.value = hasElements ? 'play' : 'generate';
     } else {
       // TXT path — technical steps shown on the File screen (take(4))
       importMessages.value = ['✓ File selected', '✓ TXT read', '✓ Encoding detected', '✓ VBook structure created'];
       session.phase.value = 'IMPORTING_TXT';
-      playbackPrepared.emit({ bookId: bId, buildId: session.buildId.value, scenes });
+      playbackPrepared.emit({ bookId: bId, buildId: session.buildId.value });
       const assets = await getJson<AssetsStateResponse>(`/book/${encodeURIComponent(bId)}/assets-state`).catch(() => null);
-      session.phase.value = scenes.length ? 'SCENE_READY' : 'IDLE';
-      navigationEvent.value = scenes.length && assets?.has_assets ? 'play' : 'generate';
+      session.phase.value = hasElements ? 'SCENE_READY' : 'IDLE';
+      navigationEvent.value = hasElements && assets?.has_assets ? 'play' : 'generate';
     }
   } catch (e) {
     session.phase.value = 'IDLE';
@@ -304,11 +303,11 @@ export async function restoreBookSession(): Promise<boolean> {
     // fetching — never clobber it with the restored session.
     if (session.bookId.value && session.bookId.value !== id) return false;
     session.loadBook(bId, bookData.manifest?.build_id || bld);
-    const scenes = sceneRefs(bookData);
-    const first = scenes.find((s) => s.sceneType === 'cover') ?? scenes[0] ?? null;
+    const hasElements = hasPlaybackElements(bookData);
+    const first = firstElementPosition(bookData);
     navigateTo({ chapterId: first?.chapterId ?? null, sceneId: first?.sceneId ?? null, unitIndex: 0 });
-    playbackPrepared.emit({ bookId: bId, buildId: session.buildId.value, scenes });
-    session.phase.value = scenes.length ? 'SCENE_READY' : 'IDLE';
+    playbackPrepared.emit({ bookId: bId, buildId: session.buildId.value });
+    session.phase.value = hasElements ? 'SCENE_READY' : 'IDLE';
     return true;
   } catch (e) {
     // Book vanished between validation and load — drop the stale session.
@@ -330,13 +329,13 @@ export async function openBookById(param: string): Promise<void> {
     const bId = bookData.manifest?.book_id || id;
     session.loadBook(bId, bookData.manifest?.build_id || '');
     markBookOpened(bId);
-    const scenes = sceneRefs(bookData);
-    const first = scenes.find((s) => s.sceneType === 'cover') ?? scenes[0] ?? null;
+    const hasElements = hasPlaybackElements(bookData);
+    const first = firstElementPosition(bookData);
     navigateTo({ chapterId: first?.chapterId ?? null, sceneId: first?.sceneId ?? null, unitIndex: 0 });
-    playbackPrepared.emit({ bookId: bId, buildId: session.buildId.value, scenes });
+    playbackPrepared.emit({ bookId: bId, buildId: session.buildId.value });
     const assets = await getJson<AssetsStateResponse>(`/book/${encodeURIComponent(bId)}/assets-state`).catch(() => null);
-    session.phase.value = scenes.length ? 'SCENE_READY' : 'IDLE';
-    navigationEvent.value = scenes.length && assets?.has_assets ? 'play' : 'generate';
+    session.phase.value = hasElements ? 'SCENE_READY' : 'IDLE';
+    navigationEvent.value = hasElements && assets?.has_assets ? 'play' : 'generate';
   } catch (e) {
     session.phase.value = 'IDLE';
     // VBook 3.1: a final state with one action (UnsupportedBookPanel), not an error text.
@@ -387,8 +386,7 @@ export async function createBlankBook(): Promise<string | null> {
     session.loadBook(bId, '');
     markBookOpened(bId);
     const bookData = await refreshBookStructure(bId);
-    const scenes = sceneRefs(bookData);
-    const first = scenes.find((s) => s.sceneType === 'cover') ?? scenes[0] ?? null;
+    const first = firstElementPosition(bookData);
     navigateTo({ chapterId: first?.chapterId ?? null, sceneId: first?.sceneId ?? null, unitIndex: 0 });
     session.phase.value = 'SCENE_READY';
     session.blankBookJustCreated.value = true;

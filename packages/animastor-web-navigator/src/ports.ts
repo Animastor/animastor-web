@@ -55,11 +55,11 @@ export type ReloadResult<T> =
 
 /** i18n keys the Navigator surface needs (the dictionary stays host-owned). */
 export type NavigatorI18nKey =
-  | 'navigate_cover'
-  | 'navigate_prologue'
-  | 'navigate_chapter'
-  | 'navigate_scene'
   | 'navigate_scene_type'
+  | 'navigate_state_stale'
+  | 'navigate_state_pending'
+  | 'navigate_state_missing'
+  | 'navigate_state_placeholder'
   | 'navigate_unit'
   | 'navigate_no_position'
   | 'navigate_empty'
@@ -115,10 +115,10 @@ export interface NavigationPort {
   navigateToPlay(): void;
 }
 
-/** HttpPort — api/client stays host; the preview URL grammar must go through mediaUrl, never a local base. */
+/** HttpPort — api/client stays host. VBook 5: pictures come as server URLs
+ *  (storyboard image.url, versioned), so no client URL grammar is needed. */
 export interface HttpPort {
   getJson<T>(path: string): Promise<T>;
-  mediaUrl(path: string): string;
 }
 
 /** I18nPort — app/i18n stays host. */

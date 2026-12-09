@@ -13,6 +13,7 @@
 //   D: Book A selected → Book B SCENE_READY → currentIuBlobUrl === null.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SceneRef } from '../src/models';
+import { readyImage, sceneRef } from './v5Refs';
 import type { PlayerPorts } from '../src/ports';
 
 // ── Mocked environment (network / Cache API / DOM are irrelevant here) ──────
@@ -27,8 +28,7 @@ const fakePorts = {
   },
   http: {
     getJson: vi.fn(async (url: string) => {
-      if (url.includes('/status')) return { audio_ready: true, video_ready: true };
-      if (url.includes('/storyboard')) return { ius: [{ unit_id: 'u1', duration_ms: 500, start_ms: 0, text: null }] };
+      if (url.includes('/storyboard')) return { ius: [{ unit_id: 'u1', image: readyImage('u1'), duration_ms: 500, start_ms: 0, text: null }] };
       throw new Error(`unexpected url: ${url}`);
     }),
     getBlob: vi.fn(async () => new Blob([new Uint8Array([1])])), // non-empty audio + iu image
@@ -83,8 +83,8 @@ class FakeMedia {
   removeAttribute(attr: string): void { if (attr === 'src') this.src = null; }
 }
 
-const bookA: SceneRef[] = [{ chapterId: 'ch', sceneId: 'scA1' }, { chapterId: 'ch', sceneId: 'scA2' }];
-const bookB: SceneRef[] = [{ chapterId: 'ch', sceneId: 'scB1' }];
+const bookA: SceneRef[] = [sceneRef('ch', 'scA1', { video: true }), sceneRef('ch', 'scA2', { video: true })];
+const bookB: SceneRef[] = [sceneRef('ch', 'scB1', { video: true })];
 
 describe('P2-3 — book switch resets stale player state', () => {
   let audios: FakeMedia[];

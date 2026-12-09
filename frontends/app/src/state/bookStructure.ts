@@ -54,7 +54,8 @@ export function structureFingerprint(data: BookData | null | undefined): string 
   const chapters = data?.chapters ?? [];
   return JSON.stringify(chapters.map((ch) => [
     ch.chapter_id ?? null,
-    ch.chapter_title ?? null,
+    ch.title ?? null,
+    ch.display_label ?? null,
     (ch.scenes ?? []).map((sc) => [sc.scene_id ?? null, sc.scene_title ?? null, sc.units?.length ?? 0]),
   ]));
 }

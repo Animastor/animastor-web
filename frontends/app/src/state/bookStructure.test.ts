@@ -17,9 +17,9 @@ const EMPTY: BookData = { manifest: { book_id: 'b1' } as BookData['manifest'], c
 const BOOTSTRAPPED: BookData = {
   manifest: { book_id: 'b1' } as BookData['manifest'],
   chapters: [
-    { chapter_id: 'ch-cover', type: 'cover', is_special: true, scenes: [{ scene_id: 'sc-1', units: [{ id: 'iu-1' }] }] },
+    { chapter_id: 'ch-1', type: 'chapter', display_label: 'Глава первая', scenes: [{ scene_id: 'sc-1', units: [{ id: 'iu-1' }] }] },
     {
-      chapter_id: 'ch-pro', type: 'prologue', is_special: true,
+      chapter_id: 'ch-pro', type: 'prologue', display_label: 'Пролог',
       scenes: [1, 2, 3, 4].map((i) => ({ scene_id: `sc-p${i}`, units: [{ id: `iu-p${i}` }] })),
     },
   ] as BookData['chapters'],

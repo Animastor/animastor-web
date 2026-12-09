@@ -32,11 +32,11 @@ import {
   loadLayerConfig as loadLayerConfigDomain,
   getAssetsState,
 } from '@animastor/web-generator-config';
+import type { AssetsState } from '@animastor/web-generator-config';
 import { createLayerConfigSync } from '../features/generation/layerSync';
-import { sceneRefs } from '../api/models';
-import type { SceneRef } from '../api/models';
+import { PAGES_CHAPTER, firstElementPosition, hasPlaybackElements } from '../api/models';
 import { navigateTo, position } from './positionStore';
-import { refreshBookStructure } from './bookStructure';
+import { getBookStructure, peekBookStructure, refreshBookStructure } from './bookStructure';
 import { t, tf, vbookStageLabel } from '../app/i18n';
 import { classifyStartError, layerLabels, voiceIdsLabel } from '../features/generation/commandErrors';
 // Generate API v2 (ADR ORCHESTRATION_V2 §11.1–11.2): /generate, /generate/stop,
@@ -81,14 +81,11 @@ import type {
 export type GenerationStatus = 'IDLE' | 'RUNNING' | 'ERROR' | 'SUCCESS';
 export type { VBookStage };
 
-// Re-export (playbackStore imports SceneRef from this module; single source of
-// truth lives in api/models.ts).
-export type { SceneRef };
+/** VBook 5: the event names the book only — the player reads the queue
+ *  (order, readiness, versioned media, background) from GET /playback-queue. */
 export interface PlaybackPrepared {
   bookId: string;
   buildId: string;
-  scenes: SceneRef[];
-  coverImage?: Blob;
   softRefresh?: boolean;
 }
 
@@ -357,7 +354,14 @@ const layerSync = createLayerConfigSync(
     persist: async (config) => {
       const id = bookId.value;
       if (!id) return;
-      await putJson(`/book/${encodeURIComponent(id)}/layer-config`, config);
+      try {
+        await putJson(`/book/${encodeURIComponent(id)}/layer-config`, config);
+      } catch (e) {
+        // VBook 5 step 4c: PG is the only store — a book without a `books` row
+        // cannot keep its layer settings (409 book_not_registered).
+        if ((e as { code?: string })?.code === 'book_not_registered') throw new Error(t('layer_config_not_registered'));
+        throw e;
+      }
     },
     onChange: (s) => {
       layerConfigSaving.value = s.pending;
@@ -372,7 +376,11 @@ export function setImageEnabled(v: boolean): void { imageEnabled.value = v; laye
 export function setVideoEnabled(v: boolean): void { videoEnabled.value = v; layerSync.request({ video_enabled: v }); }
 
 export async function loadLayerConfig(): Promise<void> {
-  const cfg = await loadLayerConfigDomain(
+  // VBook 5 (решение 22): the settings come with the book — `book.layer_config`
+  // of GET /book (PostgreSQL); GET /layer-config only when the field is absent.
+  const bid = bookId.value;
+  const fromBook = bid ? await getBookStructure(bid).then((d) => d.book?.layer_config ?? null).catch(() => null) : null;
+  const cfg = fromBook ?? await loadLayerConfigDomain(
     { getBookId: () => bookId.value },
     { getJson, putJson },
   );
@@ -405,7 +413,11 @@ export async function refreshAssetsState(): Promise<void> {
     { getJson, putJson },
   );
   hasAssets.value = s?.has_assets ?? false;
+  assetsState.value = s;
 }
+
+/** The last GET /assets-state (VBook 5: counted by readiness, pages included). */
+export const assetsState = signal<AssetsState | null>(null);
 
 // ── Generation timer (wall-clock; Android: timerStartedAt/finalElapsedSeconds) ──
 // Explicit state object (generationProgress/timer.ts) — the host owns ONE
@@ -817,7 +829,11 @@ export async function startGeneration(req: GenerationRequest, action: UserAction
   if (armed.startedTimer) startTimer();
   startProgressStream(bId);
   try {
-    const scope = toGenerateScope(req.scope, req.chapterId, req.sceneId);
+    // VBook 5: a page position → its chapter for the «chapter» scope (playback_order)
+    const pageChapterId = req.chapterId === PAGES_CHAPTER
+      ? (peekBookStructure()?.data.playback_order ?? []).find((o) => o.gen_scene_id === req.sceneId)?.chapter_id ?? null
+      : null;
+    const scope = toGenerateScope(req.scope, req.chapterId, req.sceneId, pageChapterId);
     if (!scope) throw Object.assign(new Error('no position for the scope'), { status: 0 });
     // generate API v2: one client_action_id per click (the UserAction id);
     // the answer is {command_id, existing, summary} — no build_id.
@@ -881,12 +897,10 @@ export async function retryStoppedTask(row: TaskRow, action: UserAction): Promis
 }
 
 /**
- * Apply whatever generation results are available — refresh the player with the
- * latest scenes (soft refresh). Port of applyGenerationResults: builds the scene
- * list from book JSON, emits playbackPrepared with softRefresh=true.
- * The cover bitmap is fetched by the playback coordinator (loadCoverIntoState)
- * on this soft refresh — the Android loadCoverBitmap equivalent — so a cover
- * that finishes generating replaces the theater-curtains fallback automatically.
+ * Apply whatever generation results are available — tell the player to re-read
+ * its queue (GET /playback-queue, soft refresh: the position is kept). VBook 5:
+ * the host builds no scene list and fetches no cover; new versions of media come
+ * with new `?v=` URLs in the queue.
  */
 export async function applyGenerationResults(): Promise<void> {
   if (!isRegenerating.value) stopTimer();
@@ -894,24 +908,20 @@ export async function applyGenerationResults(): Promise<void> {
   if (!bid) return;
   try {
     const bookData = await refreshBookStructure(bid);
-    const scenes = sceneRefs(bookData);
-    if (scenes.length === 0) {
-      console.warn('applyGenerationResults: book has 0 scenes — skipping playback refresh');
+    if (!hasPlaybackElements(bookData)) {
+      console.warn('applyGenerationResults: book has no elements — skipping playback refresh');
       return;
     }
     // Android parity (EditFragment.loadBookAndAutoPosition): a fresh generation
-    // can finish with NO position selected — the RAW_IMPORTED book had no scenes
-    // at import time, so importBookFromFile navigated to null. Without a position
-    // the Edit screen would open empty (it only loads when chapterId+sceneId are
-    // set). When nothing is selected yet, anchor the position at the very
-    // beginning of the visual book (cover-first, same as importBookFromFile).
+    // can finish with NO position selected — anchor it at the first element of
+    // playback_order (the cover page when there is one).
     if (!position.value.chapterId) {
-      const first = scenes.find((s) => s.sceneType === 'cover') ?? scenes[0] ?? null;
+      const first = firstElementPosition(bookData);
       if (first) {
         navigateTo({ chapterId: first.chapterId, sceneId: first.sceneId, unitId: null, chunkId: null, unitIndex: 0 });
       }
     }
-    emitPlaybackPrepared({ bookId: bid, buildId: buildId.value, scenes, softRefresh: true });
+    emitPlaybackPrepared({ bookId: bid, buildId: buildId.value, softRefresh: true });
   } catch (e) {
     console.warn('applyGenerationResults failed:', (e as Error).message);
   }
@@ -1006,7 +1016,7 @@ export async function cancelTask(type: string, taskId?: string | null): Promise<
   }
   try {
     // generate API v2: a row ■ stops its command, a section ■ its layer.
-    // VBook / cover are not orchestration layers — they keep cancel-worker (задача H).
+    // VBook is not an orchestration layer — it keeps cancel-worker (задача H); no cover worker (VBook 5).
     const body = stopBody(type, taskId ?? null);
     if (body) {
       const res = await postJson<{ ok?: boolean; command_id?: string } | null>(`/book/${encodeURIComponent(bId)}/generate/stop`, body);
