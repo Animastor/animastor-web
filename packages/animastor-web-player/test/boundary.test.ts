@@ -137,6 +137,8 @@ const CONTOUR_FILES = [
   'playbackStore.ts',
   'ports.ts',
   'PlayPage.tsx',
+  // 0.2.1: placeholder / not-generated badge / status decision (pure)
+  'playOverlay.ts',
 ].map((f) => `src/${f}`);
 const SUITE_FILES = [
   'mediaCache.test.ts',
@@ -151,6 +153,7 @@ const SUITE_FILES = [
   'playbackTargetCleanup.test.ts',
   'playbackVideoListener.test.ts',
   'playbackQueueV5.test.ts',
+  'playOverlay.test.tsx',
   'boundary.test.ts', // this file — pinned too
   // 0.2.0 (VBook 5): the queue-element fixture shared by the suites (package-owned)
   'v5Refs.ts',
@@ -257,7 +260,9 @@ describe('@animastor/web-player src boundary (no host reach)', () => {
 // ── test/ isolation: suites are package-owned ────────────────────────────────
 
 // External modules a player suite may import (the package's devDependencies).
-const TEST_EXTERNALS = ['vitest'] as const;
+// 0.2.1: preact + @preact/signals (devDependencies) for the PlayPage markup
+// suite (playOverlay.test.tsx) — it renders the surface in happy-dom.
+const TEST_EXTERNALS = ['vitest', 'preact', 'preact/test-utils', '@preact/signals'] as const;
 
 /** The isolation rule for ONE import of a suite: null = allowed, else message. */
 function suiteImportViolation(suite: string, spec: string): string | null {
@@ -273,7 +278,7 @@ function suiteImportViolation(suite: string, spec: string): string | null {
 }
 
 describe('@animastor/web-player test isolation (suites move verbatim with the package)', () => {
-  it('every suite imports only vitest + src/-internal modules (resolution-checked: static, dynamic, vi.mock)', () => {
+  it('every suite imports only TEST_EXTERNALS (vitest, preact) + src/-internal modules (resolution-checked: static, dynamic, vi.mock)', () => {
     const offenders: string[] = [];
     for (const f of allSourceFiles().filter((f) => f.startsWith('test/') && f !== BOUNDARY_TEST)) {
       for (const spec of suiteImportSpecifiers(f)) {

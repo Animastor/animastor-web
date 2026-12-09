@@ -3021,18 +3021,25 @@ button { font: inherit; color: inherit; }
   pointer-events: none;
 }
 
-/* iuMissingOverlay — "Не сгенерировано", cinema_missing_bg, uppercase 14sp */
+/* iuMissingOverlay — "Не сгенерировано", cinema_missing_bg, uppercase 14sp.
+   Top of the stage, never centred (fix/player-not-generated-overlay,
+   09.12.2026): the badge must not cover the picture or the centred hints;
+   with no playable element at all the player shows only the hint
+   (@animastor/web-player 0.2.1 — .play-iu-missing--top). Android:
+   fragment_play.xml iuMissingOverlay, layout_gravity top|center_horizontal,
+   marginTop 12dp. */
 .play-iu-missing {
   position: absolute;
-  inset: 0;
+  top: 0.75rem;
+  left: 0;
+  right: 0;
   display: flex;
-  align-items: center;
   justify-content: center;
   z-index: 4;
   pointer-events: none;
 }
 .play-iu-missing span {
-  padding: 1rem 1.5rem;
+  padding: 0.5rem 1rem;
   border-radius: var(--radius-sm);
   background: var(--missing-bg);
   color: var(--text);

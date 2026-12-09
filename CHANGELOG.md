@@ -3,6 +3,19 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-09 — плеер: «Не сгенерировано» не перекрывает подсказку (ветка `fix/player-not-generated-overlay`)
+
+- Нормативно — `animastor-docs` `05-frontend/PLAYER_STATE.md` «Подсказка и бейдж «Не сгенерировано»»; паритет —
+  `architecture/ANDROID_WEB_PARITY.md` (решение 2026-12-09), android 0.4.1 (28).
+- `@animastor/web-player` **0.2.1**: нет ни одного `playable` в `GET /playback-queue` → в центре только подсказка
+  «Начните генерацию… «Генератор»», без бейджа; строка статуса одна — «Не сгенерировано» (не повторяет подсказку).
+  Есть играемые, текущий элемент не сгенерирован → бейдж `.play-iu-missing.play-iu-missing--top` вверху сцены;
+  статус — фаза плеера. Решение — чистая `src/playOverlay.ts`; тест `test/playOverlay.test.tsx` (решение + разметка
+  PlayPage, mobile и desktop).
+- app `styles/base.css`: `.play-iu-missing` — сверху сцены (`top: 0.75rem`), не по центру.
+- Приложение берёт web-player из реестра: до публикации 0.2.1 и обновления lock приложения в проде меняется только
+  положение бейджа (CSS).
+
 ## 2026-12-08 — VBook 5, шаг 5: web (ветка `feat/vbook-v5`, не влита)
 
 - Нормативно — `animastor-docs` `05-frontend/VBOOK_V5_API.md` §1–§7, `architecture/VBOOK_FORMAT_V5.md` решения 15,

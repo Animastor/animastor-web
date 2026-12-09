@@ -24,32 +24,8 @@ import {
   attachVideo, detachVideo, restoreSavedPositionIfAny, sceneQueueSize,
   setLayerAudio, setLayerImage, setLayerVideo, setLayerSubtitles,
 } from './playbackStore';
-import type { PlaybackUiState } from './playbackStore';
+import { playOverlay } from './playOverlay';
 import type { PlayerPorts, PlayerIconProps } from './ports';
-
-function statusText(s: PlaybackUiState, t: PlayerPorts['i18n']['t'], hasBook: boolean): string {
-  if (s.errorMessage) return `Error: ${s.errorMessage}`;
-  switch (s.phase) {
-    case 'LOADING_BOOK':
-    case 'GENERATING':
-    case 'DOWNLOADING':
-    case 'IMPORTING_TXT':
-      return t('play_loading');
-    case 'SCENE_READY':
-      return t('play_ready');
-    case 'PLAYING':
-      return t('play_playing');
-    case 'BUFFERING':
-      return t('play_loading');
-    case 'PAUSED':
-      return t('play_paused');
-    case 'IDLE':
-    default:
-      if (!hasBook) return t('empty_state');
-      if (!s.sceneCount) return t('play_placeholder_no_generation');
-      return t('empty_state_book_loaded');
-  }
-}
 
 function LayerChip({ checked, onToggle, label, On, Off }: {
   checked: boolean;
@@ -240,12 +216,19 @@ export function PlayPage(props: { path?: string; ports: PlayerPorts }) {
   const buttonEnabled = s.phase === 'SCENE_READY' || s.phase === 'PLAYING' || s.phase === 'BUFFERING' || sceneQueueSize() > 0;
   const subtitle = subtitleText.value;
 
-  let placeholder = '';
-  if (s.phase === 'IDLE') {
-    if (!hasBook) placeholder = t('play_placeholder');
-    else if (!s.sceneCount) placeholder = t('play_placeholder_no_generation');
-    else placeholder = t('play_generate_hint');
-  }
+  // Placeholder / «Не сгенерировано» badge / status — one decision
+  // (playOverlay.ts): no playable element → only the centred hint; a playable
+  // queue with a not-generated current element → the badge at the top.
+  const overlay = playOverlay({
+    hasBook,
+    playableCount: s.sceneCount,
+    phase: s.phase,
+    errorMessage: s.errorMessage,
+    missingPosition: !!missing,
+    iuMissing: iuMissing.value,
+  });
+  const placeholder = overlay.placeholder ? t(overlay.placeholder) : '';
+  const statusLine = 'key' in overlay.status ? t(overlay.status.key) : overlay.status.text;
 
   return (
     <section class={'page page--play' + (isFs ? ' play-page--fs' : '')}>
@@ -258,8 +241,8 @@ export function PlayPage(props: { path?: string; ports: PlayerPorts }) {
         {/* Dark scrim overlay for cinema letterbox effect */}
         <div class="play-scrim" style={loading && coverImage.value ? undefined : 'display:none'} />
         {placeholder && <p class="play-placeholder">{placeholder}</p>}
-        {(missing || (!missing && iuMissing.value)) && (
-          <div class="play-iu-missing" role="alert" aria-live="polite">
+        {overlay.badge === 'top' && (
+          <div class="play-iu-missing play-iu-missing--top" role="alert" aria-live="polite">
             <span>{t('iu_not_generated')}</span>
           </div>
         )}
@@ -283,7 +266,7 @@ export function PlayPage(props: { path?: string; ports: PlayerPorts }) {
         <div class="play-progress" style={loading ? undefined : 'display:none'}>
           <div class="play-progress__bar" />
         </div>
-        <span class="play-status">{missing ? t('iu_not_generated') : statusText(s, t, hasBook)}</span>
+        <span class="play-status">{statusLine}</span>
       </div>
 
       {/* Big velvet play button (mobile) */}
@@ -317,7 +300,7 @@ export function PlayPage(props: { path?: string; ports: PlayerPorts }) {
               <div class="play-progress" style={loading ? undefined : 'display:none'}>
                 <div class="play-progress__bar" />
               </div>
-              <span class="play-status">{missing ? t('iu_not_generated') : statusText(s, t, hasBook)}</span>
+              <span class="play-status">{statusLine}</span>
             </div>
             <button type="button" class="play-console__play" disabled={!buttonEnabled} onClick={handlePlayButton}>
               {showPause ? <IconPause width={18} height={18} /> : <IconPlay width={18} height={18} />}
