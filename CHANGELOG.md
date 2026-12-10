@@ -15,6 +15,8 @@
 - app `styles/base.css`: `.play-iu-missing` — сверху сцены (`top: 0.75rem`), не по центру.
 - Приложение берёт web-player из реестра: до публикации 0.2.1 и обновления lock приложения в проде меняется только
   положение бейджа (CSS).
+- 2026-12-10: `@animastor/web-player` 0.2.1 опубликован; приложение — `^0.2.1`, lock из registry.npmjs.org
+  (`dist` пакета совпадает со сборкой из `a37451e`); vitest app 536/0, tsc OK, vite build OK.
 
 ## 2026-12-08 — VBook 5, шаг 5: web (ветка `feat/vbook-v5`, не влита)
 
