@@ -3,6 +3,28 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-10 — плеер: черновой просмотр несгенерированного (ветка `feat/player-preview`)
+
+- Нормативно — `animastor-docs` `architecture/VBOOK_FORMAT_V5.md` решения 21 (поправка 10.12) и 23,
+  `05-frontend/VBOOK_V5_API.md` §4, `05-frontend/PLAYER_STATE.md` «Черновой просмотр»; паритет —
+  `architecture/ANDROID_WEB_PARITY.md` (решение 2026-12-10), android 0.5.0 (29). Backend — `@animastor/player` 0.4.0.
+- `@animastor/web-player` **0.3.0**: очередь — элементы `GET /playback-queue` с `mode` `ready` или `preview`
+  (`none` пропускается; без `mode` — старый сервер — по `playable`). `SceneRef.preview`, `previewText`;
+  длительность черновика — `preview_duration_sec`. Аудио у черновика не запрашивается.
+  Сцена-preview — тихий путь (`handleSilentChunk`): юниты сторибоарда на их `duration_ms`, субтитры,
+  «Не сгенерировано» на юните без картинки, затем следующий элемент. Страница-preview — шторы + `preview_text`
+  крупно по центру (`pageText`, `.play-page-text`) на `preview_duration_sec`. Метка «Черновик» (`.play-draft`,
+  сверху слева), пока на сцене preview-элемент. Подсказка «Начните генерацию…» — только если нет ни ready, ни preview
+  (`playOverlay`: `shownCount`, `currentPreview` → `draft`).
+- Тихий путь: старт с юнита внешней перемотки (по id) или восстановленной позиции (таймлайн юнитов,
+  `silentUnitAt`), «позиционированная пауза» (`pendingLoad`) теперь действует и на тихий элемент; позиция тихого
+  элемента сохраняется как начало текущего юнита (`silentUnitStartMs`), пара — как раньше.
+- app: `play_draft` («Черновик» / «Draft») в i18n; `.play-draft`, `.play-page-text` в `styles/base.css`.
+  Приложение берёт web-player из реестра — до публикации 0.3.0 и обновления lock в проде черновика нет.
+- Тесты: `test/playbackPreview.test.ts` (очередь ready/preview/none, сцена-preview — таймер, субтитры, переход;
+  страница-preview; книга сразу после разбора; пауза; позиция), `test/playOverlay.test.tsx` (черновик, подсказка,
+  разметка), `playbackPlaceholderFallback` — старый сервер без `mode`.
+
 ## 2026-12-09 — плеер: «Не сгенерировано» не перекрывает подсказку (ветка `fix/player-not-generated-overlay`)
 
 - Нормативно — `animastor-docs` `05-frontend/PLAYER_STATE.md` «Подсказка и бейдж «Не сгенерировано»»; паритет —

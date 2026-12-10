@@ -81,6 +81,9 @@ export const currentIuBlobUrl = signal<string | null>(null); // resultImage src
  *  curtains cover the surface for its duration (решение 15), even when a
  *  background (cover picture) is set. */
 export const pageCurtains = signal(false);
+/** 0.3.0 (решение 21, поправка 10.12): the text of a page in the draft
+ *  (preview) mode — shown large in the centre over the curtains. */
+export const pageText = signal<string | null>(null);
 // ── Player state machine (T6) — see docs/05-frontend/PLAYER_STATE_MACHINE_DESIGN.md ──
 // The 7 states are STORED (single source of truth for the four semantic flags
 // isPaused / videoHasFrame / videoSeekInFlight / pendingVideoRevealSec — now
@@ -1167,10 +1170,12 @@ async function fetchSceneAssets(sceneKey: string): Promise<SceneAssets> {
     const imageP = ref.imageUrl ? cachedBlob(ref.imageUrl).catch(() => null) : Promise.resolve(null);
     const [audio, image] = await Promise.all([audioP, imageP]);
     const status: IuStatus = image ? 'READY' : 'CURTAINS';
+    // a page in preview: its text over the curtains for preview_duration_sec
+    const text = ref.preview && ref.previewText && ref.previewText.trim() ? ref.previewText : null;
     return {
       audio,
       videoReady: false,
-      iuSequence: [{ blob: image, durationMs, unitId: null, text: null, status, startMs: 0 }],
+      iuSequence: [{ blob: image, durationMs, unitId: null, text, status, startMs: 0 }],
     };
   }
   const [audio, iuSequence] = await Promise.all([audioP, fetchIuSequence(ref)]);
@@ -1419,15 +1424,56 @@ function resolveUnitIndexForSequence(ius: IuImageItem[]): number {
   return currentUnitIndex;
 }
 
-/** handleSilentChunk — no audio: release players, timer-based IU cycling. */
-function handleSilentChunk(ius: IuImageItem[]): void {
-  stopAll();
-  selectedUnit = { sequence: ius, index: 0 };
-  uiState.value = { ...uiState.value, currentUnitIndex: 0 };
-  if (ius.length > 0) {
-    showIu(ius[0]);
+/** Start (ms) of unit [index] on the draft timeline of a silent element — the
+ *  sum of the server duration_ms of the units before it. */
+export function silentUnitStartMs(ius: readonly { durationMs: number }[], index: number): number {
+  let ms = 0;
+  for (let i = 0; i < index && i < ius.length; i++) ms += Math.max(0, ius[i].durationMs || 0);
+  return ms;
+}
+
+/** The unit of a silent element that holds position [posMs] (its draft timeline). */
+export function silentUnitAt(ius: readonly { durationMs: number }[], posMs: number): number {
+  if (ius.length === 0 || !(posMs > 0)) return 0;
+  let start = 0;
+  for (let i = 0; i < ius.length; i++) {
+    const end = start + Math.max(0, ius[i].durationMs || 0);
+    if (posMs < end) return i;
+    start = end;
   }
-  transition('SHOWING_STORYBOARD');
+  return ius.length - 1;
+}
+
+/** handleSilentChunk — no audio (a preview element, or audio that failed to
+ *  download): release players, timer-based IU cycling on the server
+ *  duration_ms. The start unit follows an external unit seek (by id) or a
+ *  restored position (its draft timeline); a positioned & paused load
+ *  (pendingLoad) starts paused. */
+function handleSilentChunk(ius: IuImageItem[]): void {
+  // an external unit seek (executePendingSeek) → its unit, by id first
+  const external = pendingExplicitUnitTarget;
+  let start = external ? resolveUnitIndexForSequence(ius) : 0;
+  if (!external && pendingSeekPositionMs > 0) {
+    start = silentUnitAt(ius, pendingSeekPositionMs);
+    pendingSeekPositionMs = -1;
+  }
+  if (start < 0 || start >= ius.length) start = 0;
+  const positionedPaused = pendingLoad;
+  pendingLoad = false;
+  pendingExplicitUnitTarget = false;
+  stopAll();
+  selectedUnit = { sequence: ius, index: start };
+  currentUnitIndex = start;
+  uiState.value = { ...uiState.value, currentUnitIndex: start };
+  if (ius.length > 0) {
+    showIu(ius[start]);
+  }
+  if (positionedPaused) {
+    transition('PAUSED');
+    uiState.value = { ...uiState.value, phase: 'PAUSED' };
+  } else {
+    transition('SHOWING_STORYBOARD');
+  }
   startSilentIuCycling();
   updateLayers();
 }
@@ -1622,15 +1668,20 @@ function showIu(item: IuImageItem): void {
     iuMissing.value = false;
     pageCurtains.value = false;
   } else if (item.status === 'CURTAINS') {
-    // a page without a ready picture — curtains for its duration (решение 15)
+    // a page without a ready picture — curtains for its duration (решение 15);
+    // a page in preview shows its text large in the centre (not as a subtitle)
     currentIuBlobUrl.value = null;
     iuMissing.value = false;
     pageCurtains.value = true;
+    pageText.value = item.text != null && item.text.trim() !== '' ? item.text : null;
+    subtitleText.value = null;
+    return;
   } else {
     currentIuBlobUrl.value = null;
     iuMissing.value = true;
     pageCurtains.value = false;
   }
+  pageText.value = null;
   updateSubtitleIfEnabled(item.text);
 }
 
@@ -1638,12 +1689,14 @@ function showIuMissing(): void {
   currentIuBlobUrl.value = null;
   iuMissing.value = true;
   pageCurtains.value = false;
+  pageText.value = null;
 }
 
 function showCoverOnly(): void {
   currentIuBlobUrl.value = null;
   iuMissing.value = false;
   pageCurtains.value = false;
+  pageText.value = null;
   subtitleText.value = null;
 }
 
@@ -1653,7 +1706,9 @@ function updateSubtitleIfEnabled(text: string | null): void {
 
 function updateSubtitleVisibility(): void {
   const sel = selectedUnit;
-  const text = layerSubtitles.value && sel && sel.index < sel.sequence.length ? sel.sequence[sel.index].text : null;
+  const item = sel && sel.index < sel.sequence.length ? sel.sequence[sel.index] : null;
+  // the text of a page (curtains) is never a subtitle — it is shown in the centre
+  const text = layerSubtitles.value && item && item.status !== 'CURTAINS' ? item.text : null;
   subtitleText.value = text ?? null;
 }
 
@@ -2063,6 +2118,7 @@ export function stopAll(): void {
   subtitleText.value = null;
   iuMissing.value = false;
   pageCurtains.value = false;
+  pageText.value = null;
   sceneTransitionPending = false;
   nextChainReady = false;
   // T6: STOP → IDLE (the four semantic flags are folded into the state).
@@ -2094,7 +2150,11 @@ export function stopAll(): void {
 // ═══════════════════════════════════════════════════════════════
 
 function savePlaybackPosition(): void {
-  const posMs = currentPlayer ? Math.round(currentPlayer.currentTime * 1000) : 0;
+  // A silent (preview) element has no player: its position is the start of
+  // the unit on the surface on its draft timeline (sum of duration_ms).
+  const posMs = currentPlayer
+    ? Math.round(currentPlayer.currentTime * 1000)
+    : (selectedUnit ? silentUnitStartMs(selectedUnit.sequence, selectedUnit.index) : 0);
   if (posMs <= 0 && uiState.value.phase !== 'PLAYING') return;
   try {
     sessionStorage.setItem(SAVED_POS_KEY, JSON.stringify({

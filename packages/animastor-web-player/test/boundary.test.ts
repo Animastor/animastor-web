@@ -143,6 +143,7 @@ const CONTOUR_FILES = [
 const SUITE_FILES = [
   'mediaCache.test.ts',
   'playbackPlaceholderFallback.test.ts',
+  'playbackPreview.test.ts',
   'playbackBookSwitch.test.ts',
   'playbackCacheInvalidation.test.ts',
   'playbackGate.test.ts',

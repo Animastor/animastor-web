@@ -211,7 +211,7 @@ describe('player — VBook 5 queue: skipped elements, placeholder only on a fail
     playSceneQueue();
   }
 
-  it('queueRefs keeps only playable:true elements, in order, with their versioned URLs (решение 21)', () => {
+  it('pre-0.4 server (no `mode`): queueRefs keeps only playable:true elements, in order, with their versioned URLs', () => {
     const q = {
       book_id: 'book', build_id: 'b', total: 4, playable: 2, background: { image: null },
       items: [
@@ -222,7 +222,7 @@ describe('player — VBook 5 queue: skipped elements, placeholder only on a fail
           state: { audio: 'stale', image: 'pending', video: 'pending' }, playable: false, duration_sec: null,
           audio: null, storyboard: '/api/v1/scene/book/ch/sc-1/storyboard?v=0.0', video: null },
         { index: 2, kind: 'scene', label: 'Сцена 2', chapter_id: 'ch', gen_chapter_id: 'ch', gen_scene_id: 'sc-2',
-          state: { audio: 'placeholder', image: 'pending', video: 'pending' }, playable: false, duration_sec: null,
+          state: { audio: 'pending', image: 'pending', video: 'pending' }, playable: false, duration_sec: null,
           audio: null, storyboard: '/api/v1/scene/book/ch/sc-2/storyboard?v=0.0', video: null },
         { index: 3, kind: 'scene', label: 'Сцена 3', chapter_id: 'ch', gen_chapter_id: 'ch', gen_scene_id: 'sc-3',
           state: { audio: 'ready', image: 'ready', video: 'pending' }, playable: true, duration_sec: 25.176,

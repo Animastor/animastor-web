@@ -6,9 +6,18 @@
 // structural copies of the server shapes (animastor-docs
 // 05-frontend/VBOOK_V5_API.md §4). There is no client-side scene list:
 // sceneRefs() / scene_list traversal / GET /status are gone.
+//
+// 0.3.0 (VBOOK_FORMAT_V5 решение 21, поправка 10.12; решение 23): «готово» и
+// «можно показать» — разные вещи. The queue item's `mode` says how the player
+// SHOWS it: ready → as before; preview → draft (silence on a timer, subtitles /
+// frames by the storyboard; a page — its text over the curtains); none →
+// skipped. `playable` stays the readiness answer (navigator / generator).
 
 /** Readiness of a layer (VBOOK_FORMAT_V5 решение 20) — the server's word. */
-export type ReadinessState = 'ready' | 'stale' | 'pending' | 'missing' | 'placeholder' | 'none';
+export type ReadinessState = 'ready' | 'stale' | 'pending' | 'missing' | 'none';
+
+/** How the player shows a queue element (решение 21, поправка 10.12). */
+export type QueueMode = 'ready' | 'preview' | 'none';
 
 /** Versioned media reference of the queue (`?v=` changes with the content). */
 export interface QueueMedia {
@@ -27,6 +36,12 @@ export interface PlaybackQueueItem {
   state: { audio: ReadinessState; image: ReadinessState; video: ReadinessState };
   playable: boolean;
   duration_sec: number | null;
+  /** ready (= playable) | preview (draft) | none — absent on a pre-0.4 server. */
+  mode?: QueueMode;
+  /** Draft length (s) of a preview element; null otherwise. */
+  preview_duration_sec?: number | null;
+  /** A page in preview: the text of its picture. */
+  preview_text?: string | null;
   audio: QueueMedia | null;
   scene_id?: string;
   storyboard?: string | null;
@@ -43,13 +58,16 @@ export interface PlaybackQueue {
   build_id: string;
   total: number;
   playable: number;
+  /** Elements in preview mode (backend @animastor/player 0.4.0). */
+  preview?: number;
   items: PlaybackQueueItem[];
   background: { image: string | null };
 }
 
 /**
- * One element of the player queue — a PLAYABLE item of GET /playback-queue
- * (решение 21: the player skips what is not playable). Identity = the
+ * One element of the player queue — an item of GET /playback-queue in mode
+ * ready or preview (решение 21, поправка 10.12: what is not generated is shown
+ * as a draft; `none` is skipped). Identity = the
  * generation pair (`chapterId`/`sceneId`: a page is `_pages` / page_id).
  * Media URLs are the server's versioned URLs (absolute /api/v1 paths); the
  * player never builds a media URL or decides readiness itself.
@@ -69,24 +87,42 @@ export interface SceneRef {
   videoUrl?: string | null;
   /** Ready page picture (versioned URL); null → curtains (решение 15). */
   imageUrl?: string | null;
-  /** Exact duration (ready audio) or the page hold — the server's number. */
+  /** Exact duration (ready audio) / the page hold, or the draft length of a
+   *  preview element — the server's number. */
   durationSec?: number | null;
+  /** The element plays in the draft (preview) mode: no audio is requested. */
+  preview?: boolean;
+  /** A page in preview: its text, shown large over the curtains. */
+  previewText?: string | null;
 }
 
-/** The playable elements of the queue, in order (thin client: no fallbacks). */
+/** The element's display mode; a pre-0.4 server has no `mode` → by `playable`. */
+export function itemMode(it: PlaybackQueueItem): QueueMode {
+  if (it.mode === 'ready' || it.mode === 'preview' || it.mode === 'none') return it.mode;
+  return it.playable ? 'ready' : 'none';
+}
+
+/** The shown elements of the queue (mode ready or preview), in order (thin
+ *  client: the server decides the mode and the draft length). */
 export function queueRefs(queue: PlaybackQueue): SceneRef[] {
-  return (queue.items ?? []).filter((it) => it.playable).map((it) => ({
-    chapterId: it.gen_chapter_id,
-    sceneId: it.gen_scene_id,
-    kind: it.kind,
-    index: it.index,
-    label: it.label,
-    audioUrl: it.audio ? it.audio.url : null,
-    storyboardUrl: it.kind === 'scene' ? (it.storyboard ?? null) : null,
-    videoUrl: it.video ? it.video.url : null,
-    imageUrl: it.kind === 'page' ? (it.image ?? null) : null,
-    durationSec: it.duration_sec,
-  }));
+  return (queue.items ?? []).filter((it) => itemMode(it) !== 'none').map((it) => {
+    const preview = itemMode(it) === 'preview';
+    return {
+      chapterId: it.gen_chapter_id,
+      sceneId: it.gen_scene_id,
+      kind: it.kind,
+      index: it.index,
+      label: it.label,
+      // a draft never requests audio (решение 23: there is no silent file)
+      audioUrl: !preview && it.audio ? it.audio.url : null,
+      storyboardUrl: it.kind === 'scene' ? (it.storyboard ?? null) : null,
+      videoUrl: !preview && it.video ? it.video.url : null,
+      imageUrl: it.kind === 'page' ? (it.image ?? null) : null,
+      durationSec: preview ? (it.preview_duration_sec ?? null) : it.duration_sec,
+      preview,
+      previewText: preview && it.kind === 'page' ? (it.preview_text ?? null) : null,
+    };
+  });
 }
 
 /** The server gives absolute /api/v1 URLs; the http port takes paths below /api/v1. */

@@ -71,6 +71,7 @@ export type PlayerI18nKey =
   | 'layer_video'
   | 'layer_subtitles'
   | 'iu_not_generated'
+  | 'play_draft'
   | 'empty_state'
   | 'empty_state_book_loaded';
 
