@@ -21,6 +21,8 @@
   элемента сохраняется как начало текущего юнита (`silentUnitStartMs`), пара — как раньше.
 - app: `play_draft` («Черновик» / «Draft») в i18n; `.play-draft`, `.play-page-text` в `styles/base.css`.
   Приложение берёт web-player из реестра — до публикации 0.3.0 и обновления lock в проде черновика нет.
+- 2026-12-10: `@animastor/web-player` 0.3.0 опубликован; приложение — `^0.3.0`, lock из registry.npmjs.org
+  (`dist` пакета совпадает со сборкой из `104cdfe`); vitest app 536/0, tsc OK, vite build OK.
 - Тесты: `test/playbackPreview.test.ts` (очередь ready/preview/none, сцена-preview — таймер, субтитры, переход;
   страница-preview; книга сразу после разбора; пауза; позиция), `test/playOverlay.test.tsx` (черновик, подсказка,
   разметка), `playbackPlaceholderFallback` — старый сервер без `mode`.
