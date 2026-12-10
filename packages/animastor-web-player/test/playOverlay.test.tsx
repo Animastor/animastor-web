@@ -20,7 +20,8 @@ import { playOverlay, type PlayOverlayInput } from '../src/playOverlay';
 
 const base: PlayOverlayInput = {
   hasBook: true,
-  playableCount: 0,
+  shownCount: 0,
+  currentPreview: false,
   phase: 'IDLE',
   errorMessage: null,
   missingPosition: false,
@@ -58,21 +59,44 @@ describe('playOverlay — no playable element (case 1)', () => {
 
 describe('playOverlay — playable queue, current element not generated (case 2)', () => {
   it('external seek to an element outside the playable queue → badge at the top', () => {
-    const m = playOverlay({ ...base, playableCount: 3, phase: 'SCENE_READY', missingPosition: true });
+    const m = playOverlay({ ...base, shownCount: 3, phase: 'SCENE_READY', missingPosition: true });
     expect(m.badge).toBe('top');
     expect(m.placeholder).toBeNull();
     expect(m.status).toEqual({ key: 'play_ready' }); // no second «Не сгенерировано»
   });
 
   it('current unit without a picture while playing → badge at the top', () => {
-    const m = playOverlay({ ...base, playableCount: 3, phase: 'PLAYING', iuMissing: true });
+    const m = playOverlay({ ...base, shownCount: 3, phase: 'PLAYING', iuMissing: true });
     expect(m.badge).toBe('top');
     expect(m.status).toEqual({ key: 'play_playing' });
   });
 
   it('everything generated → no badge', () => {
-    const m = playOverlay({ ...base, playableCount: 3, phase: 'PLAYING' });
+    const m = playOverlay({ ...base, shownCount: 3, phase: 'PLAYING' });
     expect(m.badge).toBe('none');
+  });
+});
+
+describe('playOverlay — draft (preview) mode (web-player 0.3.0, решение 21 поправка 10.12)', () => {
+  it('only preview elements in the queue → no «Начните генерацию» hint', () => {
+    const m = playOverlay({ ...base, shownCount: 4, phase: 'IDLE' });
+    expect(m.placeholder).toBe('play_generate_hint');
+    expect(m.placeholder).not.toBe('play_placeholder_no_generation');
+    expect(m.status).toEqual({ key: 'empty_state_book_loaded' });
+  });
+
+  it('a preview element on the stage → the draft label; a ready one → none', () => {
+    for (const phase of ['PLAYING', 'PAUSED', 'BUFFERING', 'SCENE_READY'] as const) {
+      expect(playOverlay({ ...base, shownCount: 3, phase, currentPreview: true }).draft, phase).toBe(true);
+      expect(playOverlay({ ...base, shownCount: 3, phase, currentPreview: false }).draft, phase).toBe(false);
+    }
+  });
+
+  it('idle / no book → no draft label; a unit without a picture still gets its badge', () => {
+    expect(playOverlay({ ...base, shownCount: 3, phase: 'IDLE', currentPreview: true }).draft).toBe(false);
+    expect(playOverlay({ ...base, hasBook: false, phase: 'PLAYING', currentPreview: true }).draft).toBe(false);
+    const m = playOverlay({ ...base, shownCount: 3, phase: 'PLAYING', currentPreview: true, iuMissing: true });
+    expect(m).toMatchObject({ draft: true, badge: 'top' });
   });
 });
 
@@ -85,7 +109,7 @@ describe('playOverlay — unchanged states', () => {
   });
 
   it('playable queue, idle', () => {
-    const m = playOverlay({ ...base, playableCount: 2 });
+    const m = playOverlay({ ...base, shownCount: 2 });
     expect(m.placeholder).toBe('play_generate_hint');
     expect(m.status).toEqual({ key: 'empty_state_book_loaded' });
   });
@@ -106,6 +130,8 @@ vi.mock('../src/playbackStore', async () => {
     previewImage: sig(null),
     currentIuBlobUrl: sig(null),
     pageCurtains: sig(false),
+    pageText: sig(null),
+    sceneQueue: sig([]),
     subtitleText: sig(null),
     videoVisible: sig(false),
     pendingExternalSeek: sig(null),
@@ -135,6 +161,7 @@ const dict: Record<string, string> = {
   play_placeholder_no_generation: 'Начните генерацию. Перейдите на вкладку «Генератор».',
   iu_not_generated: 'Не сгенерировано',
   play_ready: 'Готово',
+  play_draft: 'Черновик',
 };
 const Icon = () => h('svg', {});
 const icons = new Proxy({}, { get: () => Icon });
@@ -188,6 +215,41 @@ describe('PlayPage markup', () => {
       // the hint text appears exactly once on the page
       const text = root.textContent ?? '';
       expect(text.split(dict.play_placeholder_no_generation).length - 1).toBe(1);
+    });
+
+    it(`${shell}: a preview element plays → «Черновик» at the top-left, the subtitle stays`, () => {
+      setStore(2, 'PLAYING', false);
+      (store.sceneQueue as { value: unknown }).value = [{ chapterId: 'ch', sceneId: 'sc', kind: 'scene', preview: true }];
+      (store.subtitleText as { value: unknown }).value = 'Текст юнита.';
+      mount(desktop);
+      const draft = root.querySelector('.play-media .play-draft')!;
+      expect(draft).not.toBeNull();
+      expect(draft.textContent).toBe(dict.play_draft);
+      expect(root.querySelector('.play-media .play-subtitle')?.textContent).toBe('Текст юнита.');
+      expect(root.querySelector('.play-media .play-placeholder')).toBeNull();
+      (store.sceneQueue as { value: unknown }).value = [];
+      (store.subtitleText as { value: unknown }).value = null;
+    });
+
+    it(`${shell}: a page in preview → its text large in the centre over the curtains`, () => {
+      setStore(1, 'PLAYING', false);
+      (store.sceneQueue as { value: unknown }).value = [{ chapterId: '_pages', sceneId: 'pg', kind: 'page', preview: true }];
+      (store.pageCurtains as { value: unknown }).value = true;
+      (store.pageText as { value: unknown }).value = 'Глава первая\nУтро';
+      mount(desktop);
+      expect(root.querySelector('.play-media .play-page-text')?.textContent).toBe('Глава первая\nУтро');
+      expect(root.querySelector('.play-media .play-draft')).not.toBeNull();
+      (store.pageCurtains as { value: unknown }).value = false;
+      (store.pageText as { value: unknown }).value = null;
+      (store.sceneQueue as { value: unknown }).value = [];
+    });
+
+    it(`${shell}: a ready element → no draft label`, () => {
+      setStore(1, 'PLAYING', false);
+      (store.sceneQueue as { value: unknown }).value = [{ chapterId: 'ch', sceneId: 'sc', kind: 'scene', preview: false }];
+      mount(desktop);
+      expect(root.querySelector('.play-media .play-draft')).toBeNull();
+      (store.sceneQueue as { value: unknown }).value = [];
     });
 
     it(`${shell}: playable queue + current element not generated → badge at the top of the stage`, () => {

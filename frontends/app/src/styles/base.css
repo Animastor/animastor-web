@@ -3049,6 +3049,46 @@ button { font: inherit; color: inherit; }
   letter-spacing: 0.08em;
 }
 
+/* Draft (preview) mode — @animastor/web-player 0.3.0 (VBook 5 решение 21,
+   поправка 10.12): what is not generated yet plays as a draft.
+   .play-draft — the discreet «Черновик» label, top-LEFT: it never covers the
+   subtitles (bottom) nor the «Не сгенерировано» badge (top centre).
+   .play-page-text — the text of a page in preview, large in the centre over
+   the curtains. Android: fragment_play.xml draftLabel / pageTextOverlay. */
+.play-draft {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 4;
+  pointer-events: none;
+}
+.play-draft span {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-sm);
+  background: var(--missing-bg);
+  color: var(--text);
+  font-size: 0.75rem; /* 12sp */
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+.play-page-text {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 2rem;
+  color: #F2E9DC; /* cinema_text_primary */
+  font-size: clamp(1.25rem, 4vw, 2.25rem);
+  line-height: 1.35;
+  text-align: center;
+  white-space: pre-line;
+  z-index: 3;
+  pointer-events: none;
+}
+
 /* Subtitle layer — current unit text (subtitle_background, white 16sp) */
 .play-subtitle {
   position: absolute;

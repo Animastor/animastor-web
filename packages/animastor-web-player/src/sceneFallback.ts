@@ -3,8 +3,10 @@
 // §«Сцена без готового аудио». Android mirror: PlayerSceneFallback.kt
 // (same rules, same fixtures in the JVM test).
 //
-// A scene whose audio is not ready (status.audio_ready=false: pending, failed,
-// no placeholder file, or the audio download failed) is NOT an error: it is
+// 0.3.0 (VBook 5 решение 21, поправка 10.12; решение 23): this is the path of a
+// PREVIEW element of GET /playback-queue (no audio is requested — there is no
+// silent file any more) and of ready audio that fails to download.
+// A scene without audio is NOT an error: it is
 // played as a placeholder — silence, the storyboard units in order, each for
 // its server duration_ms (the same timeline the subtitles use), images or the
 // "missing" placeholder — and the player moves on to the next scene.

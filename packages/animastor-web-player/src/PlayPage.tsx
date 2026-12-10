@@ -17,7 +17,7 @@ import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useSignalEffect } from '@preact/signals';
 import {
-  uiState, missingIuPosition, coverImage, previewImage, currentIuBlobUrl, pageCurtains,
+  uiState, missingIuPosition, coverImage, previewImage, currentIuBlobUrl, pageCurtains, pageText, sceneQueue,
   subtitleText, iuMissing, videoVisible, pendingExternalSeek,
   layerAudio, layerImage, layerVideo, layerSubtitles,
   handlePlayButton, pauseIfPlaying, checkPendingExternalSeek, ensureInitialized,
@@ -216,12 +216,14 @@ export function PlayPage(props: { path?: string; ports: PlayerPorts }) {
   const buttonEnabled = s.phase === 'SCENE_READY' || s.phase === 'PLAYING' || s.phase === 'BUFFERING' || sceneQueueSize() > 0;
   const subtitle = subtitleText.value;
 
-  // Placeholder / «Не сгенерировано» badge / status — one decision
-  // (playOverlay.ts): no playable element → only the centred hint; a playable
-  // queue with a not-generated current element → the badge at the top.
+  // Placeholder / «Не сгенерировано» badge / «Черновик» / status — one
+  // decision (playOverlay.ts): nothing ready or preview → only the centred
+  // hint; a unit without a picture → the badge at the top; a preview element
+  // on the stage → the discreet draft label (top-left).
   const overlay = playOverlay({
     hasBook,
-    playableCount: s.sceneCount,
+    shownCount: s.sceneCount,
+    currentPreview: !!sceneQueue.value[s.currentIndex]?.preview,
     phase: s.phase,
     errorMessage: s.errorMessage,
     missingPosition: !!missing,
@@ -241,6 +243,12 @@ export function PlayPage(props: { path?: string; ports: PlayerPorts }) {
         {/* Dark scrim overlay for cinema letterbox effect */}
         <div class="play-scrim" style={loading && coverImage.value ? undefined : 'display:none'} />
         {placeholder && <p class="play-placeholder">{placeholder}</p>}
+        {pageText.value && pageCurtains.value && !showResult && <p class="play-page-text">{pageText.value}</p>}
+        {overlay.draft && (
+          <div class="play-draft" aria-live="polite">
+            <span>{t('play_draft')}</span>
+          </div>
+        )}
         {overlay.badge === 'top' && (
           <div class="play-iu-missing play-iu-missing--top" role="alert" aria-live="polite">
             <span>{t('iu_not_generated')}</span>
