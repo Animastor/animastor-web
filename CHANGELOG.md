@@ -3,6 +3,20 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-12 — редактор: страницы в карусели (ветка `feat/editor-pages-carousel`)
+
+- Нормативно — `animastor-docs` `05-frontend/VBOOK_V5_API.md` §8 «Лента редактора»; паритет —
+  `architecture/ANDROID_WEB_PARITY.md` (решение 2026-12-12), android 0.7.0 (31). Backend не менялся.
+- `features/editor/editorTape.ts`: лента из `playback_order` — сцена даёт свои юниты, страница один элемент. По ней
+  работают карусель, стрелки, rail и зум; ручной обход `chapters[].scenes[]` убран.
+- Карточка страницы: `GET /scene/:book/_pages/:page_id/image` (путь плеера), «Не сгенерировано», зум, подпись с сервера.
+- Позиция-страница: ранний return убран; вместо вкладок — `PageEditor` + `CoverControls` / `RebuildTitleButton`;
+  таймлайн — озвучка страницы целиком без маркеров, без озвучки скрыт. Несохранённая правка страницы на десктопе
+  защищена тем же вопросом, что и черновик юнита.
+- Без выбранной позиции редактор открывается на первом элементе `playback_order`, как Android.
+- `@animastor/web-*` не менялись (в web-player добавлен только тест перехода на страницу) — публикация не нужна.
+- Тесты: vitest app 569/0, web-player 123/0, tsc OK, vite build OK; скриншоты на фикстурах в Chromium.
+
 ## 2026-12-12 — карточка героя: портреты обликов и кандидаты (ветка `feat/hero-portraits`)
 
 - Нормативно — `animastor-docs` `architecture/IMAGE_REFERENCES.md` §6.4, §9.5, `05-frontend/HERO_CARD.md` §6; паритет —

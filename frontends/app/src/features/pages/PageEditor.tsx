@@ -8,6 +8,7 @@
 //    (the title page is never rebuilt implicitly — решение of §3).
 // Thin client: what becomes stale, the labels and the page text after a
 // rebuild all come from the server; the client only sends fields.
+import type { MutableRef } from 'preact/hooks';
 import { useEffect, useState } from 'preact/hooks';
 import type { BookPage } from '../../api/models';
 import type { PageFields } from '../../api/vbookApi';
@@ -69,7 +70,13 @@ export function pageFieldsDiff(before: BookPage, d: Draft): PageFields | { error
   return f;
 }
 
-export function PageEditor(props: { bookId: string; page: BookPage; onChanged: () => void }) {
+export function PageEditor(props: {
+  bookId: string; page: BookPage; onChanged: () => void;
+  /** Reports unsaved edits to the host (the editor asks before leaving them). */
+  onDirty?: (dirty: boolean) => void;
+  /** The host's handle on Save (Ctrl+S, «Сохранить и перейти»); resolves false when not saved. */
+  saveRef?: MutableRef<(() => Promise<boolean>) | null>;
+}) {
   const { bookId, page, onChanged } = props;
   const [d, setD] = useState<Draft>(() => draftOf(page));
   const [busy, setBusy] = useState(false);
@@ -80,22 +87,34 @@ export function PageEditor(props: { bookId: string; page: BookPage; onChanged: (
 
   const set = (patch: Partial<Draft>) => { setD((x) => ({ ...x, ...patch })); setNotice(null); };
 
-  const save = async () => {
+  const { onDirty, saveRef } = props;
+  const dirty = Object.keys(pageFieldsDiff(page, d)).length > 0;
+  useEffect(() => { onDirty?.(dirty); }, [dirty, onDirty]);
+  useEffect(() => () => { onDirty?.(false); }, [onDirty]);
+
+  const save = async (): Promise<boolean> => {
     const diff = pageFieldsDiff(page, d);
-    if ('error' in diff) { setError(t('page_hold_invalid')); return; }
-    if (Object.keys(diff).length === 0) { setNotice(t('edit_saved')); return; }
+    if ('error' in diff) { setError(t('page_hold_invalid')); return false; }
+    if (Object.keys(diff).length === 0) { setNotice(t('edit_saved')); return true; }
     setBusy(true);
     setError(null);
     try {
       const res = await patchPage(bookId, page.page_id, diff);
       setNotice(res.dirty_scenes > 0 ? tf('page_saved_dirty', res.dirty_scenes) : t('edit_saved'));
       onChanged();
+      return true;
     } catch (e) {
       setError(errorOf(e));
+      return false;
     } finally {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (!saveRef) return;
+    saveRef.current = save;
+    return () => { saveRef.current = null; };
+  });
 
   const area = (label: string, value: string, on: (v: string) => void, rows = 3, disabled = false) => (
     <div class="edit-field">
@@ -160,7 +179,9 @@ export function ConfirmDialog(props: {
 /** «Добавить обложку» / «Удалить обложку» (book level). */
 export function CoverControls(props: {
   bookId: string; cover: BookPage | null; defaultTitle: string; defaultAuthor: string;
-  onChanged: () => void; onOpenCover: (pageId: string) => void;
+  onChanged: () => void;
+  /** Absent on the cover's own panel: there is nowhere to go. */
+  onOpenCover?: (pageId: string) => void;
 }) {
   const { bookId, cover, onChanged } = props;
   const [title, setTitle] = useState(props.defaultTitle);
@@ -176,7 +197,7 @@ export function CoverControls(props: {
     try {
       const res = await addCover(bookId, title.trim(), author.trim() || undefined);
       onChanged();
-      props.onOpenCover(res.page.page_id);
+      props.onOpenCover?.(res.page.page_id);
     } catch (e) {
       setError((e as { code?: string }).code === 'cover_exists' ? t('cover_exists') : errorOf(e));
     } finally { setBusy(false); }
@@ -199,7 +220,7 @@ export function CoverControls(props: {
     <div class="edit-card cover-controls">
       {cover ? (
         <div class="cover-controls__row">
-          <button type="button" class="btn btn--outlined" onClick={() => props.onOpenCover(cover.page_id)}>{t('cover_open')}</button>
+          {props.onOpenCover && <button type="button" class="btn btn--outlined" onClick={() => props.onOpenCover?.(cover.page_id)}>{t('cover_open')}</button>}
           <button type="button" class="btn btn--outlined btn--danger" disabled={busy} onClick={() => { setError(null); setConfirm(true); }}>{t('cover_delete')}</button>
         </div>
       ) : (

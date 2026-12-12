@@ -1,7 +1,8 @@
 // EditPage — 1:1 with EditFragment.kt + fragment_edit.xml (stage 6).
 //  - Position bar (include_position_bar) → /navigate on tap; label from
 //    bookData + ActivePosition, unitCount shown on the right.
-//  - Unit carousel: prev/current/next cards with IU previews
+//  - Carousel: prev/current/next over the editor tape (features/editor/editorTape:
+//    playback_order — a scene gives its units, a page gives ONE element); IU previews
 //    (GET /preview/...?build_id=); the img sits in normal flow (width:100%,
 //    height:auto) so its own aspect ratio sets the card height — portrait
 //    images always get portrait cards (Android loadPreviewImage parity),
@@ -27,7 +28,7 @@
 //  - Position changes (Navigate/AI) reload the editor; unit navigation calls
 //    playbackStore.seekToPosition like the Android carousel.
 
-import type { JSX } from 'preact';
+import type { ComponentChildren, JSX } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useSignal } from '@preact/signals';
 import { deleteJson, getJson, mediaUrl, patchJson, postJson, putJson } from '../api/client';
@@ -40,7 +41,9 @@ import type { UnsupportedVbook } from '../features/heroes/heroModel';
 import type {
   AppConfig, BookChapter, BookData, BookScene, BookUnit, CharPassport, SceneTiming, WaveformData,
 } from '../api/models';
-import { PAGES_CHAPTER, findPage, formatPositionLabel, positionLabels } from '../api/models';
+import { PAGES_CHAPTER, findPage, firstElementPosition, formatPositionLabel, positionLabels } from '../api/models';
+import { buildEditorTape, tapeIndexOf, tapeSection } from '../features/editor/editorTape';
+import type { TapeItem } from '../features/editor/editorTape';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
 import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
@@ -252,6 +255,9 @@ export function EditPage(props: { path?: string }) {
   // (React setState is async; Android mutated a plain var).
   const timingDataRef = useRef<SceneTiming | null>(null);
   const [timelineVisible, setTimelineVisible] = useState(false);
+  // The page whose narration the timeline shows (null — a scene).
+  const [timelinePageId, setTimelinePageId] = useState<string | null>(null);
+  const timelineLoad = useRef(0);
   // Collapsible panels (web deviation — frees vertical space for the editor).
   const [carouselCollapsed, setCarouselCollapsed] = useState(false);
   const [timelineCollapsed, setTimelineCollapsed] = useState(false);
@@ -290,6 +296,19 @@ export function EditPage(props: { path?: string }) {
   const bld = buildIdSignal.value;
   const chapters = bookData?.chapters ?? [];
   const currentScene = (): BookScene | null => chapters[currentChIndex]?.scenes?.[currentScIndex] ?? null;
+
+  // ── Editor tape: the one order of the carousel, the arrows and the rail ──
+  const tape = useMemo(() => buildEditorTape(bookData), [bookData]);
+  const tapeIndex = tapeIndexOf(tape, positionSignal.value);
+  const currentItem: TapeItem | null = tape[tapeIndex] ?? null;
+  // The position is a page (_pages / page_id): the scene indexes above mean
+  // nothing then — the page panel stands in place of the property tabs.
+  const pageId = positionSignal.value.chapterId === PAGES_CHAPTER ? positionSignal.value.sceneId : null;
+  const page = pageId ? findPage(bookData, pageId) : null;
+  // The page panel owns its draft; the editor mirrors it for the header state,
+  // Ctrl+S and the «unsaved changes» question.
+  const [pageDirty, setPageDirty] = useState(false);
+  const pageSave = useRef<(() => Promise<boolean>) | null>(null);
 
   // ── stop playback (no DOM deps) ──
   const stopPlaybackInternal = useCallback(() => {
@@ -353,7 +372,15 @@ export function EditPage(props: { path?: string }) {
   const reloadAfterPageChange = useCallback(() => {
     const bId = bookIdSignal.value;
     if (!bId) return;
-    void getJson<BookData>(`/book/${encodeURIComponent(bId)}`).then(applyFreshBook).catch(() => {});
+    void getJson<BookData>(`/book/${encodeURIComponent(bId)}`).then((fresh) => {
+      applyFreshBook(fresh);
+      // The page under the position is gone (cover deleted) → the first element.
+      const p = positionSignal.value;
+      if (p.chapterId === PAGES_CHAPTER && p.sceneId && !findPage(fresh, p.sceneId)) {
+        const first = firstElementPosition(fresh);
+        if (first) navigateTo({ ...first, unitId: null, chunkId: null, unitIndex: 0 });
+      }
+    }).catch(() => {});
   }, [applyFreshBook]);
 
   const markDirty = useCallback(() => {
@@ -629,8 +656,9 @@ export function EditPage(props: { path?: string }) {
   //    (EditFragment.loadBookAndAutoPosition parity): a fresh generation can
   //    finish with the position still unset — the RAW_IMPORTED book had no
   //    scenes at import time, so importBookFromFile navigated to null and the
-  //    editor would otherwise stay empty. Anchor at the first chapter's first
-  //    scene, unit 0, exactly like Android EditFragment. applyGenerationResults
+  //    editor would otherwise stay empty. Anchor at the first element of
+  //    playback_order (the cover, if any), exactly like Android EditFragment.
+  //    applyGenerationResults
   //    also sets the position on generation completion, so this fallback only
   //    fires when the editor is opened directly with a loaded book + null
   //    position (mount or book change).
@@ -645,14 +673,12 @@ export function EditPage(props: { path?: string }) {
     // Race guard: the user may have picked a position elsewhere while the
     // fetch was in flight — never clobber a newer choice.
     if (positionSignal.value.chapterId != null) return;
-    const chs = result.value.chapters ?? [];
-    const firstCh = chs[0];
-    const firstSc = firstCh?.scenes?.[0];
-    if (firstCh && firstSc) {
+    const first = buildEditorTape(result.value)[0];
+    if (first) {
       navigateTo({
-        chapterId: firstCh.chapter_id ?? null,
-        sceneId: firstSc.scene_id ?? null,
-        unitId: firstSc.units?.[0]?.id ?? null,
+        chapterId: first.chapterId,
+        sceneId: first.sceneId,
+        unitId: first.kind === 'unit' ? first.unit?.id ?? null : null,
         chunkId: null,
         unitIndex: 0,
       });
@@ -670,17 +696,18 @@ export function EditPage(props: { path?: string }) {
   // ── Position label (updatePositionLabel) + unit count ──
   useEffect(() => {
     const p = positionSignal.value;
+    if (p.chapterId === PAGES_CHAPTER) {
+      // a page: its server label («Обложка», «Титул: Глава первая»)
+      setPosLabel(positionLabels(bookData, p.chapterId, p.sceneId)?.scene ?? t('navigate_no_position'));
+      setHasUnits(false);
+      setUnitCountText('');
+      return;
+    }
     const ch = chapters[currentChIndex];
     const sc = chapters[currentChIndex]?.scenes?.[currentScIndex];
     const totalUnits = sc?.units?.length ?? 0;
     setHasUnits(totalUnits > 0);
     setUnitCountText(totalUnits > 0 ? tf('navigate_units_count', totalUnits) : '');
-    if (p.chapterId === PAGES_CHAPTER) {
-      // a page: its server label («Обложка», «Титул: Глава первая»)
-      setPosLabel(positionLabels(bookData, p.chapterId, p.sceneId)?.scene ?? t('navigate_no_position'));
-      setHasUnits(false);
-      return;
-    }
     if (!p.chapterId || !ch) {
       setPosLabel(t('navigate_no_position'));
       return;
@@ -696,9 +723,28 @@ export function EditPage(props: { path?: string }) {
   const loadTimelineData = useCallback(async () => {
     const bId = bookIdSignal.value;
     const bBuild = buildIdSignal.value;
+    if (!bId || !bBuild) return;
+    // A slow answer for the previous element must not land on this one.
+    const load = ++timelineLoad.current;
+    if (pageId) {
+      // A page has no units: its narration is shown whole, without the timing
+      // handles; a page without narration has no timeline at all.
+      stopPlaybackInternal();
+      setWaveformData(null);
+      timingDataRef.current = null;
+      setSelection(null);
+      setTimelineVisible(false);
+      if (page?.audio == null) return;
+      const wd = await getJson<WaveformData>(`/scene/${encodeURIComponent(bId)}/${PAGES_CHAPTER}/${encodeURIComponent(pageId)}/waveform?build_id=${encodeURIComponent(bBuild)}`).catch(() => null);
+      if (load !== timelineLoad.current || !wd) return;
+      setWaveformData(wd);
+      setTimelinePageId(pageId);
+      setTimelineVisible(true);
+      return;
+    }
     const sc = currentScene();
     const ch = chapters[currentChIndex];
-    if (!bId || !bBuild || !sc || !ch) return;
+    if (!sc || !ch) return;
     const chId = ch.chapter_id ?? '';
     const scId = sc.scene_id ?? '';
     stopPlaybackInternal();
@@ -709,6 +755,8 @@ export function EditPage(props: { path?: string }) {
         getJson<WaveformData>(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/waveform?build_id=${encodeURIComponent(bBuild)}`).catch(() => null),
         getJson<SceneTiming>(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/timings?build_id=${encodeURIComponent(bBuild)}`).catch(() => null),
       ]);
+      if (load !== timelineLoad.current) return;
+      setTimelinePageId(null);
       if (wd && td) {
         const audioDurationMs = Math.round(wd.duration_sec * 1000);
         const computedUnits = td.units
@@ -733,7 +781,7 @@ export function EditPage(props: { path?: string }) {
       setTimelineVisible(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, bookData, stopPlaybackInternal]);
+  }, [currentChIndex, currentScIndex, pageId, bookData, stopPlaybackInternal]);
 
   // updateTimelineSelection: set waveform selection from the current unit
   function updateSelectionFromTimings(td: SceneTiming | null): void {
@@ -746,9 +794,9 @@ export function EditPage(props: { path?: string }) {
   }
 
   useEffect(() => {
-    if (currentScene() && bookIdSignal.value) void loadTimelineData();
+    if ((pageId || currentScene()) && bookIdSignal.value) void loadTimelineData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, bookData, loadTimelineData]);
+  }, [currentChIndex, currentScIndex, pageId, bookData, loadTimelineData]);
 
   // ── Range drag (handleRangeChange / handleRangeChangeEnd) ──
   const handleRangeChange = useCallback((startMs: number, endMs: number) => {
@@ -823,16 +871,15 @@ export function EditPage(props: { path?: string }) {
   const startPlayback = useCallback(() => {
     const bId = bookIdSignal.value;
     const bBuild = buildIdSignal.value;
-    const sc = currentScene();
-    const ch = chapters[currentChIndex];
     const idx = positionSignal.value.unitIndex;
-    const unit = timingDataRef.current?.units?.[idx];
-    if (!bId || !bBuild || !sc || !ch || !unit) return;
-    const chId = ch.chapter_id ?? '';
-    const scId = sc.scene_id ?? '';
+    // A page plays its whole narration (endMs 0 — to the end of the file).
+    const unit = pageId ? null : timingDataRef.current?.units?.[idx];
+    const chId = pageId ? PAGES_CHAPTER : chapters[currentChIndex]?.chapter_id;
+    const scId = pageId ?? currentScene()?.scene_id;
+    if (!bId || !bBuild || !chId || !scId || (!pageId && !unit)) return;
     // Range to play — the current unit's timing boundary on the scene timeline.
-    const startMs = unit.start_ms ?? 0;
-    const endMs = unit.end_ms ?? 0;
+    const startMs = unit?.start_ms ?? 0;
+    const endMs = unit?.end_ms ?? 0;
 
     if (!audioEl.current) {
       const a = new Audio(mediaUrl(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/audio?build_id=${encodeURIComponent(bBuild)}`));
@@ -888,130 +935,53 @@ export function EditPage(props: { path?: string }) {
       a.addEventListener('error', () => stopPlaybackInternal(), { once: true });
       a.load();
     }
-  }, [currentChIndex, currentScIndex, bookData, stopPlaybackInternal, playbackPos]);
+  }, [currentChIndex, currentScIndex, pageId, bookData, stopPlaybackInternal, playbackPos]);
 
   const togglePlayback = useCallback(() => {
     if (isPlaying) stopPlaybackInternal();
     else startPlayback();
   }, [isPlaying, startPlayback, stopPlaybackInternal]);
 
-  // ── Carousel navigation (navigateUnit) — position + seekToPosition ──
-  const navigateUnit = useCallback((delta: number) => {
-    const p = positionSignal.value;
-    const idx = p.unitIndex;
-    const sc = currentScene();
-    if (!sc) return;
-    const units = sc.units ?? [];
-    const scenes = chapters[currentChIndex]?.scenes ?? [];
-    const atStart = idx === 0;
-    const atEnd = idx >= units.length - 1;
-    const doNavigate = (targetCh: number, targetSc: number, unitIdx: number, u: BookUnit | null) => {
-      const ch = chapters[targetCh];
-      const s = ch?.scenes?.[targetSc];
-      if (!ch || !s) return;
-      navigateTo({
-        chapterId: ch.chapter_id ?? null,
-        sceneId: s.scene_id ?? null,
-        unitId: u?.id ?? null,
-        chunkId: null,
-        unitIndex: unitIdx,
-      });
-      if (ch.chapter_id != null && s.scene_id != null) {
-        void seekToPosition(ch.chapter_id, s.scene_id, unitIdx, u ? unitId(u, unitIdx) : null);
-      }
-    };
+  // ── Carousel navigation — position + seekToPosition. A page goes to the
+  //    player as its media pair (_pages / page_id), like from the Navigator. ──
+  const goToTapeItem = useCallback((item: TapeItem) => {
+    const unit = item.kind === 'unit' ? item.unit : null;
+    navigateTo({
+      chapterId: item.chapterId,
+      sceneId: item.sceneId,
+      unitId: unit?.id ?? null,
+      chunkId: null,
+      unitIndex: item.unitIndex,
+    });
+    void seekToPosition(item.chapterId, item.sceneId, item.unitIndex, unit ? unitId(unit, item.unitIndex) : null);
+  }, []);
 
-    if (delta < 0 && atStart && currentScIndex > 0) {
-      const prevSc = scenes[currentScIndex - 1];
-      if (prevSc) {
-        const prevUnits = prevSc.units ?? [];
-        const prevUnitIndex = prevUnits.length > 0 ? prevUnits.length - 1 : 0;
-        doNavigate(currentChIndex, currentScIndex - 1, prevUnitIndex, prevUnits[prevUnitIndex] ?? null);
-      }
-    } else if (delta < 0 && atStart && currentScIndex === 0 && currentChIndex > 0) {
-      const prevCh = chapters[currentChIndex - 1];
-      const prevChScenes = prevCh?.scenes ?? [];
-      const prevSc = prevChScenes[prevChScenes.length - 1];
-      if (prevSc) {
-        const prevUnits = prevSc.units ?? [];
-        const prevUnitIndex = prevUnits.length > 0 ? prevUnits.length - 1 : 0;
-        doNavigate(currentChIndex - 1, prevChScenes.length - 1, prevUnitIndex, prevUnits[prevUnitIndex] ?? null);
-      }
-    } else if (delta > 0 && atEnd && currentScIndex < scenes.length - 1) {
-      const nextSc = scenes[currentScIndex + 1];
-      if (nextSc) {
-        const nextUnits = nextSc.units ?? [];
-        doNavigate(currentChIndex, currentScIndex + 1, 0, nextUnits[0] ?? null);
-      }
-    } else if (delta > 0 && atEnd && currentScIndex >= scenes.length - 1 && currentChIndex < chapters.length - 1) {
-      const nextCh = chapters[currentChIndex + 1];
-      const nextSc = nextCh?.scenes?.[0];
-      if (nextSc) {
-        const nextUnits = nextSc.units ?? [];
-        doNavigate(currentChIndex + 1, 0, 0, nextUnits[0] ?? null);
-      }
-    } else {
-      const newIndex = Math.max(0, Math.min(idx + delta, units.length - 1));
-      if (newIndex === idx) return;
-      const u = units[newIndex];
-      navigateTo({
-        chapterId: chapters[currentChIndex]?.chapter_id ?? null,
-        sceneId: sc.scene_id ?? null,
-        unitId: u?.id ?? null,
-        chunkId: null,
-        unitIndex: newIndex,
-      });
-      const chId = chapters[currentChIndex]?.chapter_id;
-      if (chId != null && sc.scene_id != null) {
-        void seekToPosition(chId, sc.scene_id, newIndex, u ? unitId(u, newIndex) : null);
-      }
-    }
-  }, [currentChIndex, currentScIndex, chapters, bookData]);
+  const navigateUnit = useCallback((delta: number) => {
+    const at = tapeIndexOf(tape, positionSignal.value);
+    const target = at < 0 ? undefined : tape[at + delta];
+    if (target) goToTapeItem(target);
+  }, [tape, goToTapeItem]);
 
   // ── Desktop draft protection (plan §5.2): navigating units with unsaved
   //    edits on desktop asks Save / Discard / Cancel instead of silently
   //    dropping the draft (mobile keeps the Android 1:1 discard behaviour).
   //    Pending actions are stored as closures so both carousel deltas and
   //    thumbnail-rail jumps use the same confirmation flow.
+  const requestLeave = useCallback((go: () => void) => {
+    if (isDesktop && (saveDirtyRef.current || pageDirty)) setPendingNav(() => go);
+    else go();
+  }, [isDesktop, pageDirty]);
+
   const requestUnitNavigation = useCallback((delta: number) => {
-    if (isDesktop && saveDirtyRef.current) {
-      setPendingNav(() => () => navigateUnit(delta));
-    } else {
-      navigateUnit(delta);
-    }
-  }, [isDesktop, navigateUnit]);
+    requestLeave(() => navigateUnit(delta));
+  }, [requestLeave, navigateUnit]);
 
-  // ── Jump to an absolute unit index within the current scene (thumbnail rail,
-  //    plan §5.3) — position + seekToPosition, same semantics as navigateUnit's
-  //    in-scene branch.
-  const jumpToUnit = useCallback((index: number) => {
-    const sc = currentScene();
-    if (!sc) return;
-    const units = sc.units ?? [];
-    const clamped = Math.max(0, Math.min(index, units.length - 1));
-    const u = units[clamped];
-    navigateTo({
-      chapterId: chapters[currentChIndex]?.chapter_id ?? null,
-      sceneId: sc.scene_id ?? null,
-      unitId: u?.id ?? null,
-      chunkId: null,
-      unitIndex: clamped,
-    });
-    const chId = chapters[currentChIndex]?.chapter_id;
-    if (chId != null && sc.scene_id != null) {
-      void seekToPosition(chId, sc.scene_id, clamped, u ? unitId(u, clamped) : null);
-    }
-  }, [currentChIndex, currentScIndex, chapters, bookData]);
-
-  const requestUnitJump = useCallback((index: number) => {
-    // Jumping to the already-active unit is a no-op — never prompt for it.
-    if (index === positionSignal.value.unitIndex) return;
-    if (isDesktop && saveDirtyRef.current) {
-      setPendingNav(() => () => jumpToUnit(index));
-    } else {
-      jumpToUnit(index);
-    }
-  }, [isDesktop, jumpToUnit]);
+  // ── Jump to a rail element (plan §5.3) — same semantics as the arrows.
+  const requestTapeJump = useCallback((item: TapeItem) => {
+    // Jumping to the already-active element is a no-op — never prompt for it.
+    if (item.key === tape[tapeIndexOf(tape, positionSignal.value)]?.key) return;
+    requestLeave(() => goToTapeItem(item));
+  }, [tape, requestLeave, goToTapeItem]);
 
   // ── Restore an externally-navigated-away draft (plan §5.2): switch back to
   //    the snapshotted position, restore tab/fields/overrides and mark dirty so
@@ -1118,6 +1088,8 @@ export function EditPage(props: { path?: string }) {
   //    desktop draft protection can continue navigation after a confirmed save
   //    (plan §5.2) and never loses a long prompt on failure.
   const saveToBackend = useCallback(async (): Promise<boolean> => {
+    // A page saves through its own panel (PATCH /pages/:pageId), never as a scene.
+    if (pageId) return pageSave.current ? pageSave.current() : true;
     const bd = bookData;
     const bId = bookIdSignal.value;
     if (!bd || !bId) {
@@ -1266,7 +1238,7 @@ export function EditPage(props: { path?: string }) {
       return false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, bookData, chapters, currentChIndex, currentScIndex, buildPassportOverrideFields, showSaveError, setSaveLoading]);
+  }, [tab, pageId, bookData, chapters, currentChIndex, currentScIndex, buildPassportOverrideFields, showSaveError, setSaveLoading]);
 
   // ── Ctrl/Cmd+S — desktop editor save (plan §5.2): the same explicit save
   //    path, triggered from the keyboard when a draft is dirty. Works on all
@@ -1277,12 +1249,12 @@ export function EditPage(props: { path?: string }) {
       // RU and EN layouts alike (e.key would be 's' or 'ы' depending on layout).
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
         e.preventDefault();
-        if (saveDirtyRef.current) void saveToBackend();
+        if (saveDirtyRef.current || pageDirty) void saveToBackend();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [saveToBackend]);
+  }, [saveToBackend, pageDirty]);
 
   // ── Arrow-key unit navigation (desktop, plan §5.3/§11): Left/Right move the
   //    active unit only when focus is NOT inside an editable control (input,
@@ -1983,61 +1955,38 @@ export function EditPage(props: { path?: string }) {
     return <>{buildUnitFields(sc)}</>;
   };
 
-  // ── Carousel data (updateCarousel) ──
-  interface CarouselItem { unit: BookUnit | null; index: number; chapterId: string | null; sceneId: string | null; }
-  const carousel = useMemo((): { prev: CarouselItem | null; current: CarouselItem | null; next: CarouselItem | null } => {
-    const sc = currentScene();
-    const units = sc?.units ?? [];
-    const scenes = chapters[currentChIndex]?.scenes ?? [];
-    const p = positionSignal.value;
-    const idx = p.unitIndex;
-    const mk = (chIdx: number, scIdx: number, u: BookUnit | null, uIndex: number): CarouselItem => ({
-      unit: u,
-      index: uIndex,
-      chapterId: chapters[chIdx]?.chapter_id ?? null,
-      sceneId: chapters[chIdx]?.scenes?.[scIdx]?.scene_id ?? null,
-    });
-    let prev: CarouselItem | null = null;
-    let current: CarouselItem | null = null;
-    let next: CarouselItem | null = null;
-    if (sc && units.length > 0) {
-      current = mk(currentChIndex, currentScIndex, units[idx] ?? null, idx);
-      if (idx > 0) {
-        prev = mk(currentChIndex, currentScIndex, units[idx - 1], idx - 1);
-      } else if (currentScIndex > 0) {
-        const prevSc = scenes[currentScIndex - 1];
-        const prevUnits = prevSc?.units ?? [];
-        if (prevUnits.length > 0) prev = mk(currentChIndex, currentScIndex - 1, prevUnits[prevUnits.length - 1], prevUnits.length - 1);
-      } else if (currentChIndex > 0) {
-        const prevChScenes = chapters[currentChIndex - 1]?.scenes ?? [];
-        const prevSc = prevChScenes[prevChScenes.length - 1];
-        const prevUnits = prevSc?.units ?? [];
-        if (prevUnits.length > 0) prev = mk(currentChIndex - 1, prevChScenes.length - 1, prevUnits[prevUnits.length - 1], prevUnits.length - 1);
-      }
-      if (idx + 1 < units.length) {
-        next = mk(currentChIndex, currentScIndex, units[idx + 1], idx + 1);
-      } else if (currentScIndex < scenes.length - 1) {
-        const nextSc = scenes[currentScIndex + 1];
-        const nextUnits = nextSc?.units ?? [];
-        if (nextUnits.length > 0) next = mk(currentChIndex, currentScIndex + 1, nextUnits[0], 0);
-      } else if (currentChIndex < chapters.length - 1) {
-        const nextSc = chapters[currentChIndex + 1]?.scenes?.[0];
-        const nextUnits = nextSc?.units ?? [];
-        if (nextUnits.length > 0) next = mk(currentChIndex + 1, 0, nextUnits[0], 0);
-      }
-    }
-    return { prev, current, next };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, bookData, positionSignal.value]);
+  // ── Page panel — stands where the property tabs are for a scene unit ──
+  const renderPagePanel = (): JSX.Element => {
+    if (!page) return loading ? <div class="progress"><div class="progress__bar" /></div> : <div class="edit-empty-inline">{t('navigate_no_position')}</div>;
+    const ownerChapterId = currentItem?.kind === 'page' ? currentItem.ownerChapterId : null;
+    return (
+      <>
+        <PageEditor key={page.page_id} bookId={bid} page={page} onChanged={reloadAfterPageChange} onDirty={setPageDirty} saveRef={pageSave} />
+        {page.kind === 'cover' && (
+          <CoverControls bookId={bid} cover={page} defaultTitle={bookData?.book?.title ?? ''} defaultAuthor={bookData?.book?.author ?? ''} onChanged={reloadAfterPageChange} />
+        )}
+        {page.kind === 'chapter_title' && ownerChapterId && (
+          <RebuildTitleButton key={ownerChapterId} bookId={bid} chapterId={ownerChapterId} onChanged={reloadAfterPageChange} />
+        )}
+      </>
+    );
+  };
+
+  // ── Carousel data — the neighbours of the current element on the tape ──
+  const carousel = {
+    prev: tapeIndex >= 0 ? tape[tapeIndex - 1] ?? null : null,
+    current: currentItem,
+    next: tapeIndex >= 0 ? tape[tapeIndex + 1] ?? null : null,
+  };
 
   // ── Full-size image zoom (opens from the current carousel card) ──
-  // Uses the original IU image (/iu-image) rather than the downscaled preview
-  // (preview is a capped PNG; the zoom shows the full render).
-  const openZoom = useCallback((item: CarouselItem | null) => {
-    if (!item || !item.chapterId || !item.sceneId || !item.unit) return;
-    const url = mediaUrl(`/iu-image/${encodeURIComponent(bid)}/${encodeURIComponent(item.chapterId)}/${encodeURIComponent(item.sceneId)}/${encodeURIComponent(unitId(item.unit, item.index))}?build_id=${encodeURIComponent(bld)}`);
+  // Uses the original image rather than the downscaled preview (preview is a
+  // capped PNG; the zoom shows the full render).
+  const openZoom = useCallback((item: TapeItem | null) => {
+    const url = item && tapeImageUrl(bid, bld, item, 'full');
+    if (!url) return;
     setZoomFailed(false);
-    setZoom({ url, label: `${t('navigate_unit')} ${item.index + 1}` });
+    setZoom({ url, label: tapeItemLabel(item) });
   }, [bid, bld]);
 
   // Zoom dialog: Escape closes it + locks body scroll while open.
@@ -2081,21 +2030,8 @@ export function EditPage(props: { path?: string }) {
     };
   }, [draftRecoverOpen, discardDraft]);
 
-  // ── VBook 5: the position is a page (_pages / page_id) → the page panel ──
-  const posNow = positionSignal.value;
-  if (posNow.chapterId === PAGES_CHAPTER && posNow.sceneId) {
-    const page = findPage(bookData, posNow.sceneId);
-    return (
-      <section class="page edit-page edit-page--page">
-        <button class="gen-posbar edit-posbar" type="button" onClick={() => { if (!isDesktop) navigate('/navigate'); }}>
-          <span class="gen-posbar__label">{posLabel}</span>
-        </button>
-        {page
-          ? <PageEditor bookId={bookIdSignal.value} page={page} onChanged={reloadAfterPageChange} />
-          : <div class="edit-empty-inline">{loading ? '' : t('navigate_no_position')}</div>}
-      </section>
-    );
-  }
+  const dirty = pageId ? pageDirty : saveDirty;
+  const railItems = tapeSection(tape, tapeIndex);
 
   return (
     <section class="page edit-page">
@@ -2127,10 +2063,10 @@ export function EditPage(props: { path?: string }) {
             </button>
           </span>
           <span
-            class={'edit-header__state' + (saveBusy ? ' edit-header__state--busy' : saveDirty ? ' edit-header__state--dirty' : ' edit-header__state--saved')}
+            class={'edit-header__state' + (saveBusy ? ' edit-header__state--busy' : dirty ? ' edit-header__state--dirty' : ' edit-header__state--saved')}
             aria-live="polite"
           >
-            {saveBusy ? t('edit_saving') : saveDirty ? t('edit_unsaved_changes') : t('edit_saved')}
+            {saveBusy ? t('edit_saving') : dirty ? t('edit_unsaved_changes') : t('edit_saved')}
           </span>
           <button
             type="button"
@@ -2176,18 +2112,17 @@ export function EditPage(props: { path?: string }) {
         </button>
         {isDesktop ? (
           /* Desktop preview stage + unit rail (plan §5.3): a bounded canvas for
-             the current unit (click → full-size zoom) and a horizontally
-             scrollable rail of the current scene's units; selecting a rail
-             thumb jumps through the shared position with draft protection. */
-          <DesktopUnitStage
+             the current element (click → full-size zoom) and a horizontally
+             scrollable rail of its tape section (the scene's units and the
+             pages right before them); selecting a rail thumb jumps through the
+             shared position with draft protection. */
+          <DesktopStage
             bid={bid}
             bld={bld}
-            chapterId={chapters[currentChIndex]?.chapter_id ?? null}
-            sceneId={currentScene()?.scene_id ?? null}
-            units={currentScene()?.units ?? []}
-            currentIndex={positionSignal.value.unitIndex}
-            onZoom={() => openZoom(carousel.current)}
-            onJump={requestUnitJump}
+            items={railItems}
+            current={currentItem}
+            onZoom={() => openZoom(currentItem)}
+            onJump={requestTapeJump}
           />
         ) : (
           <div class="edit-carousel">
@@ -2200,7 +2135,7 @@ export function EditPage(props: { path?: string }) {
 
       {/* Audio timeline panel — collapsible (same web deviation). Collapsing
           stops playback so audio never plays without the visible waveform. */}
-      {timelineVisible && (
+      {timelineVisible && timelinePageId === pageId && (
         <div class={'edit-panel edit-panel--timeline' + (timelineCollapsed ? ' edit-panel--collapsed' : '')}>
           <button class="edit-panel__strip" type="button" aria-expanded={!timelineCollapsed} onClick={() => setTimelineCollapsed(false)}>
             <span class="edit-panel__title">{t('edit_waveform_title')}</span>
@@ -2219,19 +2154,22 @@ export function EditPage(props: { path?: string }) {
                 durationMs={Math.round((waveformData?.duration_sec ?? 0) * 1000)}
                 selection={selection}
                 playbackSignal={playbackPos}
-                onRangeChange={handleRangeChange}
-                onRangeChangeEnd={handleRangeChangeEnd}
+                onRangeChange={pageId ? undefined : handleRangeChange}
+                onRangeChangeEnd={pageId ? undefined : handleRangeChangeEnd}
               />
             </div>
-            <button class="edit-timeline__btn" type="button" aria-label={t('timeline_reset')} onClick={resetCurrentUnitTiming}>
-              <IconReset width={22} height={22} />
-            </button>
+            {!pageId && (
+              <button class="edit-timeline__btn" type="button" aria-label={t('timeline_reset')} onClick={resetCurrentUnitTiming}>
+                <IconReset width={22} height={22} />
+              </button>
+            )}
           </div>
         </div>
       )}
       </div>
 
       <div class="edit-inspector">
+      {pageId ? <div class="edit-content">{renderPagePanel()}</div> : (<>
       {/* Property tabs with scroll indicators */}
       <div class="edit-tabs">
         <button class="edit-tabs__scroll" type="button" aria-label="Scroll left" disabled={!canScrollLeft} style={{ opacity: canScrollLeft ? 1 : 0.3 }} onClick={() => scrollTabs(-1)}>
@@ -2271,10 +2209,11 @@ export function EditPage(props: { path?: string }) {
           ) : renderContent()
         )}
       </div>
+      </>)}
       </div>
 
       {/* Bottom save row */}
-      <div class="edit-bottom" hidden={tab === HEROES_TAB}>
+      <div class="edit-bottom" hidden={pageId != null || tab === HEROES_TAB}>
         <button
           class="edit-save"
           type="button"
@@ -2422,7 +2361,11 @@ export function EditPage(props: { path?: string }) {
                 disabled={saveBusy}
                 onClick={() => {
                   const act = pendingNav;
-                  void saveToBackend().then((ok) => { if (ok) { setPendingNav(null); act(); } });
+                  void saveToBackend().then((ok) => {
+                    if (ok) { setPendingNav(null); act(); }
+                    // The page panel shows its own error — do not cover it.
+                    else if (pageId) setPendingNav(null);
+                  });
                 }}
               >{t('edit_save_and_go')}</button>
             </div>
@@ -2430,6 +2373,44 @@ export function EditPage(props: { path?: string }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** The caption of a tape element: a page — its server label, a unit — «Модуль N». */
+function tapeItemLabel(item: TapeItem): string {
+  return item.kind === 'page' ? item.label : `${t('navigate_unit')} ${item.unitIndex + 1}`;
+}
+
+/** The picture of a tape element. A page has one file and one route — the
+ *  player's GET /scene/:book/_pages/:page_id/image (revalidated by ETag); a
+ *  unit has a capped preview and the original. null — nothing to show. */
+function tapeImageUrl(bid: string, bld: string, item: TapeItem, size: 'preview' | 'full'): string | null {
+  const pair = `${encodeURIComponent(bid)}/${encodeURIComponent(item.chapterId)}/${encodeURIComponent(item.sceneId)}`;
+  const build = `?build_id=${encodeURIComponent(bld)}`;
+  if (item.kind === 'page') return mediaUrl(`/scene/${pair}/image${build}`);
+  if (!item.unit) return null;
+  const iu = encodeURIComponent(unitId(item.unit, item.unitIndex));
+  return mediaUrl(`/${size === 'full' ? 'iu-image' : 'preview'}/${pair}/${iu}${build}`);
+}
+
+// The picture of a tape element with its «not generated» fallback — shared by
+// the carousel cards, the desktop stage and the rail.
+function TapeImage({ src, alt = '', imgClass, missing, children }: {
+  src: string | null;
+  alt?: string;
+  imgClass: string;
+  missing: JSX.Element;
+  children?: ComponentChildren;
+}) {
+  const [failed, setFailed] = useState(false);
+  // By URL, not by unit id: ids repeat from scene to scene.
+  useEffect(() => { setFailed(false); }, [src]);
+  if (!src || failed) return missing;
+  return (
+    <>
+      <img class={imgClass} src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      {children}
+    </>
   );
 }
 
@@ -2443,211 +2424,97 @@ function CarouselCard({ kind, bid, bld, item, onClick }: {
   kind: 'prev' | 'current' | 'next';
   bid: string;
   bld: string;
-  item: { unit: BookUnit | null; index: number; chapterId: string | null; sceneId: string | null } | null;
+  item: TapeItem | null;
   onClick: () => void;
 }) {
-  const isCurrent = kind === 'current';
-  const unit = item?.unit ?? null;
-
+  const icon = <span class="edit-unit-card__icon"><IconImageOff width={28} height={28} /></span>;
   return (
     <div
       class={`edit-unit-card edit-unit-card--${kind}${!item ? ' edit-unit-card--hidden' : ''}`}
-      role={unit ? 'button' : undefined}
-      tabIndex={unit ? 0 : -1}
+      data-tape-key={item?.key}
+      role={item ? 'button' : undefined}
+      tabIndex={item ? 0 : -1}
       onClick={onClick}
-      onKeyDown={unit ? (e) => { if (e.key === 'Enter' || e.key === ' ') onClick(); } : undefined}
+      onKeyDown={item ? (e) => { if (e.key === 'Enter' || e.key === ' ') onClick(); } : undefined}
     >
-      {item && item.chapterId && item.sceneId && unit ? (
-        <UnitPreview
-          bid={bid}
-          bld={bld}
-          chapterId={item.chapterId}
-          sceneId={item.sceneId}
-          unitId={unitId(unit, item.index)}
-          isCurrent={isCurrent}
-          label={isCurrent && unit ? `${t('navigate_unit')} ${item.index + 1}` : null}
-        />
-      ) : isCurrent ? (
-        <span class="edit-unit-card__icon"><IconImageOff width={28} height={28} /></span>
-      ) : null}
+      {item ? (
+        <TapeImage
+          src={tapeImageUrl(bid, bld, item, 'preview')}
+          imgClass="edit-unit-card__img"
+          missing={<>{icon}<span class="edit-unit-card__label">{t('iu_not_generated')}</span></>}
+        >
+          {kind === 'current' && <span class="edit-unit-card__label">{tapeItemLabel(item)}</span>}
+        </TapeImage>
+      ) : kind === 'current' ? icon : null}
     </div>
   );
 }
 
-// Unit preview — loads GET /preview/...?build_id=; fallback ic_image_off +
-// "Не сгенерировано" overlay (showPreviewMissing). The <img> is in normal
-// flow (not absolute) so its natural aspect ratio sets the card height.
-function UnitPreview({ bid, bld, chapterId, sceneId, unitId, isCurrent, label }: {
+// ── Desktop preview stage + rail (plan §5.3) ──
+// Large bounded canvas for the current tape element (click → full-size zoom)
+// above a horizontally scrollable rail of its tape section. Clicking a rail
+// thumb jumps through the shared position (draft-protected); the active thumb
+// is highlighted with the existing accent/container language.
+function DesktopStage({ bid, bld, items, current, onZoom, onJump }: {
   bid: string;
   bld: string;
-  chapterId: string;
-  sceneId: string;
-  unitId: string;
-  isCurrent: boolean;
-  label: string | null;
-}) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [unitId]);
-
-  if (failed) {
-    return (
-      <>
-        <span class="edit-unit-card__icon"><IconImageOff width={28} height={28} /></span>
-        <span class="edit-unit-card__label">{t('iu_not_generated')}</span>
-      </>
-    );
-  }
-  return (
-    <>
-      <img
-        class="edit-unit-card__img"
-        src={previewUrl(bid, bld, chapterId, sceneId, unitId)}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailed(true)}
-      />
-      {isCurrent && label && <span class="edit-unit-card__label">{label}</span>}
-    </>
-  );
-}
-
-// Shared preview URL (GET /preview/...?build_id=) — the same endpoint the
-// mobile carousel uses; desktop stage and rail reuse it unchanged.
-function previewUrl(bid: string, bld: string, chapterId: string, sceneId: string, unitId: string): string {
-  return mediaUrl(`/preview/${encodeURIComponent(bid)}/${encodeURIComponent(chapterId)}/${encodeURIComponent(sceneId)}/${encodeURIComponent(unitId)}?build_id=${encodeURIComponent(bld)}`);
-}
-
-// ── Desktop preview stage + unit rail (plan §5.3) ──
-// Large bounded canvas for the current unit (click → existing full-size zoom)
-// above a horizontally scrollable rail of the current scene's units. Clicking a
-// rail thumb jumps through the shared position (draft-protected); the active
-// thumb is highlighted with the existing accent/container language.
-function DesktopUnitStage({ bid, bld, chapterId, sceneId, units, currentIndex, onZoom, onJump }: {
-  bid: string;
-  bld: string;
-  chapterId: string | null;
-  sceneId: string | null;
-  units: BookUnit[];
-  currentIndex: number;
+  items: TapeItem[];
+  current: TapeItem | null;
   onZoom: () => void;
-  onJump: (index: number) => void;
+  onJump: (item: TapeItem) => void;
 }) {
-  const idx = Math.max(0, Math.min(currentIndex, units.length - 1));
-  const current = units[idx];
-  const label = current ? `${t('navigate_unit')} ${idx + 1}` : null;
-  // Keep the active thumb in view as the unit changes via keyboard/header
+  // Keep the active thumb in view as the element changes via keyboard/header
   // arrows (plan §5.3: "keep the active item in view without stealing focus").
   const railRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    const active = rail.querySelector('[data-active="true"]');
+    const active = railRef.current?.querySelector('[data-active="true"]');
     active?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-  }, [idx]);
+  }, [current?.key]);
 
   return (
     <div class="edit-stage">
-      <div class="edit-stage__canvas">
-        {chapterId && sceneId && current ? (
-          <StagePreview
-            bid={bid}
-            bld={bld}
-            chapterId={chapterId}
-            sceneId={sceneId}
-            unitId={unitId(current, idx)}
-            onClick={onZoom}
-            label={label}
-          />
+      <div class="edit-stage__canvas" data-tape-key={current?.key}>
+        {current ? (
+          <button type="button" class="edit-stage__zoom" aria-label={t('edit_zoom_preview')} title={t('edit_zoom_preview')} onClick={onZoom}>
+            <TapeImage
+              src={tapeImageUrl(bid, bld, current, 'preview')}
+              alt={tapeItemLabel(current)}
+              imgClass="edit-stage__img"
+              missing={<span class="edit-stage__missing"><IconImageOff width={32} height={32} /></span>}
+            />
+            <span class="edit-stage__zoom-hint" aria-hidden="true"><IconFullscreen width={18} height={18} /></span>
+          </button>
         ) : (
           <div class="edit-stage__missing"><IconImageOff width={32} height={32} /></div>
         )}
       </div>
       <div class="edit-stage__rail" ref={railRef} role="group" aria-label={t('edit_rail_title')}>
-        {units.length === 0 ? (
+        {items.length === 0 ? (
           <span class="edit-stage__empty">{t('edit_rail_empty')}</span>
-        ) : units.map((u, i) => {
-          const active = i === idx;
+        ) : items.map((item) => {
+          const active = item.key === current?.key;
+          const label = tapeItemLabel(item);
           return (
             <button
               type="button"
-              key={u.id ?? `iu${String(i).padStart(4, '0')}`}
+              key={item.key}
               class={'edit-stage__thumb' + (active ? ' edit-stage__thumb--active' : '')}
               data-active={active ? 'true' : undefined}
               aria-current={active ? 'true' : undefined}
-              aria-label={`${t('navigate_unit')} ${i + 1}`}
-              onClick={() => onJump(i)}
+              aria-label={label}
+              title={label}
+              onClick={() => onJump(item)}
             >
-              {chapterId && sceneId ? (
-                <RailThumb bid={bid} bld={bld} chapterId={chapterId} sceneId={sceneId} unitId={unitId(u, i)} />
-              ) : (
-                <span class="edit-stage__thumb-missing"><IconImageOff width={16} height={16} /></span>
-              )}
-              <span class="edit-stage__thumb-label">{i + 1}</span>
+              <TapeImage
+                src={tapeImageUrl(bid, bld, item, 'preview')}
+                imgClass="edit-stage__thumb-img"
+                missing={<span class="edit-stage__thumb-missing"><IconImageOff width={16} height={16} /></span>}
+              />
+              <span class="edit-stage__thumb-label">{item.kind === 'page' ? item.label : item.unitIndex + 1}</span>
             </button>
           );
         })}
       </div>
     </div>
-  );
-}
-
-// Large current-unit preview: stable bounded canvas (object-fit: contain),
-// click opens the existing full-size zoom, missing state falls back to the
-// image-off icon — the rail and mobile carousel keep their own rendering.
-function StagePreview({ bid, bld, chapterId, sceneId, unitId, onClick, label }: {
-  bid: string;
-  bld: string;
-  chapterId: string;
-  sceneId: string;
-  unitId: string;
-  onClick: () => void;
-  label: string | null;
-}) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [unitId]);
-
-  return (
-    <button type="button" class="edit-stage__zoom" aria-label={t('edit_zoom_preview')} title={t('edit_zoom_preview')} onClick={onClick}>
-      {failed ? (
-        <span class="edit-stage__missing"><IconImageOff width={32} height={32} /></span>
-      ) : (
-        <img
-          class="edit-stage__img"
-          src={previewUrl(bid, bld, chapterId, sceneId, unitId)}
-          alt={label ?? ''}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailed(true)}
-        />
-      )}
-      <span class="edit-stage__zoom-hint" aria-hidden="true"><IconFullscreen width={18} height={18} /></span>
-    </button>
-  );
-}
-
-// Compact rail thumb — same preview endpoint, fixed square crop.
-function RailThumb({ bid, bld, chapterId, sceneId, unitId }: {
-  bid: string;
-  bld: string;
-  chapterId: string;
-  sceneId: string;
-  unitId: string;
-}) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { setFailed(false); }, [unitId]);
-
-  if (failed) {
-    return <span class="edit-stage__thumb-missing"><IconImageOff width={16} height={16} /></span>;
-  }
-  return (
-    <img
-      class="edit-stage__thumb-img"
-      src={previewUrl(bid, bld, chapterId, sceneId, unitId)}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailed(true)}
-    />
   );
 }

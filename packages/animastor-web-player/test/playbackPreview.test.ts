@@ -100,6 +100,7 @@ import {
   seekToPosition,
   checkPendingExternalSeek,
   pendingExternalSeek,
+  missingIuPosition,
   wirePlaybackCoordination,
 } from '../src/playbackStore';
 
@@ -328,6 +329,44 @@ describe('player — draft (preview) elements', () => {
     await vi.waitFor(() => expect(subtitleText.value).toBe('Два.'));
     expect(uiState.value.currentUnitIndex).toBe(1);
     expect(uiState.value.phase).toBe('PAUSED');
+    expect(audios.length).toBe(0);
+  });
+
+  // The editor carousel seeks by the media pair of a page (_pages / page_id).
+  it('external seek to a page: a draft page shows its text, a ready one its picture, back to a scene unit; `none` leaves the engine alone', async () => {
+    backend = { 'ch:sc': { ius: [{ unit_id: 'u1', duration_ms: 1500, text: 'Один.' }, { unit_id: 'u2', duration_ms: 1500, text: 'Два.' }] } };
+    const items = [
+      qScene(0, 'sc', 'preview', 3),
+      qPage(1, 'pg-draft', 'preview', { text: 'Глава первая', previewSec: 5 }),
+      qPage(2, 'pg-ready', 'ready', { image: true }),
+      qPage(3, 'pg-none', 'none'),
+    ];
+    start(items);
+    await vi.waitFor(() => expect(subtitleText.value).toBe('Один.'));
+
+    await seekToPosition('_pages', 'pg-draft', 0, null);
+    checkPendingExternalSeek();
+    await vi.waitFor(() => expect(pageText.value).toBe('Глава первая'));
+    expect(getCurrentSceneKey()).toBe('_pages:pg-draft');
+    expect(uiState.value.phase).toBe('PAUSED');
+
+    await seekToPosition('_pages', 'pg-ready', 0, null);
+    checkPendingExternalSeek();
+    await vi.waitFor(() => expect(currentIuBlobUrl.value).toBe('blob:mock'));
+    expect(getCurrentSceneKey()).toBe('_pages:pg-ready');
+    expect(pageText.value).toBeNull();
+
+    await seekToPosition('ch', 'sc', 1, 'u2');
+    checkPendingExternalSeek();
+    await vi.waitFor(() => expect(subtitleText.value).toBe('Два.'));
+    expect(pageCurtains.value).toBe(false);
+
+    fakePorts.http.getJson.mockImplementationOnce(async () => queueOf(items) as never);
+    await seekToPosition('_pages', 'pg-none', 0, null);
+    expect(pendingExternalSeek.value).toBeNull();
+    expect(missingIuPosition.value).toMatchObject({ chapterId: '_pages', sceneId: 'pg-none' });
+    expect(getCurrentSceneKey()).toBe('ch:sc');
+    missingIuPosition.value = null;
     expect(audios.length).toBe(0);
   });
 });

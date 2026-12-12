@@ -577,7 +577,11 @@ button { font: inherit; color: inherit; }
   color: #fff;
   font-size: 0.625rem;
   font-weight: 500;
-  padding: 1px 0;
+  padding: 1px 2px;
+  /* a page thumb carries its server label */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none;
 }
 /* Desktop hides the mobile carousel panel chrome inside the preview column. */
