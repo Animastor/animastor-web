@@ -202,10 +202,6 @@ exports[`add and delete > the add dialog of «unit» > dialog 1`] = `
             "sc-3"
           <option value="sc-1">
             "Утро"
-      <div class="edit-field">
-        <label class="edit-field__label" for="structure-title">
-          "имя"
-        <input class="edit-field__input" id="structure-title" type="text" :value="">
   <div class="modal__footer">
     <button class="btn btn--outlined" type="button">
       "Отмена"
@@ -231,6 +227,46 @@ exports[`add and delete > the add dialog of «unit» > requests 1`] = `
 ]
 `;
 
+exports[`add and delete > the add module dialog has no name field: POST …/units takes only id > dialog 1`] = `
+"
+<div aria-label="Добавить модуль" aria-modal="true" class="modal" role="dialog">
+  <div class="modal__title">
+    "Добавить модуль"
+  <div class="modal__body">
+    <div class="entity-form">
+      <div class="edit-field">
+        <label class="edit-field__label" for="structure-id">
+          "ID"
+        <input class="edit-field__input" id="structure-id" readonly="" type="text" :value="iu-new">
+        <span class="entity-form__hint">
+          "ID формируется автоматически и проверяется сервером"
+      <div class="edit-field">
+        <label class="edit-field__label" for="structure-scene">
+          "название сцены"
+        <select class="edit-field__input" id="structure-scene" :value="sc-1">
+          <option value="sc-4">
+            "sc-4"
+          <option value="sc-2">
+            "sc-2"
+          <option value="sc-3">
+            "sc-3"
+          <option value="sc-1">
+            "Утро"
+  <div class="modal__footer">
+    <button class="btn btn--outlined" type="button">
+      "Отмена"
+    <button class="btn" type="button">
+      "Сохранить"
+"
+`;
+
+exports[`add and delete > the add module dialog has no name field: POST …/units takes only id > requests 1`] = `
+[
+  "POST /book/b1/chapters/ch-0/scenes/sc-1/units {"id":"iu-new"}",
+  "GET /book/b1",
+]
+`;
+
 exports[`add and delete > the delete dialog of «chapter» > dialog 1`] = `
 "
 <div aria-label="Удалить главу?" aria-modal="true" class="modal" role="dialog">
@@ -238,7 +274,7 @@ exports[`add and delete > the delete dialog of «chapter» > dialog 1`] = `
     "Удалить главу?"
   <div class="modal__body">
     <p class="modal__notice">
-      "Вы уверены, что хотите удалить главу? Все её сцены и модули будут удалены вместе с ней. Несохранённые правки в нём тоже пропадут: 1."
+      "Вы уверены, что хотите удалить главу? Все её сцены и модули будут удалены вместе с ней. Несохранённые правки в ней тоже пропадут: 1."
   <div class="modal__footer">
     <button class="btn btn--outlined" type="button">
       "Отмена"
@@ -279,7 +315,7 @@ exports[`add and delete > the delete dialog of «locations» > dialog 1`] = `
     "Удалить локацию?"
   <div class="modal__body">
     <p class="modal__notice">
-      "Вы действительно хотите удалить эту локацию? Несохранённые правки в нём тоже пропадут: 1."
+      "Вы действительно хотите удалить эту локацию? Несохранённые правки в ней тоже пропадут: 1."
   <div class="modal__footer">
     <button class="btn btn--outlined" type="button">
       "Отмена"
@@ -312,7 +348,7 @@ exports[`add and delete > the delete dialog of «scene» > dialog 1`] = `
     "Удалить сцену?"
   <div class="modal__body">
     <p class="modal__notice">
-      "Вы уверены, что хотите удалить сцену? Все её модули будут удалены вместе с ней. Несохранённые правки в нём тоже пропадут: 1."
+      "Вы уверены, что хотите удалить сцену? Все её модули будут удалены вместе с ней. Несохранённые правки в ней тоже пропадут: 1."
   <div class="modal__footer">
     <button class="btn btn--outlined" type="button">
       "Отмена"
@@ -699,7 +735,7 @@ exports[`markup, desktop > tab «audio» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -717,7 +753,7 @@ exports[`markup, desktop > tab «audio» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -742,7 +778,7 @@ exports[`markup, desktop > tab «chapter» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -760,7 +796,7 @@ exports[`markup, desktop > tab «chapter» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -798,7 +834,7 @@ exports[`markup, desktop > tab «global» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -816,7 +852,7 @@ exports[`markup, desktop > tab «global» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -887,7 +923,7 @@ exports[`markup, desktop > tab «heroes» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -905,7 +941,7 @@ exports[`markup, desktop > tab «heroes» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -973,7 +1009,7 @@ exports[`markup, desktop > tab «locations» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -991,7 +1027,7 @@ exports[`markup, desktop > tab «locations» 1`] = `
         "Герои"
       <button class="edit-tabs__item edit-tabs__item--active" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -1090,7 +1126,7 @@ exports[`markup, desktop > tab «scene» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -1108,7 +1144,7 @@ exports[`markup, desktop > tab «scene» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -1237,7 +1273,7 @@ exports[`markup, desktop > tab «unit» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -1255,7 +1291,7 @@ exports[`markup, desktop > tab «unit» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -1582,7 +1618,7 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
             <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-inspector">
     <div class="edit-tabs">
-      <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
       <div class="edit-tabs__scroll-x">
@@ -1600,7 +1636,7 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
           "Герои"
         <button class="edit-tabs__item" type="button">
           "Локации"
-      <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
     <div class="edit-content">
@@ -2247,7 +2283,7 @@ exports[`markup, mobile > tab «audio» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -2265,7 +2301,7 @@ exports[`markup, mobile > tab «audio» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -2290,7 +2326,7 @@ exports[`markup, mobile > tab «chapter» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -2308,7 +2344,7 @@ exports[`markup, mobile > tab «chapter» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -2346,7 +2382,7 @@ exports[`markup, mobile > tab «global» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -2364,7 +2400,7 @@ exports[`markup, mobile > tab «global» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -2435,7 +2471,7 @@ exports[`markup, mobile > tab «heroes» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -2453,7 +2489,7 @@ exports[`markup, mobile > tab «heroes» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -2521,7 +2557,7 @@ exports[`markup, mobile > tab «locations» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -2539,7 +2575,7 @@ exports[`markup, mobile > tab «locations» 1`] = `
         "Герои"
       <button class="edit-tabs__item edit-tabs__item--active" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -2638,7 +2674,7 @@ exports[`markup, mobile > tab «scene» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -2656,7 +2692,7 @@ exports[`markup, mobile > tab «scene» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -2785,7 +2821,7 @@ exports[`markup, mobile > tab «unit» 1`] = `
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -2803,7 +2839,7 @@ exports[`markup, mobile > tab «unit» 1`] = `
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -3064,7 +3100,7 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
             <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-inspector">
     <div class="edit-tabs">
-      <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
       <div class="edit-tabs__scroll-x">
@@ -3082,7 +3118,7 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
           "Герои"
         <button class="edit-tabs__item" type="button">
           "Локации"
-      <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
     <div class="edit-content">
@@ -3557,7 +3593,7 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -3575,7 +3611,7 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -3594,7 +3630,7 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -3612,7 +3648,7 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -3647,7 +3683,7 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -3665,7 +3701,7 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -3762,7 +3798,7 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
 "
 <div class="edit-inspector">
   <div class="edit-tabs">
-    <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
     <div class="edit-tabs__scroll-x">
@@ -3780,7 +3816,7 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
         "Герои"
       <button class="edit-tabs__item" type="button">
         "Локации"
-    <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
   <div class="edit-content">
@@ -3886,7 +3922,7 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
         <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
   <div class="edit-inspector">
     <div class="edit-tabs">
-      <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
       <div class="edit-tabs__scroll-x">
@@ -3904,7 +3940,7 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
           "Герои"
         <button class="edit-tabs__item" type="button">
           "Локации"
-      <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
     <div class="edit-content">
@@ -3951,7 +3987,7 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
         <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
   <div class="edit-inspector">
     <div class="edit-tabs">
-      <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
       <div class="edit-tabs__scroll-x">
@@ -3969,7 +4005,7 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
           "Герои"
         <button class="edit-tabs__item" type="button">
           "Локации"
-      <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
     <div class="edit-content">
@@ -4016,7 +4052,7 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
         <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
   <div class="edit-inspector">
     <div class="edit-tabs">
-      <button aria-label="Scroll left" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
       <div class="edit-tabs__scroll-x">
@@ -4034,7 +4070,7 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
           "Герои"
         <button class="edit-tabs__item" type="button">
           "Локации"
-      <button aria-label="Scroll right" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
     <div class="edit-content">
@@ -4328,7 +4364,7 @@ exports[`requests > opening with no position goes to the first element > screen 
 <section class="page edit-page">
   <button class="gen-posbar edit-posbar" type="button">
     <span class="gen-posbar__label">
-      "Позиция не выбрана"
+      "Обложка"
   <div class="edit-preview">
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
@@ -4342,15 +4378,71 @@ exports[`requests > opening with no position goes to the first element > screen 
           <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
       <div class="edit-carousel">
         <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
-          <span class="edit-unit-card__icon">
-            <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
-              <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
-        <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
+        <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
+          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+          <span class="edit-unit-card__label">
+            "Обложка"
+          <span class="edit-unit-card__kind" data-page-kind="cover">
+            "Обложка"
+        <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
+          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+          <span class="edit-unit-card__kind" data-page-kind="chapter_title">
+            "Титул главы"
+    <div class="edit-panel edit-panel--timeline">
+      <button aria-expanded="true" class="edit-panel__strip" type="button">
+        <span class="edit-panel__title">
+          "Waveform редактор"
+        <span aria-hidden="true" class="edit-panel__chev">
+          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+      <div class="edit-timeline">
+        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+            <path d="M8 5v14l11-7z">
+        <div class="edit-timeline__wave">
+          <i data-wave="3000|1|none|fixed">
   <div class="edit-inspector">
     <div class="edit-content">
-      <div class="edit-empty-inline">
-        "Позиция не выбрана"
+      <div class="edit-card page-editor" data-page-id="pg-cover">
+        <div class="edit-card__head">
+          <span class="edit-card__title">
+            "Обложка"
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "Текст на странице"
+          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-cover|text" rows="4" :value="Повесть\\nИван Петров">
+        <label class="page-editor__check">
+          <input data-draft-key="page:pg-cover|noAudio" type="checkbox" :value="on">
+          "Без озвучки"
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "Текст для озвучки"
+          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-cover|audioText" rows="3" :value="Обложка">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "Голос"
+          <input class="edit-field__input" data-draft-key="page:pg-cover|voice" placeholder="narrator" type="text" :value="narrator">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "Стиль"
+          <input class="edit-field__input" data-draft-key="page:pg-cover|style" type="text" :value="s">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "Промпт картинки"
+          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-cover|prompt" rows="4" :value="p">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "Показывать без озвучки, секунд"
+          <input class="edit-field__input" data-draft-key="page:pg-cover|hold" inputmode="decimal" placeholder="5" type="text" :value="">
+        <div class="page-editor__hint">
+          "Пусто — по умолчанию (5 с). Число от 0 до 600."
+      <div class="edit-card cover-controls">
+        <div class="cover-controls__row">
+          <button class="btn btn--outlined btn--danger" type="button">
+            "Удалить обложку"
   <div class="edit-bottom">
     <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
       "Сохранено"
@@ -4365,6 +4457,9 @@ exports[`requests > opening with no position goes to the first element 1`] = `
 [
   "GET /config",
   "GET /book/b1",
+  "GET /book/b1",
+  "POST /book/b1/snapshot",
+  "GET /scene/b1/_pages/pg-cover/waveform?build_id=build_b1",
 ]
 `;
 
