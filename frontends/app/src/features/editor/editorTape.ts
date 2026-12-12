@@ -5,8 +5,8 @@
 // The order is the server's playback_order only; chapters[].scenes[] is read
 // as a dictionary of scene contents, never walked to find a neighbour. Page
 // labels are the server's too. Android twin: ui/EditorTape.kt.
-import type { BookData, BookScene, BookUnit } from '../../api/models';
-import { playbackOrder } from '../../api/models';
+import type { BookData, BookScene, BookUnit, PageKind } from '../../api/models';
+import { findPage, playbackOrder } from '../../api/models';
 
 export interface TapeUnit {
   kind: 'unit';
@@ -30,6 +30,10 @@ export interface TapePage {
   ownerChapterId: string | null;
   /** Ready server label («Обложка», «Титул: Глава первая»). */
   label: string;
+  /** The page kind of playback_order: the card's type badge. */
+  pageKind: PageKind | null;
+  /** The text on the page picture; null — the page has none. */
+  text: string | null;
   unitIndex: 0;
 }
 
@@ -52,7 +56,9 @@ export function buildEditorTape(book: BookData | null | undefined): TapeItem[] {
     if (el.kind === 'page') {
       tape.push({
         kind: 'page', key, chapterId, sceneId, pageId: sceneId,
-        ownerChapterId: el.chapter_id ?? null, label: el.label, unitIndex: 0,
+        ownerChapterId: el.chapter_id ?? null, label: el.label,
+        pageKind: el.page_kind ?? null, text: findPage(book, sceneId)?.text ?? null,
+        unitIndex: 0,
       });
       continue;
     }

@@ -493,6 +493,11 @@ button { font: inherit; color: inherit; }
   object-fit: contain;
   border-radius: var(--radius-sm);
 }
+/* The stage of an element without a picture gets the same paper as its card. */
+.edit-stage__paper { position: absolute; inset: 0; }
+.edit-stage__paper .edit-unit-card__paper { padding: 2rem 2rem 2.5rem; font-size: 1rem; }
+.edit-stage__paper .edit-unit-card__paper-first { font-size: 1.6rem; }
+.edit-stage__paper .edit-unit-card__paper-text { -webkit-line-clamp: 10; }
 .edit-stage__missing {
   display: inline-flex;
   align-items: center;
@@ -2643,6 +2648,62 @@ button { font: inherit; color: inherit; }
   font-weight: 500;
   padding: 2px 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* A card without a picture: the typed text on paper (page text, or the first
+   lines of a unit) instead of the image-off icon. Serif, line breaks as in the
+   text, cut with an ellipsis. The cover's first line is larger. */
+.edit-unit-card__paper {
+  position: absolute; inset: 0;
+  padding: 0.75rem 0.4rem 1.35rem;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: #f3ecd9; /* paper */
+  background-image: linear-gradient(180deg, #f7f1e1 0%, #eee5cf 100%);
+  color: #3c3325;
+  font-family: Georgia, 'Times New Roman', 'PT Serif', serif;
+  font-size: 0.6875rem; /* 11px */
+  line-height: 1.35;
+  text-align: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.edit-unit-card__paper-text {
+  /* -webkit-box + clamp cuts long text; pre-line keeps the typed line breaks */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.edit-unit-card__paper--unit .edit-unit-card__paper-text { -webkit-line-clamp: 3; }
+.edit-unit-card__paper-first {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 1rem; /* the cover's first line is larger */
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+/* The type badge of a page card — small, translucent, top-left; the status
+   badge stays at the bottom, so the two never cover each other. */
+.edit-unit-card__kind {
+  position: absolute; top: 0.3rem; left: 0.3rem; z-index: 2;
+  max-width: calc(100% - 0.6rem);
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 0.5625rem; /* 9px */
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 /* Audio timeline panel (MaterialCardView 12dp, colorSurfaceVariant) — its own

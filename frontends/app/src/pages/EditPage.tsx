@@ -2414,6 +2414,47 @@ function TapeImage({ src, alt = '', imgClass, missing, children }: {
   );
 }
 
+// The type badge of a page card: page_kind in words. An unknown (or missing)
+// kind still gets a word — the card is a page either way (VBOOK_V5_API.md §8).
+function pageKindLabel(kind: string | null | undefined): string {
+  switch (kind) {
+    case 'cover': return t('page_kind_cover');
+    case 'chapter_title': return t('page_kind_chapter_title');
+    case 'part_title': return t('page_kind_part_title');
+    case 'epigraph': return t('page_kind_epigraph');
+    default: return t('page_kind_unknown');
+  }
+}
+
+// The «paper» of a card without a picture: the page / unit text itself, serif,
+// line breaks as typed, cut with an ellipsis. The cover's first line is larger.
+function CardPaper({ text, cover, unit = false }: { text: string; cover: boolean; unit?: boolean }) {
+  const clean = text.replace(/\r\n?/g, '\n').trim();
+  const nl = clean.indexOf('\n');
+  const head = cover ? (nl >= 0 ? clean.slice(0, nl) : clean) : null;
+  const rest = head !== null ? clean.slice(head.length).replace(/^\n/, '') : clean;
+  return (
+    <div class={[`edit-unit-card__paper`, cover ? 'edit-unit-card__paper--cover' : '', unit ? 'edit-unit-card__paper--unit' : ''].filter(Boolean).join(' ')} aria-hidden="true">
+      {head !== null && <span class="edit-unit-card__paper-first">{head}</span>}
+      {rest && <span class="edit-unit-card__paper-text">{rest}</span>}
+    </div>
+  );
+}
+
+// What a card shows without a picture: a page and a unit with text get their
+// text on paper, anything else the image-off icon. The status badge stays.
+function CardMissing({ icon, item }: { icon: JSX.Element; item: TapeItem | null }) {
+  const text = item?.kind === 'page' ? item.text : item?.kind === 'unit' ? item.unit?.text : null;
+  return (
+    <>
+      {text?.trim()
+        ? <CardPaper text={text} cover={item?.kind === 'page' && item.pageKind === 'cover'} unit={item?.kind === 'unit'} />
+        : icon}
+      <span class="edit-unit-card__label">{t('iu_not_generated')}</span>
+    </>
+  );
+}
+
 // ── Carousel card — preview image + missing overlay. The card's height is
 // driven by the <img> itself (block, width:100%, height:auto): the browser
 // preserves the image's own aspect ratio natively, so portrait images always
@@ -2438,13 +2479,18 @@ function CarouselCard({ kind, bid, bld, item, onClick }: {
       onKeyDown={item ? (e) => { if (e.key === 'Enter' || e.key === ' ') onClick(); } : undefined}
     >
       {item ? (
-        <TapeImage
-          src={tapeImageUrl(bid, bld, item, 'preview')}
-          imgClass="edit-unit-card__img"
-          missing={<>{icon}<span class="edit-unit-card__label">{t('iu_not_generated')}</span></>}
-        >
-          {kind === 'current' && <span class="edit-unit-card__label">{tapeItemLabel(item)}</span>}
-        </TapeImage>
+        <>
+          <TapeImage
+            src={tapeImageUrl(bid, bld, item, 'preview')}
+            imgClass="edit-unit-card__img"
+            missing={<CardMissing icon={icon} item={item} />}
+          >
+            {kind === 'current' && <span class="edit-unit-card__label">{tapeItemLabel(item)}</span>}
+          </TapeImage>
+          {item.kind === 'page' && (
+            <span class="edit-unit-card__kind" data-page-kind={item.pageKind ?? 'unknown'}>{pageKindLabel(item.pageKind)}</span>
+          )}
+        </>
       ) : kind === 'current' ? icon : null}
     </div>
   );
@@ -2480,7 +2526,11 @@ function DesktopStage({ bid, bld, items, current, onZoom, onJump }: {
               src={tapeImageUrl(bid, bld, current, 'preview')}
               alt={tapeItemLabel(current)}
               imgClass="edit-stage__img"
-              missing={<span class="edit-stage__missing"><IconImageOff width={32} height={32} /></span>}
+              missing={
+                <div class="edit-stage__paper">
+                  <CardMissing icon={<span class="edit-stage__missing"><IconImageOff width={32} height={32} /></span>} item={current} />
+                </div>
+              }
             />
             <span class="edit-stage__zoom-hint" aria-hidden="true"><IconFullscreen width={18} height={18} /></span>
           </button>

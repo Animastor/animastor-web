@@ -51,7 +51,9 @@ describe('EditPage on a page position', () => {
   it('shows the carousel with the page picture of scene-media and the page panel, no tabs', async () => {
     const c = await open('_pages', 'pg-pro');
     expect(card(c, 'current').querySelector('img')!.getAttribute('src')).toBe('/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1');
-    expect(card(c, 'current').textContent).toBe('Титул: Пролог');
+    expect(card(c, 'current').querySelector('.edit-unit-card__label')!.textContent).toBe('Титул: Пролог');
+    expect(card(c, 'current').querySelector('.edit-unit-card__kind')!.textContent).toBe('Титул главы');
+    expect(card(c, 'current').querySelector('.edit-unit-card__paper')).toBeNull();
     expect(card(c, 'prev').dataset.tapeKey).toBe('_pages:pg-cover');
     expect(card(c, 'next').dataset.tapeKey).toBe('ch-0:sc-1:0');
     expect(c.querySelector('[data-page-id="pg-pro"]')).toBeTruthy();
@@ -66,7 +68,8 @@ describe('EditPage on a page position', () => {
     expect(c.querySelector('.zoom__img')!.getAttribute('src')).toBe('/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1');
     expect(c.querySelector('.zoom__label')!.textContent).toBe('Обложка');
     fireEvent.error(card(c, 'current').querySelector('img')!);
-    expect(card(c, 'current').textContent).toBe('Не сгенерировано');
+    expect(card(c, 'current').querySelector('.edit-unit-card__label')!.textContent).toBe('Не сгенерировано');
+    expect(card(c, 'current').querySelector('.edit-unit-card__kind')!.textContent).toBe('Обложка');
   });
 
   it('crosses page → scene → page and seeks the player by the media pair', async () => {
@@ -98,6 +101,55 @@ describe('EditPage on a page position', () => {
   it('opens on the first element of playback_order when nothing is selected', async () => {
     render(<EditPage />);
     await waitFor(() => expect(position.value).toMatchObject({ chapterId: '_pages', sceneId: 'pg-cover' }));
+  });
+});
+
+// The card of a page: a picture, or the page text on paper — the type badge is
+// on every page card, the status badge stays (VBOOK_V5_API.md §8).
+describe('page cards', () => {
+  it('without a picture the card shows the page text on paper, the status and the kind', async () => {
+    const c = await open('_pages', 'pg-pro');
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    fireEvent.error(card(c, 'current').querySelector('img')!);
+    const current = card(c, 'current');
+    const paper = current.querySelector('.edit-unit-card__paper')!;
+    expect(paper.textContent).toBe('Титул: Пролог');
+    expect(paper.className).not.toContain('--cover');
+    expect(current.querySelector('.edit-unit-card__label')!.textContent).toBe('Не сгенерировано');
+    expect(current.querySelector('.edit-unit-card__kind')!.textContent).toBe('Титул главы');
+  });
+
+  it('the cover card keeps its text and puts its first line larger', async () => {
+    h.book = tapeBook();
+    const book = h.book as ReturnType<typeof tapeBook>;
+    book.book!.cover!.text = 'Повесть о дальней дороге\nИван Петров';
+    const c = await open('_pages', 'pg-cover');
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    fireEvent.error(card(c, 'current').querySelector('img')!);
+    const current = card(c, 'current');
+    const paper = current.querySelector('.edit-unit-card__paper')!;
+    expect(paper.className).toContain('--cover');
+    expect(paper.querySelector('.edit-unit-card__paper-first')!.textContent).toBe('Повесть о дальней дороге');
+    expect(paper.querySelector('.edit-unit-card__paper-text')!.textContent).toBe('Иван Петров');
+    expect(current.querySelector('.edit-unit-card__label')!.textContent).toBe('Не сгенерировано');
+  });
+
+  it('the type badge names every page kind; an unknown kind is «Страница»', async () => {
+    const kinds: Array<[string, string]> = [
+      ['pg-cover', 'Обложка'], ['pg-pro', 'Титул главы'], ['pg-part', 'Титул части'], ['pg-epi', 'Эпиграф'],
+    ];
+    for (const [pageId, label] of kinds) {
+      const c = await open('_pages', pageId);
+      expect(card(c, 'current').querySelector('.edit-unit-card__kind')!.textContent).toBe(label);
+      cleanup();
+      clearPosition();
+    }
+    h.book = tapeBook();
+    (h.book as ReturnType<typeof tapeBook>).playback_order!.forEach((o) => {
+      if (o.gen_scene_id === 'pg-epi') o.page_kind = 'preface' as never;
+    });
+    const c = await open('_pages', 'pg-epi');
+    expect(card(c, 'current').querySelector('.edit-unit-card__kind')!.textContent).toBe('Страница');
   });
 });
 
