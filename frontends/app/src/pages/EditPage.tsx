@@ -44,6 +44,8 @@ import type {
 import { PAGES_CHAPTER, findPage, firstElementPosition, formatPositionLabel, positionLabels } from '../api/models';
 import { buildEditorTape, tapeIndexOf, tapeSection } from '../features/editor/editorTape';
 import type { TapeItem } from '../features/editor/editorTape';
+import { buildScenePatch, changedKeys, seedField } from '../features/editor/sceneSave';
+import type { SceneSaveTab } from '../features/editor/sceneSave';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
 import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
@@ -94,6 +96,7 @@ interface StoredDraft {
   unitIndex: number;
   tab: number;
   fv: Record<string, string>;
+  base: Record<string, string>;
   blocks: OverrideBlock[];
 }
 let storedDraft: StoredDraft | null = null;
@@ -212,6 +215,8 @@ export function EditPage(props: { path?: string }) {
 
   // Field values shared across tabs for the current scene (fieldValues map).
   const fieldValues = useRef<Record<string, string>>({});
+  // The server values the fields started from — Save sends only the difference.
+  const fieldBase = useRef<Record<string, string>>({});
   const [saveDirty, setSaveDirty] = useState(false);
   const saveDirtyRef = useRef(false);
   // Forces the per-field char counter to re-render on EVERY keystroke: markDirty
@@ -328,6 +333,7 @@ export function EditPage(props: { path?: string }) {
     setCurrentChIndex(0);
     setCurrentScIndex(0);
     fieldValues.current = {};
+    fieldBase.current = {};
     setOverrideBlocks([]);
     blocksSceneKey.current = null;
     setPosLabel(t('navigate_no_position'));
@@ -462,6 +468,7 @@ export function EditPage(props: { path?: string }) {
     const bId = bookIdSignal.value;
     if (!bId) return;
     fieldValues.current = {};
+    fieldBase.current = {};
     saveDirtyRef.current = false;
     setSaveDirty(false);
     setOverrideBlocks([]);
@@ -489,7 +496,7 @@ export function EditPage(props: { path?: string }) {
   //    Mobile keeps the Android 1:1 discard behaviour (no prompt).
   const draftSnapshot = useRef<{
     chapterId: string | null; sceneId: string | null; unitIndex: number;
-    tab: number; fv: Record<string, string>; blocks: OverrideBlock[];
+    tab: number; fv: Record<string, string>; base: Record<string, string>; blocks: OverrideBlock[];
   } | null>(null);
   const [draftRecoverOpen, setDraftRecoverOpen] = useState(false);
 
@@ -519,6 +526,7 @@ export function EditPage(props: { path?: string }) {
       && stored.unitIndex === p.unitIndex;
     if (samePosition) {
       fieldValues.current = { ...stored.fv };
+      fieldBase.current = { ...stored.base };
       setOverrideBlocks(stored.blocks);
       blocksSceneKey.current = null;
       preserveBlocksRef.current = true;
@@ -545,6 +553,7 @@ export function EditPage(props: { path?: string }) {
         unitIndex: p.unitIndex,
         tab: tabRef.current,
         fv: { ...fieldValues.current },
+        base: { ...fieldBase.current },
         blocks: overrideBlocksRef.current.map((b) => ({ charId: b.charId, fields: { ...b.fields } })),
       });
     };
@@ -590,6 +599,7 @@ export function EditPage(props: { path?: string }) {
           unitIndex: prev.unitIndex,
           tab,
           fv: { ...fieldValues.current },
+          base: { ...fieldBase.current },
           blocks: overrideBlocks.map((b) => ({ charId: b.charId, fields: { ...b.fields } })),
         };
         setDraftRecoverOpen(true);
@@ -598,6 +608,7 @@ export function EditPage(props: { path?: string }) {
       // fieldValues.clear() on unit moves as well as scene changes) — 1:1. The
       // snapshot above preserves the desktop draft for the recover path.
       fieldValues.current = {};
+      fieldBase.current = {};
       saveDirtyRef.current = false;
       setSaveDirty(false);
       if (p.chapterId != null && p.sceneId != null) {
@@ -992,6 +1003,7 @@ export function EditPage(props: { path?: string }) {
     draftSnapshot.current = null;
     setDraftRecoverOpen(false);
     fieldValues.current = { ...snap.fv };
+    fieldBase.current = { ...snap.base };
     setOverrideBlocks(snap.blocks);
     blocksSceneKey.current = null;
     preserveBlocksRef.current = true;
@@ -1186,36 +1198,15 @@ export function EditPage(props: { path?: string }) {
 
     setSaveLoading(true, true);
     try {
-      let fields: Record<string, string> = {};
-      const body: Record<string, unknown> = { fields };
-
-      if (tab === CHAPTER_TAB) {
-        // Chapter-level fields only — the chapter name `title` (VBook 5). The
-        // title page is NOT rebuilt by this: «Пересобрать титул» does it.
-        const chapterTitle = fv['chapter_title']?.trim();
-        if (chapterTitle) body['title'] = chapterTitle;
-      } else if (tab === SCENE_TAB) {
-        const sceneKeys = ['scene_title', 'type', 'style', 'participants', 'location.id', 'env.time', 'env.lighting', 'env.weather', 'env.mood', 'env.atmosphere', 'env.country', 'env.epoch'];
-        sceneKeys.forEach((k) => { if (k in fv) fields[k] = fv[k]; });
-      } else if (tab === AUDIO_TAB) {
-        // Fixed routing deviation: write scene.audio.* (Android sends "voice"/
-        // "full_text" which the server places at scene.voice — never read back).
-        if ('voice' in fv) fields['audio.voice'] = fv['voice'];
-        if ('full_text' in fv) fields['audio.full_text'] = fv['full_text'];
-      } else if (tab === UNITS_TAB) {
-        const p = positionSignal.value;
-        const units = sc.units ?? [];
-        const u = units[p.unitIndex];
-        if (u) {
-          body['unit_id'] = u.id ?? null;
-          ['text', 'audio.speaker', 'audio.text', 'image.shot', 'image.prompt', 'image.negative', 'video.action'].forEach((k) => {
-            if (k in fv) fields[k] = fv[k];
-          });
-        }
-      }
-
-      if (Object.keys(fields).length > 0 || body['title']) {
+      // Only the changed fields of the active tab; unit_id — on the Unit tab
+      // only (features/editor/sceneSave). Nothing changed → no request.
+      const saveTab: SceneSaveTab = tab === CHAPTER_TAB ? 'chapter' : tab === SCENE_TAB ? 'scene' : tab === AUDIO_TAB ? 'audio' : 'unit';
+      const base = fieldBase.current; // a navigation during the request replaces the ref, not this object
+      const body = buildScenePatch(saveTab, fv, base, sc.units?.[positionSignal.value.unitIndex]?.id ?? null);
+      if (body) {
+        const sent = changedKeys(saveTab, fv, base).map((k) => [k, fv[k]] as const);
         await patchJson(`/book/${encodeURIComponent(bId)}/scene/${encodeURIComponent(chapterId)}/${encodeURIComponent(sceneId)}`, body);
+        sent.forEach(([k, v]) => { base[k] = v; });
       }
 
       // Scene character passport overrides — separate PATCH WITHOUT unit_id so the
@@ -1585,7 +1576,7 @@ export function EditPage(props: { path?: string }) {
   const sectionLabel = (text: string): JSX.Element => <div class="edit-section">{text}</div>;
 
   const inputCard = (label: string, value: string, multiline: boolean, storeKey: string, maxLength?: number): JSX.Element => {
-    if (!(storeKey in fieldValues.current)) fieldValues.current[storeKey] = value;
+    seedField(fieldValues.current, fieldBase.current, storeKey, value);
     const currentLen = (fieldValues.current[storeKey] ?? '').length;
     // Values containing line breaks MUST use a multiline textarea — a single-line
     // <input type="text"> strips "\n" on render ("С.А. Хабаров\n\nЗа пределами

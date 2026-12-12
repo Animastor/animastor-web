@@ -3,6 +3,14 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-12 — сохранение редактора: только изменённые поля (ветка `fix/editor-save-fix`)
+
+- Нормативно — `animastor-docs` `architecture/ANDROID_WEB_PARITY.md` (решение 2026-12-12), android 0.7.4 (35).
+- `features/editor/sceneSave.ts` (новый): тело PATCH вкладок «Глава» / «Сцена» / «Аудио» / «Модуль» — разница с
+  загруженными значениями. Без изменений запрос не уходит: `audio.full_text` не пересобирается, слои не устаревают.
+- Юнит без `id` не сохраняется (раньше его поля ушли бы в сцену). Backend и `@animastor/web-editor` не менялись.
+- Тесты: `sceneSave.test.ts`, `EditPage.save.test.tsx`.
+
 ## 2026-12-12 — карточка героя: устаревший референс (ветка `feat/hero-reference-staleness`)
 
 - Нормативно — `animastor-docs` `architecture/IMAGE_REFERENCES.md` §7.1, `05-frontend/HERO_CARD.md` §6; паритет —
