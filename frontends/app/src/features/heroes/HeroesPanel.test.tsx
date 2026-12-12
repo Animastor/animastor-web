@@ -471,8 +471,35 @@ describe('hero sheet', () => {
     const stale: Hero = { ...yura, voice: { ...yura.voice!, reference_outdated: true } };
     const { container } = mount([stale, narrator]);
     fireEvent.click(tile(container, 'Юра'));
-    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-outdated"]')?.textContent).toBe('тембр изменён'));
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-outdated"]')?.textContent).toBe('Голос изменился — референс устарел'));
     expect(container.querySelector('.hero-ref__head [data-testid="hero-ref-outdated"]')).not.toBeNull();
+  });
+
+  it('a stale reference is muted and locks nothing: «Перегенерировать» sends the one design command of this click, the old file stays', async () => {
+    const stale: Hero = { ...yura, voice: { ...yura.voice!, reference_outdated: true, reference_freshness: 'stale', reference_warning: 'reference_passport_changed' } };
+    mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [ready('c2.wav')], reference_outdated: true }));
+    const { container } = mount([stale, narrator]);
+    fireEvent.click(tile(container, 'Юра'));
+    const voice = () => container.querySelector('[data-testid="hero-voice-reference"]') as HTMLElement;
+    await waitFor(() => expect(button(voice(), 'Перегенерировать')).toBeDefined());
+    expect(voice().querySelector('.hero-ref__pinned--stale audio')).not.toBeNull();
+    expect(voice().textContent).not.toContain('сначала открепите');
+    await waitFor(() => expect(button(voice(), 'Сделать референсом')).toBeDefined());
+    expect(mock('designVoiceCandidates')).not.toHaveBeenCalled();
+    fireEvent.click(button(voice(), 'Перегенерировать'));
+    await waitFor(() => expect(mock('designVoiceCandidates')).toHaveBeenCalledTimes(1));
+    expect(mock('designVoiceCandidates').mock.calls[0][2]).toMatchObject({ kind: 'user_click', source: 'hero_card.voice_design' });
+    expect(mock('clearVoiceReference')).not.toHaveBeenCalled();
+    expect(mock('deleteVoiceCandidate')).not.toHaveBeenCalled();
+  });
+
+  it('an uploaded sample with a changed voice text: only the warning, it stays pinned', async () => {
+    const own: Hero = { ...yura, voice: { ...yura.voice!, reference_freshness: 'user_uploaded', reference_warning: 'reference_passport_changed' } };
+    const { container } = mount([own, narrator]);
+    fireEvent.click(tile(container, 'Юра'));
+    await waitFor(() => expect(container.querySelector('[data-testid="hero-ref-passport-changed"]')).not.toBeNull());
+    expect(container.querySelector('[data-testid="hero-ref-outdated"]')).toBeNull();
+    expect(container.querySelector('.hero-ref__pinned--stale')).toBeNull();
   });
 
   it('a server without reference endpoints degrades the block, not the card', async () => {
@@ -552,7 +579,9 @@ describe('hero looks', () => {
     expect(cards.map((c) => c.getAttribute('data-look'))).toEqual(['base', 'coat', 'beard', 'scar']);
     expect(cards[1].textContent).toContain('как базовый');      // Р10: coat uses the base portrait
     expect(cards[2].textContent).toContain('готов');
-    expect(cards[3].textContent).toContain('внешность изменена');
+    expect(cards[3].textContent).toContain('Внешность изменилась — референс устарел');
+    expect(cards[3].querySelector('img')?.className).toContain('hero-ref-stale');
+    expect(cards[2].querySelector('img')?.className).not.toContain('hero-ref-stale');
   });
 
   it('candidates: human verdicts, the uploaded badge and one explicit generation command', async () => {
@@ -602,8 +631,21 @@ describe('hero looks', () => {
   it('an outdated portrait does not lock the commands (the server locks only state ok)', async () => {
     mock('listImageCandidates').mockImplementation(async () => ({ ...imageCandidatesFixture, reference_state: 'outdated' }));
     const { block } = await look(yuraWithPortraits, 'scar');
-    await waitFor(() => expect(button(block(), 'Создать портреты')).toBeDefined());
-    expect(block().textContent).toContain('создайте портрет заново');
+    await waitFor(() => expect(button(block(), 'Перегенерировать')).toBeDefined());
+    expect(block().textContent).toContain('Внешность изменилась — референс устарел');
+    expect(block().querySelector('img.hero-img-cands__pinned.hero-ref-stale')).not.toBeNull();
+    fireEvent.click(button(block(), 'Перегенерировать'));
+    await waitFor(() => expect(mock('createImageCandidates')).toHaveBeenCalledTimes(1));
+    expect(mock('clearImageReference')).not.toHaveBeenCalled();
+    expect(mock('deleteImageCandidate')).not.toHaveBeenCalled();
+  });
+
+  it('an uploaded portrait with a changed appearance: only the warning', async () => {
+    mock('listImageCandidates').mockImplementation(async () => ({ ...imageCandidatesFixture, reference_freshness: 'user_uploaded', reference_warning: 'reference_passport_changed' }));
+    const { block } = await look(yuraWithPortraits, 'beard');
+    await waitFor(() => expect(block().querySelector('[data-testid="hero-img-passport-changed"]')).not.toBeNull());
+    expect(block().querySelector('.hero-ref-stale')).toBeNull();
+    expect(button(block(), 'Снять')).toBeDefined();
   });
 
   it('Р10: a look on the base appearance offers no series and no unpin — with or without a base portrait', async () => {

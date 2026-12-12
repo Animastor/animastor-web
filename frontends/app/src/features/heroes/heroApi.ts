@@ -10,7 +10,7 @@
 import { ApiError, deleteJson, getJson, mediaUrl, patchJson, postForm, postJson } from '../../api/client';
 import { t, tf } from '../../app/i18n';
 import { episodicKey } from './heroModel';
-import type { DirtyScene, Hero, HeroRule, ImageCandidatesResponse, LookAssignment, LookFields, VoiceReference } from './heroModel';
+import type { DirtyScene, Hero, HeroRule, ImageCandidatesResponse, LookAssignment, LookFields, RefFreshness, VoiceReference } from './heroModel';
 
 const book = (bookId: string): string => `/book/${encodeURIComponent(bookId)}`;
 const hero = (bookId: string, heroId: string): string => `${book(bookId)}/heroes/${encodeURIComponent(heroId)}`;
@@ -196,6 +196,8 @@ export interface VoiceCandidatesResponse {
   reference_status?: string;
   /** The pinned reference was made from another timbre (designed only). */
   reference_outdated?: boolean;
+  reference_freshness?: RefFreshness | null;
+  reference_warning?: string | null;
   /** The pinned reference was accepted by a person past a failed check. */
   reference_verification_override?: boolean;
   /** AUTO_VOICE_REFERENCE.md (2026-12-06) */

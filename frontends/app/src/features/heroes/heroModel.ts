@@ -9,6 +9,18 @@
 
 export type RefState = 'ok' | 'missing' | 'mismatch' | 'outdated';
 
+/**
+ * IMAGE_REFERENCES.md §7.1, computed by the server: stale — made from another passport text,
+ * generation does not use it; user_uploaded — a person's file, always used. The warning
+ * reference_passport_changed — the text differs (for an uploaded one — only a note).
+ */
+export type RefFreshness = 'fresh' | 'stale' | 'user_uploaded';
+
+/** An uploaded reference whose passport text changed since: only a warning, nothing is unpinned. */
+export function passportChangedNote(freshness: unknown, warning: unknown): boolean {
+  return freshness === 'user_uploaded' && warning === 'reference_passport_changed';
+}
+
 export interface HeroPassport {
   appearance?: string | null;
   clothes?: string | null;
@@ -43,6 +55,8 @@ export interface HeroVoice {
    * another timbre (owner's decision 18.11). Nothing regenerates by itself.
    */
   reference_outdated?: boolean | null;
+  reference_freshness?: RefFreshness | null;
+  reference_warning?: string | null;
   [key: string]: unknown;
 }
 
@@ -92,6 +106,8 @@ export interface HeroImageRef {
   appearance_sha256?: string | null;
   /** Computed by the server, never stored. */
   state?: RefState | null;
+  freshness?: RefFreshness | null;
+  warning?: string | null;
   [key: string]: unknown;
 }
 
@@ -1054,6 +1070,8 @@ export interface ImageCandidatesResponse {
   ref_look?: string | null;
   reference?: HeroImageRef | null;
   reference_state?: RefState | string | null;
+  reference_freshness?: RefFreshness | null;
+  reference_warning?: string | null;
   reference_origin?: 'auto' | string | null;
   reference_auto_verdict?: string | null;
   reference_broken?: boolean;

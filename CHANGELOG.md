@@ -3,6 +3,14 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-12 — карточка героя: устаревший референс (ветка `feat/hero-reference-staleness`)
+
+- Нормативно — `animastor-docs` `architecture/IMAGE_REFERENCES.md` §7.1, `05-frontend/HERO_CARD.md` §6; паритет —
+  `architecture/ANDROID_WEB_PARITY.md` (решение 2026-12-12), android 0.7.3 (34).
+- `stale`: портрет / плеер приглушены, «Внешность изменилась — референс устарел» / «Голос изменился — референс устарел»,
+  «Перегенерировать»; команды голоса и закрепление доступны без «Открепить». Загруженный — предупреждение, без снятия.
+- i18n ru/en: `hero_stale_regenerate`, `hero_ref_passport_changed`, `hero_img_passport_changed`. `@animastor/web-*` не менялись.
+
 ## 2026-12-12 — история чата ИИ-ассистента (ветка `fix/assistant-chat-history`)
 
 - Нормативно — `animastor-docs` `architecture/AI_ASSISTANT_HISTORY.md`, паритет —
