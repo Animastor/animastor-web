@@ -30,7 +30,6 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   const [selection, setSelection] = useState<{ startMs: number; endMs: number } | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const originalTimings = useRef<Record<string, [number, number]>>({});
-  const timelineDirty = useRef(false);
   const playbackPos = useSignal(-1);
   const audioEl = useRef<HTMLAudioElement | null>(null);
   const rafId = useRef<number | null>(null);
@@ -57,6 +56,10 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     setSelection(null);
     setTimelineVisible(false);
   }, [stopPlaybackInternal]);
+
+  // Leaving the editor stops the sound: the element is detached, so nothing
+  // else would pause it.
+  useEffect(() => stopPlaybackInternal, [stopPlaybackInternal]);
 
   // ── Timeline: waveform + timings in parallel (loadTimelineData) ──
   const loadTimelineData = useCallback(async () => {
@@ -184,13 +187,11 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
       const td2 = { ...td, units: updatedUnits };
       timingDataRef.current = td2;
       updateSelectionFromTimings(td2);
-      timelineDirty.current = false;
     } catch { /* keep local state — Android swallows the error */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentChIndex, currentScIndex, bookData]);
 
   const handleRangeChangeEnd = useCallback(() => {
-    timelineDirty.current = true;
     void saveTimings();
   }, [saveTimings]);
 
