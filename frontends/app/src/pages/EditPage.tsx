@@ -1,46 +1,38 @@
-// EditPage — 1:1 with EditFragment.kt + fragment_edit.xml (stage 6).
-//  - Position bar (include_position_bar) → /navigate on tap; label from
-//    bookData + ActivePosition, unitCount shown on the right.
-//  - Carousel: prev/current/next over the editor tape (features/editor/editorTape:
-//    playback_order — a scene gives its units, a page gives ONE element); IU previews
-//    (GET /preview/...?build_id=); the img sits in normal flow (width:100%,
-//    height:auto) so its own aspect ratio sets the card height — portrait
-//    images always get portrait cards (Android loadPreviewImage parity),
-//    "Не сгенерировано" overlay.
-//  - Audio timeline panel: play/stop (scene audio via /scene/.../audio), the
-//    WaveformView canvas (lib/waveform.tsx, R10) with draggable range handles,
-//    and a reset-to-original button. Drag preview is local; PUT /timings on
-//    release applies the server-side cascade (N2, 1:1).
-//  - 7 property tabs (Global/Chapter/Scene/Audio/Unit/Heroes/Locations) with
-//    scroll indicators; default tab = Unit (index 4). Heroes = grid of hero
-//    cards + the hero sheet (features/heroes, VBook v4 «файл на героя»).
-//  - Field editors per tab (inputCard/readOnlyCard ports), the page panel and
-//    the hero card edit ONE draft of the whole book (features/editor/draftStore,
-//    EDITOR_LAYOUT_V2.md §6): it survives units, tabs, routes and a reload.
-//  - ONE «Сохранить» sends it (features/editor/draftSave): one request per
-//    target, changed fields only, then one GET /book.
-//  - Position changes (Navigate/AI) reload the editor; unit navigation calls
-//    playbackStore.seekToPosition like the Android carousel.
+// EditPage — 1:1 with EditFragment.kt + fragment_edit.xml (stage 6). Here is
+// only the composition of the screen; the parts live in features/editor:
+//  - carousel/ — the cards (mobile), the stage with the rail (desktop), the
+//    zoom. The img sits in normal flow (width:100%, height:auto) so its own
+//    aspect ratio sets the card height (Android loadPreviewImage parity);
+//  - timeline/ — waveform, play/stop, range handles, reset;
+//  - fields/ — the fields of every property tab and of a page. All of them, and
+//    the hero card, edit ONE draft of the whole book (draftStore,
+//    EDITOR_LAYOUT_V2.md §6): it survives units, tabs, routes and a reload;
+//  - hooks/ — useEditorBook (reading and following the book), useTapeNavigation
+//    (the position on the editor tape), useTimeline, useDraftSave (ONE
+//    «Сохранить»: a request per target, changed fields only, one GET /book),
+//    useEntityDialogs (add / delete), usePanels, useTabStrip, useImageZoom;
+//  - editorTabs.ts — the 7 property tabs; the default is the unit.
+// Position changes (Navigate/AI) reload the editor; unit navigation calls the
+// player's seekToPosition like the Android carousel. This page is the only
+// editor file that imports the Player package (player-contour.guard).
 
 import type { JSX } from 'preact';
-import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
-import { deleteJson, getJson, postJson } from '../api/client';
-import { HeroesPanel } from '../features/heroes/HeroesPanel';
-import { assignLook } from '../features/heroes/heroApi';
-import { UnsupportedBook } from '../features/heroes/BookProblems';
-import type {
-  BookData, BookScene,
-} from '../api/models';
+import { useRef } from 'preact/hooks';
+import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
+import { EntityAddButton } from '@animastor/web-editor';
 import { PAGES_CHAPTER } from '../api/models';
+import { useDesktopShell } from '../app/desktop';
+import { editorPorts } from '../app/editorAdapters';
+import { t } from '../app/i18n';
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconSave } from '../app/icons';
+import { navigate } from '../app/router';
 import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { ZoomDialog } from '../features/editor/carousel/ZoomDialog';
 import { DraftStatus, SaveResult } from '../features/editor/DraftControls';
-import { targets } from '../features/editor/draftFields';
 import { saving } from '../features/editor/draftSave';
-import {
-  countTargets, draftCount, dropTargets,
-} from '../features/editor/draftStore';
+import { draftCount } from '../features/editor/draftStore';
+import { EditorDialogs } from '../features/editor/EditorDialogs';
 import { editorTab } from '../features/editor/editorPlace';
 import { AUDIO_TAB, CHAPTER_TAB, GLOBAL_TAB, HEROES_TAB, LOCATIONS_TAB, SCENE_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
 import { AudioFields } from '../features/editor/fields/AudioFields';
@@ -53,26 +45,17 @@ import { SceneFields } from '../features/editor/fields/SceneFields';
 import { UnitFields } from '../features/editor/fields/UnitFields';
 import { useDraftSave } from '../features/editor/hooks/useDraftSave';
 import { useEditorBook } from '../features/editor/hooks/useEditorBook';
+import { useEntityDialogs } from '../features/editor/hooks/useEntityDialogs';
 import { useImageZoom } from '../features/editor/hooks/useImageZoom';
 import { usePanels } from '../features/editor/hooks/usePanels';
 import { useTabStrip } from '../features/editor/hooks/useTabStrip';
 import { useTapeNavigation } from '../features/editor/hooks/useTapeNavigation';
 import { useTimeline } from '../features/editor/hooks/useTimeline';
 import { TimelinePanel } from '../features/editor/timeline/TimelinePanel';
-import { structureTargets } from '../features/editor/structureTarget';
-import type { StructureDeleteTarget } from '../features/editor/structureTarget';
-import { t, tf } from '../app/i18n';
-import { navigate } from '../app/router';
-import { useDesktopShell } from '../app/desktop';
-import {
-  bookId as bookIdSignal, buildId as buildIdSignal,
-} from '../state/generateStore';
+import { UnsupportedBook } from '../features/heroes/BookProblems';
+import { HeroesPanel } from '../features/heroes/HeroesPanel';
+import { bookId as bookIdSignal, buildId as buildIdSignal } from '../state/generateStore';
 import { navigateTo, position as positionSignal } from '../state/positionStore';
-import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
-import { DeleteConfirmDialog, ENTITY_SCHEMAS, EntityAddButton, EntityEditorDialog, StructureAddDialog, chapterId as genChapterId, sceneId as genSceneId, unitId as genUnitId } from '@animastor/web-editor';
-import type { EntityKind, StructureKind, StructureParentOption } from '@animastor/web-editor';
-import { editorPorts } from '../app/editorAdapters';
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconSave } from '../app/icons';
 
 export function EditPage(props: { path?: string }) {
   void props;
@@ -95,27 +78,12 @@ export function EditPage(props: { path?: string }) {
   const setTab = (i: number): void => { editorTab.value = i; };
   const saveBusy = saving.value;
 
-  // Entity Add/Delete (Characters / Locations / Voices tables) — one reusable
-  // schema-driven pattern; both dialogs share the busy/error state since only
-  // one is open at a time.
-  const [entityAddKind, setEntityAddKind] = useState<EntityKind | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<{ kind: EntityKind; id: string } | null>(null);
-  const [entityBusy, setEntityBusy] = useState(false);
-  const [entityError, setEntityError] = useState<string | null>(null);
-
-  // Structure Add/Delete (chapters / scenes / units — the editor hierarchy).
-  // Reuses the entity busy/error state: only one dialog is open at a time.
-  const [structureAddKind, setStructureAddKind] = useState<StructureKind | null>(null);
-  // Readonly id preview for the open add dialog (generated client-side, the
-  // server keeps it when unique and otherwise regenerates it).
-  const [structurePreviewId, setStructurePreviewId] = useState('');
-  const [structureDelete, setStructureDelete] = useState<StructureDeleteTarget | null>(null);
-
   const { carouselCollapsed, setCarouselCollapsed, timelineCollapsed, setTimelineCollapsed } = usePanels();
 
   const bid = bookIdSignal.value;
   const bld = buildIdSignal.value;
-  const currentScene = (): BookScene | null => chapters[currentChIndex]?.scenes?.[currentScIndex] ?? null;
+  const chapter = chapters[currentChIndex];
+  const scene = chapter?.scenes?.[currentScIndex] ?? null;
 
   const {
     pageId, page, currentItem, carousel, railItems, navigateUnit, jumpToTapeItem, openPlace, goToScene,
@@ -125,238 +93,14 @@ export function EditPage(props: { path?: string }) {
   const save = useDraftSave(openPlace);
   const { tabsScrollRef, canScrollLeft, canScrollRight, scrollTabs, updateTabScrollIndicators } = useTabStrip(tab);
 
-  // ── Entity add/delete (Locations; heroes live on the hero card) ──
-  // Save/delete go through the dedicated backend endpoints (POST/DELETE
-  // /locations); after success the canonical book data is
-  // re-fetched so the table updates without a manual page reload. The id stays
-  // free-form here — the server transliterates non-canonical input via the
-  // existing backend utility (never duplicated on the client).
-  const entityCollection = useCallback((kind: EntityKind): string =>
-    kind === 'location' ? 'locations' : `${kind}s`, []);
-
-  // VBook 4: the only generic entity left is a location (heroes have their
-  // own card — features/heroes).
-  const buildCreateBody = useCallback((_kind: EntityKind, values: Record<string, string>): Record<string, unknown> => {
-    const body: Record<string, unknown> = {};
-    const id = (values.id ?? '').trim();
-    const name = (values.name ?? '').trim();
-    if (id) body.id = id;
-    if (name) body.name = name;
-    const desc = (values.description ?? '').trim();
-    if (desc) body.description = desc;
-    const env: Record<string, string> = {};
-    ['time', 'season', 'lighting', 'weather', 'mood', 'atmosphere'].forEach((f) => {
-      const v = (values[`environment.${f}`] ?? '').trim();
-      if (v) env[f] = v;
-    });
-    if (Object.keys(env).length > 0) body.environment = env;
-    return body;
-  }, []);
-
-  const saveEntity = useCallback(async (kind: EntityKind, values: Record<string, string>) => {
-    const bId = bookIdSignal.value;
-    if (!bId) return;
-    setEntityBusy(true);
-    setEntityError(null);
-    try {
-      await postJson(`/book/${encodeURIComponent(bId)}/${entityCollection(kind)}`, buildCreateBody(kind, values));
-      setEntityAddKind(null);
-      await refreshBook();
-    } catch (e) {
-      setEntityError((e as Error).message);
-    } finally {
-      setEntityBusy(false);
-    }
-  }, [entityCollection, buildCreateBody, refreshBook]);
-
-  const confirmDeleteEntity = useCallback(async () => {
-    const target = deleteTarget;
-    const bId = bookIdSignal.value;
-    if (!target || !bId) return;
-    setEntityBusy(true);
-    setEntityError(null);
-    try {
-      await deleteJson(`/book/${encodeURIComponent(bId)}/${entityCollection(target.kind)}/${encodeURIComponent(target.id)}`);
-      dropTargets((key) => key === targets.location(target.id));
-      setDeleteTarget(null);
-      await refreshBook();
-    } catch (e) {
-      setEntityError((e as Error).message);
-    } finally {
-      setEntityBusy(false);
-    }
-  }, [deleteTarget, entityCollection, refreshBook]);
-
-  const entityExistingIds = useMemo(() => {
-    const bd = bookData;
-    if (!bd) return new Set<string>();
-    return new Set(Object.keys(bd.locations ?? {}));
-  }, [bookData, entityAddKind]);
-
-  // ── Structure add/delete (chapters / scenes / units) ──
-  // POST/DELETE through the dedicated endpoints; after success the canonical book
-  // is re-fetched and the shared position is re-anchored, so the position
-  // observer reloads the editor onto the new/nearest element. The ids come from
-  // the server (the readonly dialog preview is used verbatim when unique). New
-  // chapters/scenes are seeded with one unit by the backend — the editor is
-  // always anchored on a valid chapter+scene+unit position.
-
-  const openStructureAdd = useCallback((kind: StructureKind) => {
-    setEntityError(null);
-    setStructurePreviewId(kind === 'chapter' ? genChapterId() : kind === 'scene' ? genSceneId() : genUnitId());
-    setStructureAddKind(kind);
-  }, []);
-
-  const structureChapters = useMemo<StructureParentOption[]>(() =>
-    (bookData?.chapters ?? []).map((c, i) => ({
-      id: c.chapter_id ?? '',
-      label: c.display_label?.trim() || c.title?.trim() || (c.chapter_id ?? `ch-${i}`),
-    })), [bookData]);
-
-  const structureScenes = useMemo<StructureParentOption[]>(() =>
-    (bookData?.chapters ?? []).flatMap((c) =>
-      (c.scenes ?? []).map((s) => ({
-        chapterId: c.chapter_id ?? '',
-        id: s.scene_id ?? '',
-        label: s.scene_title?.trim() ? s.scene_title.trim() : (s.scene_id ?? ''),
-      }))), [bookData]);
-
-  const saveStructure = useCallback(async (kind: StructureKind, values: { chapterId: string | null; sceneId: string | null; title: string }) => {
-    const bId = bookIdSignal.value;
-    if (!bId) return;
-    setEntityBusy(true);
-    setEntityError(null);
-    try {
-      let position: { chapterId: string; sceneId: string; unitId: string; unitIndex: number } | null = null;
-      if (kind === 'chapter') {
-        const res = await postJson<{ chapter_id: string; scene_id: string; unit_id: string }>(`/book/${encodeURIComponent(bId)}/chapters`, {
-          id: structurePreviewId,
-          title: values.title,
-          after_chapter_id: positionSignal.value.chapterId ?? null,
-        });
-        position = { chapterId: res.chapter_id, sceneId: res.scene_id, unitId: res.unit_id, unitIndex: 0 };
-      } else if (kind === 'scene') {
-        const res = await postJson<{ scene_id: string; unit_id: string }>(`/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(values.chapterId ?? '')}/scenes`, {
-          id: structurePreviewId,
-          title: values.title,
-        });
-        position = { chapterId: values.chapterId ?? '', sceneId: res.scene_id, unitId: res.unit_id, unitIndex: 0 };
-      } else {
-        const chosenChapter = (bookData?.chapters ?? []).find((c) =>
-          (c.scenes ?? []).some((s) => s.scene_id === values.sceneId))?.chapter_id ?? positionSignal.value.chapterId ?? '';
-        const res = await postJson<{ unit_id: string; unit_index: number }>(`/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(chosenChapter)}/scenes/${encodeURIComponent(values.sceneId ?? '')}/units`, {
-          id: structurePreviewId,
-        });
-        position = { chapterId: chosenChapter, sceneId: values.sceneId ?? '', unitId: res.unit_id, unitIndex: res.unit_index };
-      }
-      setStructureAddKind(null);
-      const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
-      applyFreshBook(bId, fresh);
-      if (position) {
-        navigateTo({
-          chapterId: position.chapterId || null,
-          sceneId: position.sceneId || null,
-          unitId: position.unitId || null,
-          chunkId: null,
-          unitIndex: position.unitIndex,
-        });
-      }
-    } catch (e) {
-      setEntityError((e as Error).message);
-    } finally {
-      setEntityBusy(false);
-    }
-  }, [structurePreviewId, bookData, applyFreshBook]);
-
-  const withDraftWarning = (message: string, match: (key: string) => boolean): string => {
-    const n = countTargets(match);
-    return n > 0 ? `${message} ${tf('draft_delete_warning', n)}` : message;
-  };
-
-  const confirmDeleteStructure = useCallback(async () => {
-    const target = structureDelete;
-    const bId = bookIdSignal.value;
-    if (!target || !bId) return;
-    setEntityBusy(true);
-    setEntityError(null);
-    try {
-      const scId = target.sceneId ?? '';
-      const path = target.kind === 'chapter'
-        ? `/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(target.id)}`
-        : target.kind === 'scene'
-          ? `/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(target.chapterId)}/scenes/${encodeURIComponent(target.id)}`
-          : `/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(target.chapterId)}/scenes/${encodeURIComponent(scId)}/units/${encodeURIComponent(target.id)}`;
-      await deleteJson(path);
-      dropTargets(structureTargets(chapters, target));
-      setStructureDelete(null);
-      // ── Cache invalidation (Local Cache Invalidation, §4-6) ──
-      // Invalidate media cache + player queue for the deleted entity
-      // BEFORE re-fetching fresh book data. The server is now the
-      // source of truth — local cache must not resurrect deleted entities.
-      const bld = buildIdSignal.value;
-      if (target.kind === 'chapter') {
-        // Collect all scene IDs in this chapter from the CURRENT book data
-        // (before the fresh fetch replaces it)
-        const currentBook = bookData;
-        const ch = currentBook?.chapters?.find((c) => c.chapter_id === target.id);
-        const sceneIds = (ch?.scenes ?? []).map((s) => s.scene_id ?? '').filter(Boolean);
-        invalidateDeletedChapter(target.id, sceneIds, bld);
-      } else if (target.kind === 'scene') {
-        invalidateDeletedScene(target.chapterId, target.id, bld);
-      } else {
-        // Unit delete: invalidate the parent scene's media cache
-        // (the scene still exists, but its cached blobs may reference the unit)
-        invalidateDeletedScene(target.chapterId, target.sceneId ?? '', bld);
-      }
-      const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
-      applyFreshBook(bId, fresh);
-      // Re-anchor the position to a valid chapter+scene+unit. The current
-      // chapter/scene are kept when they still exist (the scene index clamps to
-      // a neighbour); the deleted element shifts indexes down. When the current
-      // chapter was deleted, fall back to the first remaining chapter.
-      const chs = fresh.chapters ?? [];
-      if (chs.length > 0) {
-        const curChId = positionSignal.value.chapterId;
-        let chIdx = chs.findIndex((c) => c.chapter_id === curChId);
-        if (chIdx < 0) chIdx = 0;
-        const ch = chs[chIdx];
-        const curScId = positionSignal.value.sceneId;
-        let scIdx = (ch.scenes ?? []).findIndex((s) => s.scene_id === curScId);
-        if (scIdx < 0) scIdx = 0;
-        const sc = ch.scenes?.[scIdx];
-        const units = sc?.units ?? [];
-        const unitIndex = Math.max(0, Math.min(positionSignal.value.unitIndex, units.length - 1));
-        navigateTo({
-          chapterId: ch.chapter_id ?? null,
-          sceneId: sc?.scene_id ?? null,
-          unitId: units[unitIndex]?.id ?? null,
-          chunkId: null,
-          unitIndex,
-        });
-      }
-    } catch (e) {
-      setEntityError((e as Error).message);
-    } finally {
-      setEntityBusy(false);
-    }
-  }, [structureDelete, applyFreshBook]);
+  const dialogs = useEntityDialogs({
+    bookData, chapters, refreshBook, applyFreshBook, setErrorText, invalidateDeletedScene, invalidateDeletedChapter,
+  });
 
   const isEntityTab = tab === LOCATIONS_TAB;
   const isStructureTab = tab === CHAPTER_TAB || tab === SCENE_TAB || tab === UNITS_TAB;
-  const currentEntityKind: EntityKind = 'location';
 
-  // ── Content builders ──
-
-  const askDeleteStructure = (target: StructureDeleteTarget): void => { setEntityError(null); setStructureDelete(target); };
   const form: FieldForm = { isDesktop, areaFields: areaFields.current };
-  const assignSceneLook = (chapterId: string, sceneId: string, heroId: string, lookId: string | null): void => {
-    setEntityBusy(true);
-    setErrorText(null);
-    void assignLook(bid, heroId, lookId, { chapters: [], scenes: [{ chapter_id: chapterId, scene_id: sceneId }] })
-      .then(() => refreshBook())
-      .catch((err) => setErrorText((err as Error).message))
-      .finally(() => setEntityBusy(false));
-  };
 
   // Heroes tab — grid of hero cards + the hero sheet (features/heroes). It
   // replaces the Characters / Voices / Behavior tabs: one hero = one card.
@@ -375,28 +119,27 @@ export function EditPage(props: { path?: string }) {
   // ── Tab content (rebuildContent) ──
   const renderContent = (): JSX.Element => {
     if (tab === CHAPTER_TAB) return (
-      <ChapterFields form={form} bookId={bookIdSignal.value} chapter={chapters[currentChIndex]} onDelete={askDeleteStructure} onChanged={reloadAfterPageChange} />
+      <ChapterFields form={form} bookId={bid} chapter={chapter} onDelete={dialogs.askDeleteStructure} onChanged={reloadAfterPageChange} />
     );
     if (tab === HEROES_TAB) return buildHeroesPanel();
     if (tab === LOCATIONS_TAB) return (
-      <LocationsFields form={form} bookData={bookData} onDelete={(id) => { setEntityError(null); setDeleteTarget({ kind: 'location', id }); }} />
+      <LocationsFields form={form} bookData={bookData} onDelete={(id) => dialogs.askDeleteEntity('location', id)} />
     );
     if (tab === GLOBAL_TAB) return (
-      <GlobalFields form={form} bookId={bookIdSignal.value} bookData={bookData} onChanged={reloadAfterPageChange}
+      <GlobalFields form={form} bookId={bid} bookData={bookData} onChanged={reloadAfterPageChange}
         onOpenCover={(id) => navigateTo({ chapterId: PAGES_CHAPTER, sceneId: id, unitId: null, unitIndex: 0 })} />
     );
-    const sc = currentScene();
-    if (!sc) return <div class="edit-empty-inline" />;
+    if (!scene) return <div class="edit-empty-inline" />;
     if (tab === SCENE_TAB) return (
-      <SceneFields form={form} bookData={bookData} chapter={chapters[currentChIndex]} scene={sc} looksBusy={entityBusy}
-        onAssignLook={assignSceneLook} onDelete={askDeleteStructure} onOpenScene={goToScene} />
+      <SceneFields form={form} bookData={bookData} chapter={chapter} scene={scene} looksBusy={dialogs.entityBusy}
+        onAssignLook={dialogs.assignSceneLook} onDelete={dialogs.askDeleteStructure} onOpenScene={goToScene} />
     );
     if (tab === AUDIO_TAB) return (
-      <AudioFields form={form} bookId={bookIdSignal.value} chapterId={chapters[currentChIndex]?.chapter_id} scene={sc} onChanged={reloadAfterPageChange} />
+      <AudioFields form={form} bookId={bid} chapterId={chapter?.chapter_id} scene={scene} onChanged={reloadAfterPageChange} />
     );
     return (
-      <UnitFields form={form} bookId={bookIdSignal.value} chapterId={chapters[currentChIndex]?.chapter_id} scene={sc}
-        unitIndex={positionSignal.value.unitIndex} timings={timeline.timings} onDelete={askDeleteStructure} onChanged={reloadAfterPageChange} />
+      <UnitFields form={form} bookId={bid} chapterId={chapter?.chapter_id} scene={scene}
+        unitIndex={positionSignal.value.unitIndex} timings={timeline.timings} onDelete={dialogs.askDeleteStructure} onChanged={reloadAfterPageChange} />
     );
   };
 
@@ -493,7 +236,7 @@ export function EditPage(props: { path?: string }) {
       </div>
 
       {timeline.visible && (
-        <TimelinePanel timeline={timeline} fixed={pageId !== null} collapsed={timelineCollapsed} onCollapse={setTimelineCollapsed} />
+        <TimelinePanel timeline={timeline} fixed={!!pageId} collapsed={timelineCollapsed} onCollapse={setTimelineCollapsed} />
       )}
       </div>
 
@@ -534,9 +277,8 @@ export function EditPage(props: { path?: string }) {
           isEntityTab || isStructureTab ? (
             <div class="edit-entity-table">
               <EntityAddButton ports={editorPorts} onClick={() => {
-                setEntityError(null);
-                if (isStructureTab) openStructureAdd(tab === CHAPTER_TAB ? 'chapter' : tab === SCENE_TAB ? 'scene' : 'unit');
-                else setEntityAddKind(currentEntityKind);
+                if (isStructureTab) dialogs.openStructureAdd(tab === CHAPTER_TAB ? 'chapter' : tab === SCENE_TAB ? 'scene' : 'unit');
+                else dialogs.askAddEntity('location');
               }} />
               {renderContent()}
             </div>
@@ -578,69 +320,7 @@ export function EditPage(props: { path?: string }) {
 
       <ZoomDialog zoom={zoom} failed={zoomFailed} onClose={closeZoom} onFail={failZoom} />
 
-      {/* Entity add dialog (Characters / Locations / Voices tables) — schema-
-          driven reusable form; save closes it and refreshes the table. */}
-      {entityAddKind && (
-        <EntityEditorDialog
-          ports={editorPorts}
-          schema={ENTITY_SCHEMAS[entityAddKind]}
-          existingIds={entityExistingIds}
-          busy={entityBusy}
-          error={entityError}
-          onSave={(values) => void saveEntity(entityAddKind, values)}
-          onClose={() => { if (!entityBusy) { setEntityAddKind(null); setEntityError(null); } }}
-        />
-      )}
-
-      {/* Entity delete confirmation — destructive actions never fire without
-          explicit confirmation; the text is per-entity (character/location/voice). */}
-      {deleteTarget && (
-        <DeleteConfirmDialog
-          ports={editorPorts}
-          title={t(ENTITY_SCHEMAS[deleteTarget.kind].deleteTitleKey)}
-          message={withDraftWarning(t(ENTITY_SCHEMAS[deleteTarget.kind].deleteConfirmKey), (key) => key === targets.location(deleteTarget.id))}
-          busy={entityBusy}
-          error={entityError}
-          onConfirm={() => void confirmDeleteEntity()}
-          onClose={() => { if (!entityBusy) { setDeleteTarget(null); setEntityError(null); } }}
-        />
-      )}
-
-      {/* Structure add dialog (chapters / scenes / units) — readonly id preview
-          + optional parent dropdown (scene→chapter, unit→scene, pre-filled with
-          the current selection) + title. The parent is the explicit user choice;
-          the server anchors the insert point. */}
-      {structureAddKind && (
-        <StructureAddDialog
-          ports={editorPorts}
-          kind={structureAddKind}
-          id={structurePreviewId}
-          chapters={structureChapters}
-          scenes={structureScenes}
-          defaultChapterId={positionSignal.value.chapterId}
-          defaultSceneId={positionSignal.value.sceneId}
-          busy={entityBusy}
-          error={entityError}
-          onSave={(values) => void saveStructure(structureAddKind, values)}
-          onClose={() => { if (!entityBusy) { setStructureAddKind(null); setEntityError(null); } }}
-        />
-      )}
-
-      {/* Structure delete confirmation — chapter/scene/unit (destructive). */}
-      {structureDelete && (
-        <DeleteConfirmDialog
-          ports={editorPorts}
-          title={t(structureDelete.kind === 'chapter' ? 'structure_delete_chapter' : structureDelete.kind === 'scene' ? 'structure_delete_scene' : 'structure_delete_unit')}
-          message={withDraftWarning(
-            t(structureDelete.kind === 'chapter' ? 'structure_delete_chapter_confirm' : structureDelete.kind === 'scene' ? 'structure_delete_scene_confirm' : 'structure_delete_unit_confirm'),
-            structureTargets(chapters, structureDelete),
-          )}
-          busy={entityBusy}
-          error={entityError}
-          onConfirm={() => void confirmDeleteStructure()}
-          onClose={() => { if (!entityBusy) { setStructureDelete(null); setEntityError(null); } }}
-        />
-      )}
+      <EditorDialogs dialogs={dialogs} chapters={chapters} />
     </section>
   );
 }
