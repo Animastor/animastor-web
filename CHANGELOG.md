@@ -3,6 +3,15 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-12 — предложение пересобрать текст озвучки (ветка `feat/fulltext-protect`)
+
+- Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §6.6. Нужен backend с `@animastor/editor` 0.12.0; со
+  старым поля `full_text_in_sync` нет, и на экране ничего не меняется. Android — GAP (E8).
+- `features/editor/FullTextNotice.tsx`: при `scene.full_text_in_sync === false` под полями «Аудио» и под `text` модуля —
+  «Текст озвучки правился вручную…» и «Пересобрать из модулей» с подтверждением (`POST …/full-text/rebuild`). Кнопка
+  недоступна, пока в черновике есть `text` модуля или `audio.full_text` этой сцены.
+- Тесты: `pages/EditPage.fullText.test.tsx`.
+
 ## 2026-12-12 — единый черновик редактора, одно «Сохранить» (ветка `feat/editor-draft`)
 
 - Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §6, §11 (П3, П4). Раскладка (вкладки) не менялась,

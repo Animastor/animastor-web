@@ -45,6 +45,7 @@ import {
   countTargets, draftBook, draftCount, dropTargets, fieldValue, markBookStale, promptLimit, reconcileDraft, setField,
 } from '../features/editor/draftStore';
 import { editorTab, openHeroId } from '../features/editor/editorPlace';
+import { FullTextNotice } from '../features/editor/FullTextNotice';
 import { SceneLookPatch } from '../features/editor/SceneLookPatch';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
 import { t, tf } from '../app/i18n';
@@ -1272,7 +1273,15 @@ export function EditPage(props: { path?: string }) {
     const chId = chapters[currentChIndex]?.chapter_id;
     if (!chId || !sc.scene_id) return [];
     const target = targets.scene(chId, sc.scene_id);
-    return ['audio.voice', 'audio.full_text'].map((key) => inputCard(target, key, readField(sc, key)));
+    return [
+      ...['audio.voice', 'audio.full_text'].map((key) => inputCard(target, key, readField(sc, key))),
+      fullTextNotice(sc),
+    ];
+  };
+
+  const fullTextNotice = (sc: BookScene): JSX.Element => {
+    const chId = chapters[currentChIndex]?.chapter_id ?? '';
+    return <FullTextNotice key={`full-text:${chId}/${sc.scene_id}`} bookId={bookIdSignal.value} chapterId={chId} scene={sc} onChanged={reloadAfterPageChange} />;
   };
 
   const buildUnitFields = (sc: BookScene): JSX.Element[] => {
@@ -1318,7 +1327,7 @@ export function EditPage(props: { path?: string }) {
     const field = (key: string, maxLength?: number): JSX.Element => target
       ? inputCard(target, key, readUnitField(u, key), { maxLength })
       : readonlyField(fieldLabel('unit:', key), readUnitField(u, key));
-    out.push(field('text'));
+    out.push(field('text'), fullTextNotice(sc));
     out.push(sectionLabel(t('edit_section_audio')));
     out.push(field('audio.speaker'), field('audio.text'));
     out.push(sectionLabel(t('edit_section_image')));

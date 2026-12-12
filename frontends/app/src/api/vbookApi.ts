@@ -71,3 +71,16 @@ export interface RebuildTitlePageResponse {
 export function rebuildTitlePage(bookId: string, chapterId: string): Promise<RebuildTitlePageResponse> {
   return postJson<RebuildTitlePageResponse>(`/book/${enc(bookId)}/chapters/${enc(chapterId)}/title-page/rebuild`);
 }
+
+export interface RebuildFullTextResponse {
+  saved: boolean;
+  chapter_id: string;
+  scene_id: string;
+  full_text: { state: 'auto' | 'manual'; rebuilt: boolean; in_sync: boolean };
+  dirty_scenes: number;
+}
+
+/** POST …/scenes/:sceneId/full-text/rebuild — 409 not_narration / no_unit_text (EDITOR_LAYOUT_V2.md §6.6). */
+export function rebuildFullText(bookId: string, chapterId: string, sceneId: string): Promise<RebuildFullTextResponse> {
+  return postJson<RebuildFullTextResponse>(`/book/${enc(bookId)}/chapters/${enc(chapterId)}/scenes/${enc(sceneId)}/full-text/rebuild`);
+}
