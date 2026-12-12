@@ -3442,7 +3442,7 @@ button { font: inherit; color: inherit; }
 .hero-add__kinds { margin-bottom: 0.25rem; }
 
 .hero-images { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
-.hero-image { margin: 0; min-width: 0; border: 1px solid var(--outline-2); border-radius: 0.5rem; overflow: hidden; background: var(--surface); }
+.hero-image { position: relative; margin: 0; min-width: 0; border: 1px solid var(--outline-2); border-radius: 0.5rem; overflow: hidden; background: var(--surface); }
 .hero-image--portrait { border-color: var(--accent-dim); }
 .hero-image__img, .hero-image__missing { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
 .hero-image__missing { display: flex; align-items: center; justify-content: center; padding: 0.375rem; font-size: 0.6875rem; color: var(--error); text-align: center; }
@@ -3526,3 +3526,40 @@ button { font: inherit; color: inherit; }
 .page-editor__notice { font-size: 0.8125rem; color: var(--text-2); margin-top: 0.5rem; }
 .page-editor__actions, .cover-controls__row { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
 .rebuild-title { margin: 0.5rem 0; }
+
+/* Look portraits — square face crop of the pinned portrait (IMAGE_REFERENCES.md, stage 4).
+   The crop keeps the TOP of the frame (a portrait is head-and-shoulders; no bare shoulders). */
+.hero-look-portraits { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.125rem 0 0.375rem; }
+.hero-look-portrait {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.1875rem;
+  flex: 0 0 auto; width: 6.25rem; padding: 0.25rem; background: var(--surface); color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; border: 1px solid var(--outline); border-radius: 0.5rem;
+}
+.hero-look-portrait--on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-container); }
+.hero-look-portrait__frame {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 100%; aspect-ratio: 1 / 1; overflow: hidden;
+  border-radius: 0.375rem; background: linear-gradient(160deg, var(--surface-2), var(--surface-dim));
+}
+.hero-look-portrait__img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.hero-look-portrait__empty { display: inline-flex; color: var(--text-2); }
+.hero-look-portrait__as-base {
+  position: absolute; left: 0.125rem; bottom: 0.125rem; padding: 0 0.25rem;
+  font-size: 0.625rem; border-radius: 0.25rem; color: var(--on-accent-container); background: var(--accent-container);
+}
+.hero-look-portrait__name { max-width: 100%; font-size: 0.75rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-look-portrait__state { font-size: 0.625rem; color: var(--text-2); }
+.hero-look-portrait__state--ok { color: var(--success); }
+.hero-look-portrait__state--missing, .hero-look-portrait__state--mismatch { color: var(--error); }
+.hero-look-portrait__state--outdated { color: var(--warning); }
+.hero-look__img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.hero-image__stale {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 0.125rem 0.25rem;
+  font-size: 0.625rem; color: var(--on-error-container); background: var(--error-container); text-align: center;
+}
+.hero-img-cands { display: flex; flex-direction: column; gap: 0.375rem; padding-top: 0.5rem; border-top: 1px dashed var(--outline-2); }
+.hero-img-cands__pinned { display: block; width: 5.5rem; aspect-ratio: 1 / 1; object-fit: cover; object-position: center top; border-radius: 0.375rem; }
+.hero-img-cand { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.375rem; border: 1px solid var(--outline-2); border-radius: 0.5rem; background: var(--surface); }
+.hero-img-cand__img { flex: 0 0 auto; width: 4.5rem; aspect-ratio: 1 / 1; object-fit: cover; object-position: center top; border-radius: 0.375rem; background: var(--surface-2); }
+.hero-img-cand__img--empty { display: flex; align-items: center; justify-content: center; padding: 0.25rem; font-size: 0.625rem; color: var(--text-2); text-align: center; }
+.hero-img-cand__main { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }

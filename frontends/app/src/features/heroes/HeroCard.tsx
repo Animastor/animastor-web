@@ -13,13 +13,12 @@
 import { Fragment } from 'preact';
 import type { JSX } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { ApiError } from '../../api/client';
 import { t, tf } from '../../app/i18n';
 import type { StrKey } from '../../app/i18n';
 import { IconAdd, IconCheck, IconChevronLeft, IconClose, IconImage, IconSave, IconSparkle, IconVolumeUp } from '../../app/icons';
 import { Modal, Switch } from '../../lib/ui';
 import {
-  clearVoiceReference, createRule, deleteHero, deleteImageRef, deleteRule, deleteVoiceCandidate, designVoiceCandidates, imageRefUrl,
+  clearVoiceReference, createRule, deleteHero, deleteImageRef, deleteRule, deleteVoiceCandidate, designVoiceCandidates, errorText, imageRefUrl, isUnavailable,
   listVoiceCandidates, patchHero, patchImageRef, patchRule, pinVoiceReference, refFileName, uploadImageRef,
   uploadVoiceCandidate, userClick, voiceFileUrl,
   resetAutoVoice, voiceAffected, regenerateAffected,
@@ -28,7 +27,7 @@ import type { VoiceAffected, VoiceCandidate } from './heroApi';
 import { newClientActionId } from '../generation/generateApi';
 import {
   BEHAVIOUR_EMOTIONS, allRuleIds, canDeleteCandidate, canOverrideCandidate, canPinCandidate, candidateLine, cerPercent, diffDraft, dirtySummary, draftFromHero,
-  duplicateWarnings, findHero, heroKind, heroMonogram, heroWarnings, isNarrator,
+  duplicateWarnings, findHero, heroKind, heroMonogram, heroWarnings, imageStateKey, isNarrator,
   isReviewCandidate, newRuleId, portraitIndex, referenceStatus, showChooseHint, transcriptSegments, validateDraft, verdictNotes, voiceInstruct,
 } from './heroModel';
 import type { BehaviourGlobals, Hero, HeroDraft, HeroIssue, HeroRule, LookChapter, ReferenceStatus } from './heroModel';
@@ -51,31 +50,9 @@ export const REF_STATUS_KEYS: Record<ReferenceStatus, StrKey> = {
 /** The candidate list is re-read this often while a command runs (HERO_CARD.md §6). */
 export const CANDIDATES_POLL_MS = 3000;
 
-/** Endpoints that are not deployed yet answer 404/405/501 — the block degrades, the card keeps working. */
-export function isUnavailable(e: unknown): boolean {
-  if (!(e instanceof ApiError)) return false;
-  if (e.status === 404 || e.status === 405 || e.status === 501) return true;
-  // The book cannot have references on this server / for this book (no
-  // build yet, legacy orchestration, orchestration v2 off): the block says
-  // so instead of a red error on a plain card open.
-  const code = (e.body as { error?: string } | undefined)?.error ?? e.code;
-  return code === 'book_without_build' || code === 'book_not_v2' || code === 'orch_v2_disabled';
-}
-
-/**
- * The text of a failed action. VBook 4 errors are `{error: <code>, message}`:
- * the message is shown (ApiError.message), the code only picks a clearer text
- * where the card knows one (HERO_CARD.md §7, §10 п.5).
- */
-export function errorText(e: unknown): string {
-  if (e instanceof ApiError) {
-    const code = (e.body as { error?: string } | undefined)?.error;
-    if (e.status === 409 && code === 'rev_conflict') return t('hero_rev_conflict');
-    if (e.status === 400 && code === 'invalid_character' && /look/i.test(e.message)) return t('hero_err_passport_has_looks');
-    return e.message || `${e.status}`;
-  }
-  return (e as Error)?.message || 'unknown';
-}
+// isUnavailable / errorText live in heroApi.ts (shared with HeroLooks and
+// re-exported here for the panel and the tests).
+export { isUnavailable, errorText } from './heroApi';
 
 /** «N scenes will be redrawn (image, video)» after a mutation — or null. */
 export function dirtyNotice(result: unknown): string | null {
@@ -758,8 +735,11 @@ function ImageRefsBlock({ bookId, hero, busy, act, setError }: {
           {refs.map((r, i) => (
             <figure class={'hero-image' + (i === portrait ? ' hero-image--portrait' : '')} key={`${r.file}:${r.sha256}`}>
               {r.state === 'missing' || r.state === 'mismatch'
-                ? <div class="hero-image__missing">{t(r.state === 'missing' ? 'hero_ref_missing' : 'hero_ref_mismatch')}</div>
-                : <img class="hero-image__img" src={imageRefUrl(bookId, hero.id, i, r.sha256)} alt={r.note ?? ''} loading="lazy" />}
+                ? <div class="hero-image__missing">{t(imageStateKey(r.state))}</div>
+                : <>
+                    <img class="hero-image__img" src={imageRefUrl(bookId, hero.id, i, r.sha256)} alt={r.note ?? ''} loading="lazy" />
+                    {r.state === 'outdated' && <div class="hero-image__stale" title={t('hero_img_outdated_hint')}>{t(imageStateKey(r.state))}</div>}
+                  </>}
               <figcaption class="hero-image__bar">
                 {i === portrait
                   ? <span class="hero-chip hero-chip--sm hero-chip--on">{t('hero_img_portrait')}</span>

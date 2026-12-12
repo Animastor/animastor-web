@@ -7,7 +7,7 @@
 // No I/O, no DOM — Android parity lives in repository/HeroModel.kt with the
 // same fixtures (HERO_CARD.md §8).
 
-export type RefState = 'ok' | 'missing' | 'mismatch';
+export type RefState = 'ok' | 'missing' | 'mismatch' | 'outdated';
 
 export interface HeroPassport {
   appearance?: string | null;
@@ -84,6 +84,12 @@ export interface HeroImageRef {
   source?: 'generated' | 'uploaded' | string;
   locked?: boolean;
   note?: string;
+  /** "auto" — pinned by a portrait command, not by a person (IMAGE_REFERENCES.md §6.4). */
+  origin?: 'auto' | string | null;
+  /** Verdict of the auto-pinned candidate: approved | review. */
+  auto_verdict?: 'approved' | 'review' | string | null;
+  /** The appearance the portrait was made from; a later appearance change makes it outdated. */
+  appearance_sha256?: string | null;
   /** Computed by the server, never stored. */
   state?: RefState | null;
   [key: string]: unknown;
@@ -960,4 +966,162 @@ export { placeKey as lookPlaceKey };
 
 export function isEmptyAssignment(a: LookAssignment): boolean {
   return a.chapters.length === 0 && a.scenes.length === 0;
+}
+
+// ── Portrait references of looks (IMAGE_REFERENCES.md §6.4, stage 4) ─────
+
+/** The portrait state of a look (base or named) shown in the card. */
+export type ImageStateKey = 'hero_img_state_ok' | 'hero_img_state_missing' | 'hero_img_state_mismatch' | 'hero_img_state_outdated';
+
+export function imageStateKey(state: unknown): ImageStateKey {
+  if (state === 'missing') return 'hero_img_state_missing';
+  if (state === 'mismatch') return 'hero_img_state_mismatch';
+  if (state === 'outdated') return 'hero_img_state_outdated';
+  return 'hero_img_state_ok';
+}
+
+/** The line under a broken / stale portrait ("what to do"), or null for ok. */
+export function imageStateHintKey(state: unknown): 'hero_img_missing_hint' | 'hero_img_mismatch_hint' | 'hero_img_outdated_hint' | null {
+  if (state === 'missing') return 'hero_img_missing_hint';
+  if (state === 'mismatch') return 'hero_img_mismatch_hint';
+  if (state === 'outdated') return 'hero_img_outdated_hint';
+  return null;
+}
+
+/** The pinned portrait of a look: the base portrait entry, or look.image_ref. */
+export function portraitRef(hero: Hero, lookId: string = BASE_LOOK): HeroImageRef | null {
+  if (lookId === BASE_LOOK) {
+    const i = portraitIndex(hero);
+    return i >= 0 ? hero.image_refs?.[i] ?? null : null;
+  }
+  return findLook(hero, lookId)?.image_ref ?? null;
+}
+
+/**
+ * Р10: the look keeps the base appearance (only clothes / tokens differ), so
+ * it uses the base portrait and its own portrait is never created.
+ */
+export function lookUsesBaseAppearance(hero: Hero, lookId: string): boolean {
+  if (lookId === BASE_LOOK) return false;
+  const look = findLook(hero, lookId);
+  if (!look) return false;
+  const own = (look.fields?.appearance ?? '').trim();
+  if (own === '') return true;
+  return own === (hero.passport?.appearance ?? '').trim();
+}
+
+export type ImageCandidateStatus = 'pending' | 'ready' | 'failed';
+export type ImageVerdict = 'approved' | 'review' | 'retry_needed';
+
+/** One candidate of GET …/image-refs/candidates?look= (HERO_CARD.md §6). */
+export interface ImageCandidate {
+  /** File name `<look>.<candidate>.<ext>` — the candidate's address. */
+  name: string;
+  candidate_id?: string;
+  look?: string;
+  status?: ImageCandidateStatus | string;
+  source?: 'generated' | 'uploaded' | string | null;
+  file?: string | null;
+  sha256?: string | null;
+  width?: number | null;
+  height?: number | null;
+  model?: string | null;
+  seed?: number | null;
+  verdict?: ImageVerdict | string | null;
+  /** Machine codes: blank | no_check | no_face | multiple_faces | face_too_small. */
+  problems?: string[];
+  warnings?: string[];
+  score?: number | null;
+  /** The server accepts POST /reference {override: true} (retry_needed). */
+  overridable?: boolean;
+  verification_override?: boolean;
+  appearance_sha256?: string | null;
+  pinned?: boolean;
+  origin?: 'auto' | string | null;
+  auto?: { series?: number | null; n?: number | null } | null;
+  series?: { series?: number | null; n?: number | null } | null;
+  error?: string;
+  error_class?: string;
+}
+
+export interface ImageCandidatesResponse {
+  candidates: ImageCandidate[];
+  /** A portrait series is running — the card re-reads the list every 3 s. */
+  pending?: boolean;
+  /** Р7 / Р9: the hero gets no portrait, `reason` says why. */
+  episodic?: 'no_hero_file' | 'no_passport' | 'appearance_empty' | string | null;
+  /** Р10: the look whose portrait this look uses ("base" = the base appearance). */
+  ref_look?: string | null;
+  reference?: HeroImageRef | null;
+  reference_state?: RefState | string | null;
+  reference_origin?: 'auto' | string | null;
+  reference_auto_verdict?: string | null;
+  reference_broken?: boolean;
+  /** Manual series: how many started in the last 24 h, the daily limit. */
+  series?: { in_window?: number | null; per_day?: number | null } | null;
+}
+
+/** Живые коды отказа ручной серии и закрепления (409). */
+export const IMAGE_REF_ERROR_CODES = [
+  'image_reference_episodic', 'image_reference_uses_base', 'reference_locked',
+  'image_reference_pending', 'image_reference_series_exhausted', 'candidate_not_verified',
+] as const;
+export type ImageRefErrorCode = typeof IMAGE_REF_ERROR_CODES[number];
+
+/** An uploaded portrait is never checked (the backend has no face detector): badge «загружено, без проверки». */
+export function isUploadedImageCandidate(c: { source?: string | null }): boolean {
+  return c.source === 'uploaded';
+}
+
+export type ImageCandidateLineKey = 'hero_img_cand_pending' | 'hero_img_cand_failed' | 'hero_img_cand_approved'
+  | 'hero_img_cand_review' | 'hero_img_cand_rejected';
+
+/** The verdict line of a portrait candidate + its codes (the card turns them into words). */
+export function imageCandidateLine(c: {
+  status?: string | null; verdict?: string | null; problems?: string[] | null; error?: string | null;
+}): { key: ImageCandidateLineKey; detail: string[] } {
+  if (c.status === 'pending') return { key: 'hero_img_cand_pending', detail: [] };
+  if (c.status === 'failed') return { key: 'hero_img_cand_failed', detail: c.error ? [c.error] : [] };
+  if (c.verdict === 'approved') return { key: 'hero_img_cand_approved', detail: [] };
+  if (c.verdict === 'review') return { key: 'hero_img_cand_review', detail: c.problems ?? [] };
+  return { key: 'hero_img_cand_rejected', detail: c.problems ?? [] };
+}
+
+export type ImageProblemKey = 'hero_img_problem_blank' | 'hero_img_problem_no_check' | 'hero_img_problem_no_face'
+  | 'hero_img_problem_multiple_faces' | 'hero_img_problem_face_too_small' | 'hero_img_problem_face_share_review' | 'hero_img_uploaded';
+
+/** Human words for a check problem (the card never shows a machine code). */
+export function imageProblemKey(code: string): ImageProblemKey | null {
+  switch (code) {
+    case 'blank': return 'hero_img_problem_blank';
+    case 'no_check': return 'hero_img_problem_no_check';
+    case 'no_face': return 'hero_img_problem_no_face';
+    case 'multiple_faces': return 'hero_img_problem_multiple_faces';
+    case 'face_too_small': return 'hero_img_problem_face_too_small';
+    case 'face_share_review': return 'hero_img_problem_face_share_review';
+    case 'uploaded_not_checked': return 'hero_img_uploaded';
+    default: return null;
+  }
+}
+
+/** Pin a checked candidate: ready, not pinned, verdict approved or review (not retry_needed). */
+export function canPinImageCandidate(c: { status?: string | null; verdict?: string | null; pinned?: boolean }): boolean {
+  return c.pinned !== true && c.status === 'ready' && c.verdict !== 'retry_needed';
+}
+
+/** «Использовать всё равно» — a ready retry_needed candidate the server marks overridable. */
+export function canOverrideImageCandidate(c: { status?: string | null; verdict?: string | null; pinned?: boolean; overridable?: boolean | null }): boolean {
+  return c.pinned !== true && c.status === 'ready' && c.verdict === 'retry_needed' && c.overridable === true;
+}
+
+/** A candidate may be deleted unless it is pinned or still being made. */
+export function canDeleteImageCandidate(c: { status?: string | null; pinned?: boolean }): boolean {
+  return c.pinned !== true && c.status !== 'pending';
+}
+
+/** Why a hero / look gets no portrait (Р7, Р9) — the reason of `image_reference_episodic`. */
+export function episodicKey(reason: string | null | undefined): 'hero_img_episodic_no_hero_file' | 'hero_img_episodic_no_passport' | 'hero_img_episodic_appearance_empty' {
+  if (reason === 'no_hero_file') return 'hero_img_episodic_no_hero_file';
+  if (reason === 'no_passport') return 'hero_img_episodic_no_passport';
+  return 'hero_img_episodic_appearance_empty';
 }

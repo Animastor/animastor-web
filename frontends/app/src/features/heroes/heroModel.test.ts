@@ -6,9 +6,11 @@ import {
   dirtySummary, duplicateWarnings, unknownParticipants, draftFromHero, heroKind, heroMonogram, heroStats, heroWarnings,
   isDraftDirty, newRuleId, orderHeroes, portraitIndex, reactionsToText, referenceStatus, textToReactions,
   textToTokens, textToUniqueLines, unsupportedVbook, validateDraft, validateNewHeroId, voiceInstruct, showChooseHint, transcriptSegments,
+  IMAGE_REF_ERROR_CODES, canDeleteImageCandidate, canOverrideImageCandidate, canPinImageCandidate, episodicKey, imageCandidateLine,
+  imageProblemKey, imageStateHintKey, imageStateKey, isUploadedImageCandidate, lookUsesBaseAppearance, portraitRef,
 } from './heroModel';
 import type { Hero } from './heroModel';
-import { globals, narrator, shopWomen, yura } from './heroFixtures';
+import { globals, imageCandidatesFixture, imageRefErrorCodes, narrator, shopWomen, yura, yuraWithPortraits } from './heroFixtures';
 
 describe('heroes: order and kind', () => {
   it('puts the narrator first and keeps the server order of the rest', () => {
@@ -26,6 +28,70 @@ describe('heroes: order and kind', () => {
     expect(heroKind({ id: 'mute', passport: {} })).toBe('character');
   });
 });
+
+describe('heroes: portrait references of looks', () => {
+  it('maps the four states to badges and hints; an unknown state is ok', () => {
+    expect(portraitStatesAndHints()).toEqual({
+      ok: ['hero_img_state_ok', null],
+      missing: ['hero_img_state_missing', 'hero_img_missing_hint'],
+      mismatch: ['hero_img_state_mismatch', 'hero_img_mismatch_hint'],
+      outdated: ['hero_img_state_outdated', 'hero_img_outdated_hint'],
+      '': ['hero_img_state_ok', null],
+    });
+  });
+  it('portrait ref of a look: base entry or look.image_ref', () => {
+    expect(portraitRef(yuraWithPortraits)?.file).toContain('portrait_01');
+    expect(portraitRef(yuraWithPortraits, 'beard')?.state).toBe('ok');
+    expect(portraitRef(yuraWithPortraits, 'scar')?.state).toBe('outdated');
+    expect(portraitRef(yuraWithPortraits, 'coat')).toBeNull();
+    expect(portraitRef(yuraWithPortraits, 'unknown')).toBeNull();
+  });
+  it('Р10: a look with the base appearance uses the base portrait', () => {
+    expect(lookUsesBaseAppearance(yuraWithPortraits, 'coat')).toBe(true);
+    expect(lookUsesBaseAppearance(yuraWithPortraits, 'beard')).toBe(false);
+    expect(lookUsesBaseAppearance({ ...yura, looks: [{ id: 'gloves', label: 'В перчатках', fields: { clothes: 'gloves' } }] }, 'gloves')).toBe(true);
+    expect(lookUsesBaseAppearance({ ...yura, looks: [{ id: 'same', label: 'x', fields: { appearance: yura.passport!.appearance ?? '' } }] }, 'same')).toBe(true);
+    expect(lookUsesBaseAppearance(yuraWithPortraits, 'base')).toBe(false);
+  });
+  it('candidate verdict line and pin / override / delete actions', () => {
+    const [approved, retry, uploaded] = imageCandidatesFixture.candidates;
+    expect(imageCandidateLine(approved)).toEqual({ key: 'hero_img_cand_approved', detail: [] });
+    expect(imageCandidateLine(retry)).toEqual({ key: 'hero_img_cand_rejected', detail: ['face_too_small'] });
+    expect(imageCandidateLine({ status: 'pending' }).key).toBe('hero_img_cand_pending');
+    expect(imageCandidateLine({ status: 'failed', error: 'boom' })).toEqual({ key: 'hero_img_cand_failed', detail: ['boom'] });
+    expect(canPinImageCandidate(approved)).toBe(true);
+    expect(canPinImageCandidate(retry)).toBe(false);
+    expect(canOverrideImageCandidate(retry)).toBe(true);
+    expect(canOverrideImageCandidate({ ...retry, overridable: false })).toBe(false);
+    expect(canDeleteImageCandidate(uploaded)).toBe(true);
+    expect(canDeleteImageCandidate({ ...uploaded, pinned: true })).toBe(false);
+    expect(isUploadedImageCandidate(uploaded)).toBe(true);
+    expect(isUploadedImageCandidate(approved)).toBe(false);
+  });
+  it('every machine problem code gets human words; the uploaded badge too', () => {
+    for (const code of ['blank', 'no_check', 'no_face', 'multiple_faces', 'face_too_small', 'face_share_review', 'uploaded_not_checked']) {
+      expect(imageProblemKey(code)).toMatch(/^hero_img_/);
+    }
+    expect(imageProblemKey('unknown')).toBeNull();
+    expect(imageProblemKey('uploaded_not_checked')).toBe('hero_img_uploaded');
+  });
+  it('episodic reasons and 409 codes match the backend', () => {
+    expect(episodicKey('no_hero_file')).toBe('hero_img_episodic_no_hero_file');
+    expect(episodicKey('no_passport')).toBe('hero_img_episodic_no_passport');
+    expect(episodicKey('appearance_empty')).toBe('hero_img_episodic_appearance_empty');
+    expect(imageRefErrorCodes).toEqual([...IMAGE_REF_ERROR_CODES]);
+    expect(imageRefErrorCodes).toEqual([
+      'image_reference_episodic', 'image_reference_uses_base', 'reference_locked',
+      'image_reference_pending', 'image_reference_series_exhausted', 'candidate_not_verified',
+    ]);
+  });
+});
+
+function portraitStatesAndHints(): Record<string, [string, string | null]> {
+  const out: Record<string, [string, string | null]> = {};
+  for (const state of ['ok', 'missing', 'mismatch', 'outdated', '']) out[state] = [imageStateKey(state), imageStateHintKey(state)];
+  return out;
+}
 
 describe('heroes: portrait and stats', () => {
   it('portrait is the first ref of kind portrait, else the first ref', () => {
