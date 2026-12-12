@@ -40,15 +40,18 @@ import type { TapeItem } from '../features/editor/editorTape';
 import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { tapeImageUrl, tapeItemLabel, unitId } from '../features/editor/carousel/tapeItem';
-import { ConflictNote, DraftStatus, SaveResult } from '../features/editor/DraftControls';
+import { DraftStatus, SaveResult } from '../features/editor/DraftControls';
 import { LOCATION_ENV_KEYS, bookLocations, findScene, parseTarget, readField, readUnitField, targets } from '../features/editor/draftFields';
 import { fieldLabel } from '../features/editor/draftLabels';
 import { bookWrites, saveDraft, saving } from '../features/editor/draftSave';
 import {
-  countTargets, draftBook, draftCount, dropTargets, fieldValue, markBookStale, promptLimit, reconcileDraft, setField,
+  countTargets, draftBook, draftCount, dropTargets, fieldValue, markBookStale, promptLimit, reconcileDraft,
 } from '../features/editor/draftStore';
 import { editorTab, openHeroId } from '../features/editor/editorPlace';
 import { AUDIO_TAB, CHAPTER_TAB, GLOBAL_TAB, HEROES_TAB, LOCATIONS_TAB, SCENE_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
+import { InputCard, draftKey } from '../features/editor/fields/InputCard';
+import type { FieldForm } from '../features/editor/fields/InputCard';
+import { readonlyField, sectionLabel } from '../features/editor/fields/parts';
 import { FullTextNotice } from '../features/editor/FullTextNotice';
 import { SceneLookPatch } from '../features/editor/SceneLookPatch';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
@@ -1149,50 +1152,9 @@ export function EditPage(props: { path?: string }) {
 
   // ── Content builders ──
 
-  const sectionLabel = (text: string): JSX.Element => <div class="edit-section">{text}</div>;
-
-  // A field of the draft: shows the typed text, else the server value.
-  const inputCard = (target: string, field: string, server: string, opts: { label?: string; maxLength?: number } = {}): JSX.Element => {
-    const key = `${target}|${field}`;
-    const value = fieldValue(target, field, server);
-    const { label = fieldLabel(target, field), maxLength } = opts;
-    // Values containing line breaks MUST use a multiline textarea — a single-line
-    // <input type="text"> strips "\n" on render, and an edit would save the
-    // stripped value back, destroying TTS paragraph breaks. The kind is chosen
-    // once per opened field: a swap while typing would lose the focus.
-    // Desktop prompt editors (image.prompt / video.action, plan §5.4) are ALWAYS
-    // multiline textareas; mobile keeps the single/multiline heuristic.
-    const isPromptEditor = isDesktop && (field === 'image.prompt' || field === 'video.action');
-    if (!areaFields.current.has(key)) areaFields.current.set(key, server.length > 80 || value.length > 80);
-    if (value.includes('\n') || server.includes('\n')) areaFields.current.set(key, true);
-    const useTextarea = isPromptEditor || areaFields.current.get(key);
-    const onInput = (e: Event): void => setField(target, field, (e.target as HTMLInputElement | HTMLTextAreaElement).value, server);
-    return (
-      <div class={'edit-field' + (isPromptEditor ? ' edit-field--prompt' : '')} key={key}>
-        <label class="edit-field__label">{label}</label>
-        {useTextarea ? (
-          <textarea
-            class="edit-field__input edit-field__input--area"
-            rows={isPromptEditor ? 8 : 4}
-            maxLength={maxLength}
-            data-draft-key={key}
-            value={value}
-            onInput={onInput}
-          />
-        ) : (
-          <input class="edit-field__input" type="text" maxLength={maxLength} data-draft-key={key} value={value} onInput={onInput} />
-        )}
-        {maxLength !== undefined && <div class="edit-field__counter">{value.length}/{maxLength}</div>}
-        <ConflictNote target={target} field={field} />
-      </div>
-    );
-  };
-
-  const readonlyField = (label: string, value: string): JSX.Element => (
-    <div class="edit-field">
-      <label class="edit-field__label">{label}</label>
-      <input class="edit-field__input" type="text" value={value} readOnly />
-    </div>
+  const form: FieldForm = { isDesktop, areaFields: areaFields.current };
+  const inputCard = (target: string, field: string, server: string, opts: { maxLength?: number } = {}): JSX.Element => (
+    <InputCard key={draftKey(target, field)} form={form} target={target} field={field} server={server} maxLength={opts.maxLength} />
   );
 
   // Chapter tab — a dedicated chapter-level component. Currently shows the
