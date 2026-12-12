@@ -1078,12 +1078,15 @@ export type ImageCandidateLineKey = 'hero_img_cand_pending' | 'hero_img_cand_fai
 
 /** The verdict line of a portrait candidate + its codes (the card turns them into words). */
 export function imageCandidateLine(c: {
-  status?: string | null; verdict?: string | null; problems?: string[] | null; error?: string | null;
+  status?: string | null; verdict?: string | null; problems?: string[] | null; warnings?: string[] | null; error?: string | null;
 }): { key: ImageCandidateLineKey; detail: string[] } {
   if (c.status === 'pending') return { key: 'hero_img_cand_pending', detail: [] };
   if (c.status === 'failed') return { key: 'hero_img_cand_failed', detail: c.error ? [c.error] : [] };
   if (c.verdict === 'approved') return { key: 'hero_img_cand_approved', detail: [] };
-  if (c.verdict === 'review') return { key: 'hero_img_cand_review', detail: c.problems ?? [] };
+  if (c.verdict === 'review') {
+    // A review has no problems: its reason is in `warnings` (face_share_review). The upload mark is a badge of its own.
+    return { key: 'hero_img_cand_review', detail: [...(c.problems ?? []), ...(c.warnings ?? [])].filter((w) => w !== 'uploaded_not_checked') };
+  }
   return { key: 'hero_img_cand_rejected', detail: c.problems ?? [] };
 }
 

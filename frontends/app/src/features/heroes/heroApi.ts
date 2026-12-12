@@ -360,7 +360,7 @@ export function resetImageReference(bookId: string, heroId: string, look: string
   return postJson(`${hero(bookId, heroId)}/image-refs/auto-reset`, { look });
 }
 
-/** A candidate file (square face crop is done in CSS: object-position top). */
+/** A candidate file (square face crop is done in CSS: object-position). */
 export function imageCandidateUrl(bookId: string, heroId: string, name: string, sha?: string | null): string {
   return mediaUrl(`${hero(bookId, heroId)}/image-refs/file/${encodeURIComponent(name)}${sha ? `?v=${sha.slice(0, 12)}` : ''}`);
 }

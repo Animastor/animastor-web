@@ -98,7 +98,7 @@ export const imageCandidatesFixture: ImageCandidatesResponse = {
       sha256: 'e'.repeat(64), verdict: 'approved', problems: [], warnings: [], overridable: false, pinned: false, series: { series: 1, n: 1 } },
     { name: 'beard.m-1-2.png', candidate_id: 'm-1-2', look: 'beard', status: 'ready', source: 'generated',
       sha256: 'f'.repeat(64), verdict: 'retry_needed', problems: ['face_too_small'], warnings: [], overridable: true, pinned: false, series: { series: 1, n: 2 } },
-    { name: 'beard.u-7.png', candidate_id: 'u-7', look: 'beard', status: 'ready', source: 'uploaded',
+    { name: 'beard.u7f3k9q2x.png', candidate_id: 'u7f3k9q2x', look: 'beard', status: 'ready', source: 'uploaded',
       sha256: '0'.repeat(64), verdict: 'review', problems: [], warnings: ['uploaded_not_checked'], overridable: false, pinned: false },
   ],
   pending: false,
