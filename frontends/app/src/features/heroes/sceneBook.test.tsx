@@ -3,7 +3,7 @@
 // unknown_participant in the book's problem list, the VBook 3.1 state.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/preact';
-import { lookPatchFields, lookPatchText } from './sceneLooks';
+import { lookPatchText } from './sceneLooks';
 import { BookProblems, UnsupportedBook } from './BookProblems';
 import { unsupportedVbook } from './heroModel';
 import { ApiError } from '../../api/client';
@@ -12,21 +12,7 @@ beforeEach(() => { document.documentElement.setAttribute('lang', 'ru'); });
 afterEach(cleanup);
 
 describe('scene look_patch (VBOOK_FORMAT_V4.md §4a.4)', () => {
-  it('only changed fields, as look_patch.<hero>.<field>; never passport.*', () => {
-    const fields = lookPatchFields(
-      [{ charId: 'yura', fields: { appearance: '', clothes: 'no hat', video_tokens: 'man, coat' } }, { charId: '', fields: {} }],
-      { yura: { clothes: 'a hat', video_tokens: ['man', 'coat'] } },
-    );
-    expect(fields).toEqual({ 'look_patch.yura.clothes': 'no hat' });
-    expect(Object.keys(fields).some((k) => k.startsWith('passport.'))).toBe(false);
-  });
-  it('a block removed → its stored fields are cleared with ""', () => {
-    expect(lookPatchFields([{ charId: '', fields: {} }], { anna: { appearance: 'pale' } }))
-      .toEqual({ 'look_patch.anna.appearance': '' });
-  });
-  it('a new hero block sends its non-empty fields; an empty block sends nothing', () => {
-    expect(lookPatchFields([{ charId: 'anna', fields: { appearance: ' wet hair ' } }, { charId: 'yura', fields: { clothes: ' ' } }], null))
-      .toEqual({ 'look_patch.anna.appearance': 'wet hair' });
+  it('a stored value as the editor text', () => {
     expect(lookPatchText(['a', 'b'])).toBe('a, b');
     expect(lookPatchText(null)).toBe('');
   });

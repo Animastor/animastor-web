@@ -8,7 +8,9 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, tf, currentLang } from '../../app/i18n';
 import { navigate } from '../../app/router';
 import { authMe } from '../../state/authStore';
-import { closeBook, createBlankBook, importBookFromFile } from '../../state/fileStore';
+import { createBookAsking } from '../../app/fileAdapters';
+import { importBookFromFile } from '../../state/fileStore';
+import { confirmLeaveBook } from '../editor/leaveBook';
 import type { RecentBook } from '../../api/models';
 import {
   bookActions, bookMoment, bookTitle, contentActionEnabled, formatLabel, isLegacyBook,
@@ -51,14 +53,16 @@ export function MyBooksTab() {
   const books = myBooks.value;
 
   const onCreate = () => {
-    closeBook();
-    void createBlankBook().then((id) => { if (id) navigate('/edit'); });
+    void createBookAsking().then((id) => { if (id) navigate('/edit'); });
   };
   const onFile = (f: File | undefined) => {
     if (!f) return;
-    void importBookFromFile(f);
-    // The File screen shows the import progress and moves on to Play/Generate.
-    navigate('/file');
+    void confirmLeaveBook().then((ok) => {
+      if (!ok) return;
+      void importBookFromFile(f);
+      // The File screen shows the import progress and moves on to Play/Generate.
+      navigate('/file');
+    });
   };
 
   return (

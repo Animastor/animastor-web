@@ -12,6 +12,7 @@ import { t, tf } from '../../app/i18n';
 import type { StrKey } from '../../app/i18n';
 import { IconAdd, IconImage, IconVolumeUp } from '../../app/icons';
 import { Modal } from '../../lib/ui';
+import { openHeroId } from '../editor/editorPlace';
 import { HeroCard, Portrait, REF_STATUS_KEYS, errorText } from './HeroCard';
 import { createHero, deleteBrokenHeroFile, deleteHero } from './heroApi';
 import {
@@ -71,16 +72,17 @@ export function HeroesPanel({ bookId, heroes: rawHeroes, globals, issues: rawIss
   const heroes = useMemo(() => orderHeroes(rawHeroes), [rawHeroes]);
   const broken = useMemo(() => blockingIssues(rawIssues), [rawIssues]);
   const issues = useMemo<HeroIssue[]>(() => (Array.isArray(rawIssues) ? rawIssues as HeroIssue[] : []), [rawIssues]);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const openId = openHeroId.value;
+  const setOpenId = (id: string | null): void => { openHeroId.value = id; };
   const [addOpen, setAddOpen] = useState(false);
   const [brokenTarget, setBrokenTarget] = useState<HeroIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const open = findHero(heroes, openId);
-  // The opened hero disappeared (deleted elsewhere / another book) → back to the grid.
-  useEffect(() => { if (openId && !open) setOpenId(null); }, [openId, open]);
-  useEffect(() => { setOpenId(null); }, [bookId]);
+  // The opened hero disappeared (deleted elsewhere / another book) → back to the
+  // grid; while the book is loading nothing is known about it.
+  useEffect(() => { if (openId && !open && rawHeroes) setOpenId(null); }, [openId, open, rawHeroes]);
 
   const removeBroken = useCallback(async () => {
     const target = brokenTarget ? brokenFileTarget(brokenTarget) : null;

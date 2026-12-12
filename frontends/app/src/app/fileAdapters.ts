@@ -43,6 +43,8 @@ import {
   wireFileStore,
 } from '../state/fileStore';
 import type { FilePorts, FileRoute } from '@animastor/web-file';
+import { confirmLeaveBook } from '../features/editor/leaveBook';
+import { draftCount } from '../features/editor/draftStore';
 
 // ── Bind the File store to the shared seams (host-owned single wiring) ──
 // Step 20: `errorMessage` is fileStore-owned — the same signal object flows
@@ -74,11 +76,33 @@ function takeBookParam(): string | null {
   return bookParam;
 }
 
+// Every way to replace the open book asks about unsaved edits first
+// (EDITOR_LAYOUT_V2.md §6.5). Shared by the File screen and «Мои книги».
+export async function importBookAsking(file: File): Promise<void> {
+  if (await confirmLeaveBook()) await importBookFromFile(file);
+}
+export async function createBookAsking(): Promise<string | null> {
+  if (!(await confirmLeaveBook())) return null;
+  closeBook();
+  return createBlankBook();
+}
+async function openBookAsking(param: string): Promise<void> {
+  if (await confirmLeaveBook()) await openBookById(param);
+}
+
 export const filePorts: FilePorts = {
   // Step 20: errorMessage arrives from fileStore (the fileStore import above);
   // the FileSessionPort shape and web-file's public API are unchanged.
   session: { bookId, buildId, phase, errorMessage, importMessages, isExporting, navigationEvent },
-  actions: { importBookFromFile, openBookById, closeBook, createBlankBook, setExporting, setExportProgress },
+  actions: {
+    importBookFromFile: importBookAsking,
+    openBookById: openBookAsking,
+    // «Создать книгу» closes the book and then creates one: with unsaved edits
+    // the closing waits for the answer inside createBookAsking.
+    closeBook: () => { if (draftCount.value === 0) closeBook(); },
+    createBlankBook: createBookAsking,
+    setExporting, setExportProgress,
+  },
   http: {
     getBlob: (path, onProgress) => getBlob(path, undefined, onProgress),
   },

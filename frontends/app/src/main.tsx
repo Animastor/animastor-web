@@ -21,6 +21,8 @@ import { bookId } from './state/generateStore';
 import { restoreBookSession } from './state/fileStore';
 import { wireBookStructureFreshness } from './state/bookStructure';
 import { authMe } from './state/authStore';
+import { wireEditorDraft } from './features/editor/draftWiring';
+import { LeaveBookDialog } from './features/editor/DraftControls';
 import { navigatorPorts } from './app/navigatorAdapters';
 import { filePorts } from './app/fileAdapters';
 
@@ -36,6 +38,9 @@ wirePlaybackLifecycle();
 // writes / finished bootstrap windows / status answers / invalidations decide
 // when the held GET /book/:id copy must be refetched. Wired before the restore.
 wireBookStructureFreshness();
+// The unsaved edits of the editor follow the open book (EDITOR_LAYOUT_V2.md §6).
+// Wired before the restore too: it opens the last book with its draft.
+wireEditorDraft();
 // MainActivity cold-start session restore equivalent — reopen the last book
 // (validated against the server, falling back to the most recent server book)
 // so a page reload / new device keeps the open book.
@@ -88,9 +93,12 @@ function Root() {
   }, [authMe.value.authenticated]);
 
   return (
-    <AppShell>
-      <Routes />
-    </AppShell>
+    <>
+      <AppShell>
+        <Routes />
+      </AppShell>
+      <LeaveBookDialog />
+    </>
   );
 }
 

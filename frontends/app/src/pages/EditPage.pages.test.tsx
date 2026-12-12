@@ -28,6 +28,8 @@ vi.mock('../api/vbookApi', () => ({ patchPage: h.patchPage, addCover: vi.fn(), d
 import { EditPage } from './EditPage';
 import { clearPosition, navigateTo, position } from '../state/positionStore';
 import { tapeBook } from '../features/editor/tapeFixture';
+import { activateDraft, clearDraft } from '../features/editor/draftStore';
+import { resetEditorPlace } from '../features/editor/editorPlace';
 
 const card = (c: Element, kind: string) => c.querySelector(`.edit-unit-card--${kind}`) as HTMLElement;
 const at = (chapterId: string, sceneId: string, unitIndex = 0) => navigateTo({ chapterId, sceneId, unitId: null, chunkId: null, unitIndex });
@@ -40,7 +42,7 @@ async function open(chapterId: string, sceneId: string, unitIndex = 0) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks(); h.desktop = false; h.book = tapeBook(); h.gets = [];
+  vi.clearAllMocks(); activateDraft('b1'); clearDraft(); resetEditorPlace(); h.desktop = false; h.book = tapeBook(); h.gets = [];
   h.patchPage.mockResolvedValue({ saved: true, dirty_scenes: 0 });
   document.documentElement.setAttribute('lang', 'ru');
   Element.prototype.scrollIntoView = () => {};
@@ -59,7 +61,7 @@ describe('EditPage on a page position', () => {
     expect(c.querySelector('[data-page-id="pg-pro"]')).toBeTruthy();
     expect(c.textContent).toContain('Пересобрать титул');
     expect(c.querySelector('.edit-tabs')).toBeNull();
-    expect((c.querySelector('.edit-bottom') as HTMLElement).hidden).toBe(true);
+    expect(c.querySelector('.edit-bottom .edit-save')).toBeTruthy();
   });
 
   it('«Не сгенерировано» when the page has no picture; the zoom opens the same file', async () => {
@@ -165,18 +167,20 @@ describe('EditPage desktop', () => {
     expect(h.seek).toHaveBeenLastCalledWith('_pages', 'pg-epi', 0, null);
   });
 
-  it('an unsaved page draft is asked about before leaving; «save and go» patches the page', async () => {
+  it('leaving a page with unsaved edits asks nothing; they wait in the draft and one Save sends them', async () => {
     h.desktop = true;
     const c = await open('_pages', 'pg-pro');
     await waitFor(() => expect(c.querySelector('.page-editor')).toBeTruthy());
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     await act(async () => { fireEvent.input(c.querySelector('.page-editor textarea')!, { target: { value: 'Новый титул' } }); });
-    expect(c.querySelector('.edit-header__state--dirty')).toBeTruthy();
+    expect(c.querySelector('.edit-header__state')!.textContent).toBe('Не сохранено: 1');
     await act(async () => { fireEvent.keyDown(window.document.body, { key: 'ArrowRight' }); });
-    expect(position.value.sceneId).toBe('pg-pro');
-    const go = [...c.querySelectorAll('.modal__footer button')].pop()!;
-    await act(async () => { fireEvent.click(go); });
-    await waitFor(() => expect(position.value.sceneId).toBe('sc-1'));
-    expect(h.patchPage).toHaveBeenCalledWith('b1', 'pg-pro', { text: 'Новый титул' });
+    expect(position.value.sceneId).toBe('sc-1');
+    expect(c.querySelector('.modal')).toBeNull();
+    await act(async () => {
+      fireEvent.keyDown(window, { code: 'KeyS', ctrlKey: true });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(h.patchPage.mock.calls).toEqual([['b1', 'pg-pro', { text: 'Новый титул' }]]);
   });
 });

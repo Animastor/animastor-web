@@ -6,8 +6,9 @@
 //   habits (behaviour profile + rules with on/off)
 //   references (images) · aliases · notes
 //
-// Text fields are edited in a local draft and saved with ONE PATCH carrying
-// only the changed fields (diffDraft) plus `if_rev`. Rule switches, reference
+// Text fields are edited in the draft of the editor (features/editor/draftStore)
+// and saved by its one «Сохранить»: ONE PATCH per hero with only the changed
+// fields (diffDraft) plus `if_rev`. Rule switches, reference
 // pinning and uploads are immediate actions. Nothing here starts a generation
 // by itself: the only generation command is the «Create candidates» button.
 import { Fragment } from 'preact';
@@ -15,23 +16,26 @@ import type { JSX } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, tf } from '../../app/i18n';
 import type { StrKey } from '../../app/i18n';
-import { IconAdd, IconCheck, IconChevronLeft, IconClose, IconImage, IconSave, IconSparkle, IconVolumeUp } from '../../app/icons';
+import { IconAdd, IconCheck, IconChevronLeft, IconClose, IconImage, IconSparkle, IconVolumeUp } from '../../app/icons';
 import { Modal, Switch } from '../../lib/ui';
 import {
-  clearVoiceReference, createRule, deleteHero, deleteImageRef, deleteRule, deleteVoiceCandidate, designVoiceCandidates, errorText, imageRefUrl, isUnavailable,
-  listVoiceCandidates, patchHero, patchImageRef, patchRule, pinVoiceReference, refFileName, uploadImageRef,
+  clearVoiceReference, createRule, deleteHero, deleteImageRef, deleteRule, deleteVoiceCandidate, designVoiceCandidates, dirtyNotice, errorText, imageRefUrl, isUnavailable,
+  listVoiceCandidates, patchImageRef, patchRule, pinVoiceReference, refFileName, uploadImageRef,
   uploadVoiceCandidate, userClick, voiceFileUrl,
   resetAutoVoice, voiceAffected, regenerateAffected,
 } from './heroApi';
 import type { VoiceAffected, VoiceCandidate } from './heroApi';
 import { newClientActionId } from '../generation/generateApi';
 import {
-  BEHAVIOUR_EMOTIONS, allRuleIds, canDeleteCandidate, canOverrideCandidate, canPinCandidate, candidateLine, cerPercent, diffDraft, dirtySummary, draftFromHero,
+  BEHAVIOUR_EMOTIONS, allRuleIds, canDeleteCandidate, canOverrideCandidate, canPinCandidate, candidateLine, cerPercent,
   duplicateWarnings, findHero, heroKind, heroMonogram, heroWarnings, imageStateKey, isNarrator, passportChangedNote,
   isReviewCandidate, newRuleId, portraitIndex, referenceStatus, showChooseHint, transcriptSegments, validateDraft, verdictNotes, voiceInstruct,
 } from './heroModel';
 import type { BehaviourGlobals, Hero, HeroDraft, HeroIssue, HeroRule, LookChapter, ReferenceStatus } from './heroModel';
 import { HeroLooks } from './HeroLooks';
+import { ConflictNote } from '../editor/DraftControls';
+import { fieldsToHero, heroToFields, targets } from '../editor/draftFields';
+import { countTargets, dropTargets, formOf, setField } from '../editor/draftStore';
 
 const KIND_KEYS: Record<ReturnType<typeof heroKind>, StrKey> = {
   narrator: 'hero_kind_narrator',
@@ -52,14 +56,7 @@ export const CANDIDATES_POLL_MS = 3000;
 
 // isUnavailable / errorText live in heroApi.ts (shared with HeroLooks and
 // re-exported here for the panel and the tests).
-export { isUnavailable, errorText } from './heroApi';
-
-/** «N scenes will be redrawn (image, video)» after a mutation — or null. */
-export function dirtyNotice(result: unknown): string | null {
-  const sum = dirtySummary((result as { dirty_scenes?: unknown } | null)?.dirty_scenes);
-  if (sum.scenes === 0) return null;
-  return tf('hero_dirty_scenes', sum.scenes, sum.layers.join(', ') || '—');
-}
+export { dirtyNotice, isUnavailable, errorText } from './heroApi';
 
 export function Portrait({ bookId, hero, size }: { bookId: string; hero: Hero; size: 'grid' | 'card' }): JSX.Element {
   const index = portraitIndex(hero);
@@ -76,20 +73,25 @@ export function Portrait({ bookId, hero, size }: { bookId: string; hero: Hero; s
   );
 }
 
-function Field({ label, hint, value, onInput, multiline, readonly, rows }: {
+/** `at` — the draft place of the field: the jump from the unsaved list and the conflict note. */
+function Field({ label, hint, value, onInput, multiline, readonly, rows, at }: {
   label: string; hint?: string; value: string; onInput?: (v: string) => void; multiline?: boolean; readonly?: boolean; rows?: number;
+  at?: { target: string; field: string };
 }): JSX.Element {
-  return (
+  const place = at && `${at.target}|${at.field}`;
+  const field = (
     <label class="edit-field hero-field">
       <span class="edit-field__label">{label}</span>
       {multiline
-        ? <textarea class="edit-field__input edit-field__input--area" rows={rows ?? 3} value={value} readOnly={readonly}
+        ? <textarea class="edit-field__input edit-field__input--area" data-draft-key={place} rows={rows ?? 3} value={value} readOnly={readonly}
             onInput={(e) => onInput?.((e.target as HTMLTextAreaElement).value)} />
-        : <input class="edit-field__input" type="text" value={value} readOnly={readonly}
+        : <input class="edit-field__input" type="text" data-draft-key={place} value={value} readOnly={readonly}
             onInput={(e) => onInput?.((e.target as HTMLInputElement).value)} />}
       {hint && <span class="hero-field__hint">{hint}</span>}
     </label>
   );
+  // The choice stands next to the label, not in it: a click there would focus the field.
+  return at ? <>{field}<ConflictNote target={at.target} field={at.field} /></> : field;
 }
 
 function Section({ title, badge, action, children }: {
@@ -121,34 +123,21 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
   onChanged: () => Promise<void>;
   onClose: () => void;
 }): JSX.Element {
-  const [draft, setDraft] = useState<HeroDraft>(() => draftFromHero(hero));
+  const target = targets.hero(hero.id);
+  const server = useMemo(() => heroToFields(hero), [hero]);
+  const draft = fieldsToHero(formOf(target, server));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmLeave, setConfirmLeave] = useState(false);
   const [showInstruct, setShowInstruct] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const fields = useMemo(() => diffDraft(hero, draft), [hero, draft]);
-  const dirty = Object.keys(fields).length > 0;
-  const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
-  const draftErrors = useMemo(() => validateDraft(hero, draft), [hero, draft]);
+  const unsaved = countTargets((key) => key === target);
+  const draftErrors = unsaved > 0 ? validateDraft(hero, draft) : [];
 
-  // Fresh server data replaces the draft only when the user has no pending
-  // edits (after a save the diff is empty, so the draft follows the server).
-  const heroKey = `${hero.id}:${hero.rev ?? ''}`;
-  const lastKey = useRef(heroKey);
-  useEffect(() => {
-    if (lastKey.current === heroKey) return;
-    const sameHero = lastKey.current.split(':')[0] === hero.id;
-    lastKey.current = heroKey;
-    if (!sameHero || !dirtyRef.current) setDraft(draftFromHero(hero));
-  }, [heroKey, hero]);
-
-  const set = useCallback(<K extends keyof HeroDraft>(key: K, value: HeroDraft[K]) => {
-    setDraft((d) => ({ ...d, [key]: value }));
-  }, []);
+  const set = <K extends keyof HeroDraft>(key: K, value: HeroDraft[K]): void => {
+    setField(target, key, typeof value === 'boolean' ? (value ? '1' : '') : value, server[key]);
+  };
 
   /** Run an immediate action, then re-read the book. */
   const act = useCallback(async (fn: () => Promise<unknown>): Promise<boolean> => {
@@ -167,33 +156,12 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
     }
   }, [onChanged]);
 
-  const save = useCallback(async () => {
-    if (!dirty || draftErrors.length > 0) return;
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      setNotice(dirtyNotice(await patchHero(bookId, hero.id, fields, hero.rev)));
-      // The draft equals what was sent — let the fresh hero replace it.
-      dirtyRef.current = false;
-      await onChanged();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }, [bookId, dirty, draftErrors, fields, hero.id, hero.rev, onChanged]);
-
-  const requestClose = useCallback(() => {
-    if (dirty) setConfirmLeave(true);
-    else onClose();
-  }, [dirty, onClose]);
-
   const removeHero = useCallback(async () => {
     setBusy(true);
     setError(null);
     try {
       await deleteHero(bookId, hero.id);
+      dropTargets((key) => key === target);
       setConfirmDelete(false);
       onClose();
       await onChanged();
@@ -202,7 +170,7 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
     } finally {
       setBusy(false);
     }
-  }, [bookId, hero.id, onChanged, onClose]);
+  }, [bookId, hero.id, target, onChanged, onClose]);
 
   const kind = heroKind(hero);
   const warnings = heroWarnings(issues, hero.id);
@@ -212,15 +180,12 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
   return (
     <div class="hero-sheet" role="region" aria-label={title}>
       <div class="hero-sheet__bar">
-        <button class="hero-sheet__back" type="button" onClick={requestClose} aria-label={t('hero_back')}>
+        <button class="hero-sheet__back" type="button" onClick={onClose} aria-label={t('hero_back')}>
           <IconChevronLeft width={20} height={20} /> <span>{t('hero_back')}</span>
-        </button>
-        <span class="hero-section__spacer" />
-        <button class="btn hero-sheet__save" type="button" disabled={busy || !dirty || draftErrors.length > 0} onClick={() => void save()}>
-          <IconSave width={16} height={16} /> {busy && dirty ? t('edit_saving') : dirty ? `${t('edit_save')} *` : t('edit_save')}
         </button>
       </div>
 
+      <ConflictNote target={target} />
       {error && <div class="hero-sheet__error" role="alert">{error}</div>}
       {draftErrors.map((code) => <div class="hero-sheet__error" key={code}>{tf(code, 4, 64)}</div>)}
       {warnings.map((w, i) => <div class="hero-sheet__warn" key={`${w.code}:${i}`}>{w.message || w.code}</div>)}
@@ -246,13 +211,13 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
           </div>
           <div class="hero-sheet__id" title={t('hero_field_id')}>{hero.id}</div>
 
-          <Field label={t('hero_field_name')} value={draft.name} onInput={(v) => set('name', v)} />
-          {!isNarrator(hero) && <Field label={t('hero_field_role')} value={draft.role} onInput={(v) => set('role', v)} />}
+          <Field label={t('hero_field_name')} at={{ target, field: 'name' }} value={draft.name} onInput={(v) => set('name', v)} />
+          {!isNarrator(hero) && <Field label={t('hero_field_role')} at={{ target, field: 'role' }} value={draft.role} onInput={(v) => set('role', v)} />}
           {!isNarrator(hero) && (
-            <Field label={t('hero_field_aliases')} hint={t('hero_field_aliases_hint')} value={draft.aliases} multiline rows={3}
+            <Field label={t('hero_field_aliases')} hint={t('hero_field_aliases_hint')} at={{ target, field: 'aliases' }} value={draft.aliases} multiline rows={3}
               onInput={(v) => set('aliases', v)} />
           )}
-          <Field label={t('hero_field_notes')} hint={t('hero_field_notes_hint')} value={draft.notes} multiline rows={3}
+          <Field label={t('hero_field_notes')} hint={t('hero_field_notes_hint')} at={{ target, field: 'notes' }} value={draft.notes} multiline rows={3}
             onInput={(v) => set('notes', v)} />
         </div>
 
@@ -266,9 +231,9 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
                 : <button class="hero-link" type="button" onClick={() => set('hasPassport', true)}>{t('hero_passport_add')}</button>}
             >
               {draft.hasPassport ? [
-                <Field key="a" label={t('field_appearance')} value={draft.appearance} multiline rows={3} onInput={(v) => set('appearance', v)} />,
-                <Field key="c" label={t('field_clothes')} value={draft.clothes} multiline rows={2} onInput={(v) => set('clothes', v)} />,
-                <Field key="t" label={t('field_video_tokens')} hint={t('hero_field_tokens_hint')} value={draft.videoTokens} onInput={(v) => set('videoTokens', v)} />,
+                <Field key="a" label={t('field_appearance')} at={{ target, field: 'appearance' }} value={draft.appearance} multiline rows={3} onInput={(v) => set('appearance', v)} />,
+                <Field key="c" label={t('field_clothes')} at={{ target, field: 'clothes' }} value={draft.clothes} multiline rows={2} onInput={(v) => set('clothes', v)} />,
+                <Field key="t" label={t('field_video_tokens')} hint={t('hero_field_tokens_hint')} at={{ target, field: 'videoTokens' }} value={draft.videoTokens} onInput={(v) => set('videoTokens', v)} />,
               ] : <p class="hero-empty">{t('hero_passport_empty')}</p>}
             </Section>
           )}
@@ -286,8 +251,8 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
               : <button class="hero-link" type="button" onClick={() => set('hasVoice', true)}>{t('hero_voice_add')}</button>}
           >
             {draft.hasVoice ? [
-              <Field key="t" label={t('hero_field_timbre')} hint={t('hero_field_timbre_hint')} value={draft.timbre} multiline rows={2} onInput={(v) => set('timbre', v)} />,
-              <Field key="m" label={t('hero_field_manner')} hint={t(referenceStatus(hero.voice) === 'pinned' ? 'hero_field_manner_pinned_hint' : 'hero_field_manner_hint')} value={draft.manner} multiline rows={2} onInput={(v) => set('manner', v)} />,
+              <Field key="t" label={t('hero_field_timbre')} hint={t('hero_field_timbre_hint')} at={{ target, field: 'timbre' }} value={draft.timbre} multiline rows={2} onInput={(v) => set('timbre', v)} />,
+              <Field key="m" label={t('hero_field_manner')} hint={t(referenceStatus(hero.voice) === 'pinned' ? 'hero_field_manner_pinned_hint' : 'hero_field_manner_hint')} at={{ target, field: 'manner' }} value={draft.manner} multiline rows={2} onInput={(v) => set('manner', v)} />,
               <button key="p" class="hero-link" type="button" onClick={() => setShowInstruct((s) => !s)}>{t('hero_voice_instruct_preview')}</button>,
               showInstruct && <pre key="i" class="hero-instruct">{voiceInstruct({ timbre: draft.timbre, manner: draft.manner }) || '—'}</pre>,
               hero.voice
@@ -298,9 +263,9 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
 
           {!isNarrator(hero) && (
             <Section title={t('hero_section_behaviour')}>
-              <Field label={t('field_baseline')} value={draft.baseline} multiline rows={2} onInput={(v) => set('baseline', v)} />
-              <Field label={t('field_quirks')} value={draft.quirks} multiline rows={3} onInput={(v) => set('quirks', v)} />
-              <Field label={t('field_reactions')} value={draft.reactions} multiline rows={3} onInput={(v) => set('reactions', v)} />
+              <Field label={t('field_baseline')} at={{ target, field: 'baseline' }} value={draft.baseline} multiline rows={2} onInput={(v) => set('baseline', v)} />
+              <Field label={t('field_quirks')} at={{ target, field: 'quirks' }} value={draft.quirks} multiline rows={3} onInput={(v) => set('quirks', v)} />
+              <Field label={t('field_reactions')} at={{ target, field: 'reactions' }} value={draft.reactions} multiline rows={3} onInput={(v) => set('reactions', v)} />
               <RulesBlock bookId={bookId} hero={hero} heroes={heroes} globals={globals} busy={busy} act={act} />
             </Section>
           )}
@@ -323,18 +288,8 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
             <button key="c" class="btn btn--outlined" type="button" disabled={busy} onClick={() => setConfirmDelete(false)}>{t('hero_cancel')}</button>,
             <button key="d" class="btn btn--error-solid" type="button" disabled={busy} onClick={() => void removeHero()}>{t('entity_delete')}</button>,
           ]}>
-          <p class="modal__notice">{tf('hero_delete_confirm', title)}</p>
+          <p class="modal__notice">{tf('hero_delete_confirm', title)}{unsaved > 0 && ` ${tf('draft_delete_warning', unsaved)}`}</p>
           {error ? <p class="modal__notice hero-sheet__error">{error}</p> : <span />}
-        </Modal>
-      )}
-
-      {confirmLeave && (
-        <Modal title={t('hero_unsaved_title')} onClose={() => setConfirmLeave(false)}
-          footer={[
-            <button key="d" class="btn btn--outlined" type="button" onClick={() => { setConfirmLeave(false); onClose(); }}>{t('hero_unsaved_discard')}</button>,
-            <button key="s" class="btn" type="button" onClick={() => setConfirmLeave(false)}>{t('hero_unsaved_stay')}</button>,
-          ]}>
-          <p class="modal__notice">{t('hero_unsaved_desc')}</p>
         </Modal>
       )}
     </div>

@@ -340,6 +340,7 @@ button { font: inherit; color: inherit; }
   grid-template-areas:
     "header   header"
     "preview  inspector"
+    "result   result"
     "notice   notice"
     "error    error";
   /* Both editor columns fill the workspace height below the header
@@ -349,7 +350,7 @@ button { font: inherit; color: inherit; }
      by the image size, so the inspector can never be squeezed to a sliver.
      The no-book empty state (.edit-empty) is position:absolute, so it is not
      a grid item — no row for it. */
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
   gap: 0.625rem;
   padding: 0.75rem;
   overflow-y: auto;
@@ -404,7 +405,8 @@ button { font: inherit; color: inherit; }
 }
 .desktop-main .edit-header__nav-btn:hover { background: var(--surface-2); }
 .desktop-main .edit-header__nav-btn:disabled { opacity: 0.4; cursor: default; }
-.desktop-main .edit-header__state {
+/* Draft state (EDITOR_LAYOUT_V2.md §6.4) — desktop header and mobile save row */
+.edit-header__state {
   flex-shrink: 0;
   font-size: 0.75rem;
   font-weight: 600;
@@ -412,10 +414,13 @@ button { font: inherit; color: inherit; }
   border-radius: var(--radius-pill);
   background: var(--surface);
   border: 1px solid var(--outline-2);
+  cursor: pointer;
 }
-.desktop-main .edit-header__state--saved { color: var(--success); }
-.desktop-main .edit-header__state--dirty { color: var(--accent); }
-.desktop-main .edit-header__state--busy { color: var(--text-2); }
+.edit-header__state:disabled { cursor: default; }
+.edit-header__state--saved { color: var(--success); }
+.edit-header__state--dirty { color: var(--accent); }
+.edit-header__state--busy { color: var(--text-2); }
+.edit-header__state--error { color: var(--error); }
 .desktop-main .edit-header__save {
   flex-shrink: 0;
   height: 2.5rem; /* 40px — plan §11 primary action target */
@@ -624,6 +629,7 @@ button { font: inherit; color: inherit; }
 .desktop-main .edit-bottom { display: none; }
 .desktop-main .edit-update-notice { grid-area: notice; }
 .desktop-main .edit-error { grid-area: error; }
+.desktop-main .save-result { grid-area: result; }
 /* No .edit-empty grid-area: the empty state is position:absolute inset:0
    (base rule), so on desktop it must overlay the whole editor page like on
    mobile — pinning it to a grid area would anchor it to a 0px row instead. */
@@ -2958,10 +2964,15 @@ button { font: inherit; color: inherit; }
 /* Bottom save row (MaterialButton 48dp, radius 18dp, primary) */
 .edit-bottom {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   padding: 0.125rem 0.5rem 0;
 }
+.edit-bottom .edit-header__state { min-height: 3rem; padding: 0 0.75rem; max-width: 50%; }
 .edit-save {
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   height: 3rem; /* 48dp */
   display: inline-flex; align-items: center; justify-content: center;
   gap: 0.5rem;
@@ -2974,7 +2985,44 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .edit-save:active { background: var(--primary-pressed); }
-.edit-save:disabled { cursor: default; }
+.edit-save:disabled { cursor: default; opacity: 0.5; }
+
+/* Conflict of a draft field with the server, the unsaved list, the save result */
+.draft-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.375rem 0.5rem;
+  margin: 0.25rem 0;
+  font-size: 0.75rem;
+  border: 1px solid var(--error);
+  border-radius: 0.5rem;
+}
+.draft-conflict__text { color: var(--error); }
+.draft-conflict__server { overflow-wrap: anywhere; white-space: pre-wrap; }
+.draft-conflict__actions { display: inline-flex; flex-wrap: wrap; gap: 0.75rem; }
+.draft-list { max-height: 60vh; overflow-y: auto; }
+.draft-list__title { margin: 0.75rem 0 0.25rem; font-size: 0.8125rem; color: var(--text-2); }
+.draft-list__field {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.draft-list__field:hover { background: var(--surface-2); }
+.draft-list__field:disabled { opacity: 0.5; cursor: default; }
+.save-result { flex-shrink: 0; max-height: 8rem; overflow-y: auto; padding: 0.25rem 0.5rem 0; font-size: 0.75rem; }
+.save-result__errors { color: var(--error); }
+.save-result__notice { color: var(--text-2); }
+.save-result__issue { display: block; padding: 0.25rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
 
 /* Update-retry notice (reload recovery layer): shown while a failed reload is
    retrying with backoff — content already on screen stays. Unobtrusive
@@ -3395,7 +3443,6 @@ button { font: inherit; color: inherit; }
   font: inherit; font-size: 0.875rem; cursor: pointer;
 }
 .hero-sheet__back:hover { background: var(--surface-2); }
-.hero-sheet__save { height: 2.5rem; font-size: 0.875rem; padding: 0 0.875rem; }
 .hero-sheet__error, .hero-sheet__warn {
   padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); font-size: 0.8125rem; line-height: 1.35;
 }

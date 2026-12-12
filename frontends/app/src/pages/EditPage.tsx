@@ -14,38 +14,38 @@
 //  - 7 property tabs (Global/Chapter/Scene/Audio/Unit/Heroes/Locations) with
 //    scroll indicators; default tab = Unit (index 4). Heroes = grid of hero
 //    cards + the hero sheet (features/heroes, VBook v4 «файл на героя»).
-//  - Field editors per tab (inputCard/readOnlyCard ports). Characters/Voices are
-//    editable and save through dedicated endpoints (PATCH /characters/{id},
-//    PATCH /voices/{id}) — the Android save path routed their keys into the
-//    scene object (never persisted); web fixes it (§15).
-//  - Save per tab with fixed field routing (§15): scene keys to the scene,
-//    unit keys to the unit (unit_id), audio keys as audio.*, locations →
-//    /locations/{id}, characters → /characters/{id}, voices → /voices/{id},
-//    global → /metadata. Passport overrides go in a separate PATCH without
-//    unit_id (server applies them to the scene).
-//  - "Save *" while local edits are pending. (The server-diff «book changed»
-//    indicator is removed — owner decision 28.11.)
+//  - Field editors per tab (inputCard/readOnlyCard ports), the page panel and
+//    the hero card edit ONE draft of the whole book (features/editor/draftStore,
+//    EDITOR_LAYOUT_V2.md §6): it survives units, tabs, routes and a reload.
+//  - ONE «Сохранить» sends it (features/editor/draftSave): one request per
+//    target, changed fields only, then one GET /book.
 //  - Position changes (Navigate/AI) reload the editor; unit navigation calls
 //    playbackStore.seekToPosition like the Android carousel.
 
 import type { ComponentChildren, JSX } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useSignal } from '@preact/signals';
-import { deleteJson, getJson, mediaUrl, patchJson, postJson, putJson } from '../api/client';
+import { deleteJson, getJson, mediaUrl, postJson, putJson } from '../api/client';
 import { HeroesPanel } from '../features/heroes/HeroesPanel';
 import { assignLook } from '../features/heroes/heroApi';
 import { BASE_LOOK, findLook, orderHeroes, resolveLook, unsupportedVbook } from '../features/heroes/heroModel';
 import { BookProblems, UnsupportedBook } from '../features/heroes/BookProblems';
-import { lookPatchFields } from '../features/heroes/sceneLooks';
 import type { UnsupportedVbook } from '../features/heroes/heroModel';
 import type {
-  AppConfig, BookChapter, BookData, BookScene, BookUnit, CharPassport, SceneTiming, WaveformData,
+  AppConfig, BookChapter, BookData, BookScene, BookUnit, SceneTiming, WaveformData,
 } from '../api/models';
 import { PAGES_CHAPTER, findPage, firstElementPosition, formatPositionLabel, positionLabels } from '../api/models';
 import { buildEditorTape, tapeIndexOf, tapeSection } from '../features/editor/editorTape';
 import type { TapeItem } from '../features/editor/editorTape';
-import { buildScenePatch, changedKeys, seedField } from '../features/editor/sceneSave';
-import type { SceneSaveTab } from '../features/editor/sceneSave';
+import { ConflictNote, DraftStatus, SaveResult } from '../features/editor/DraftControls';
+import { LOCATION_ENV_KEYS, bookLocations, findScene, parseTarget, readField, readUnitField, targets } from '../features/editor/draftFields';
+import { fieldLabel } from '../features/editor/draftLabels';
+import { bookWrites, saveDraft, saving } from '../features/editor/draftSave';
+import {
+  countTargets, draftBook, draftCount, dropTargets, fieldValue, markBookStale, promptLimit, reconcileDraft, setField,
+} from '../features/editor/draftStore';
+import { editorTab, openHeroId } from '../features/editor/editorPlace';
+import { SceneLookPatch } from '../features/editor/SceneLookPatch';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
 import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
@@ -67,7 +67,6 @@ import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, Icon
 //    → Heroes/Locations. Default to Unit (index 4) like
 //    EditFragment ──
 const TABS = ['edit_global_tab', 'edit_chapter_tab', 'edit_scene', 'edit_audio', 'edit_units_tab', 'edit_heroes_tab', 'edit_locations_tab'] as const;
-const DEFAULT_TAB = 4;
 const GLOBAL_TAB = 0;
 const CHAPTER_TAB = 1;
 const SCENE_TAB = 2;
@@ -75,121 +74,6 @@ const AUDIO_TAB = 3;
 const UNITS_TAB = 4;
 const HEROES_TAB = 5;
 const LOCATIONS_TAB = 6;
-
-const PASSPORT_OVERRIDE_FIELDS = ['appearance', 'clothes', 'video_tokens'];
-
-interface OverrideBlock {
-  charId: string;
-  fields: Record<string, string>;
-}
-
-// ── Desktop draft persistence across mounts (Phase 9, plan §1.1/§14) ──
-// Mode switches and route changes (mode switcher, "Open in Player", back /
-// forward) unmount EditPage. A dirty desktop draft is snapshotted here on
-// unmount and restored on the next mount — the in-mount position observer only
-// covers changes while the page stays mounted, so without this a long prompt
-// would be silently lost whenever the user leaves the editor. Mobile keeps the
-// Android 1:1 discard behaviour (nothing is ever stored there).
-interface StoredDraft {
-  chapterId: string | null;
-  sceneId: string | null;
-  unitIndex: number;
-  tab: number;
-  fv: Record<string, string>;
-  base: Record<string, string>;
-  blocks: OverrideBlock[];
-}
-let storedDraft: StoredDraft | null = null;
-function storeDesktopDraft(d: StoredDraft): void { storedDraft = d; }
-// takeDesktopDraft — read-once: the mount restore consumes the snapshot.
-function takeDesktopDraft(): StoredDraft | null {
-  const d = storedDraft;
-  storedDraft = null;
-  return d;
-}
-
-// ── Field label mapping (EditFragment.fieldLabel — user-facing keys only) ──
-function fieldLabel(key: string): string {
-  switch (key) {
-    case 'type': return t('field_type');
-    case 'text': return t('field_text');
-    case 'audio.speaker': return t('field_speaker');
-    case 'audio.text': return t('field_audio_text');
-    case 'image.shot': return t('field_shot');
-    case 'image.prompt': return t('field_prompt');
-    case 'image.negative': return t('field_negative');
-    case 'video.action': return t('field_action');
-    case 'chapter_title': return t('field_chapter_title');
-    case 'scene_title': return t('field_scene_title');
-    case 'style': return t('field_style');
-    case 'env.time': return t('field_time');
-    case 'env.lighting': return t('field_lighting');
-    case 'env.weather': return t('field_weather');
-    case 'env.mood': return t('field_mood');
-    case 'env.atmosphere': return t('field_atmosphere');
-    case 'env.country': return t('field_country');
-    case 'env.epoch': return t('field_epoch');
-    case 'participants': return t('field_participants');
-    case 'voice': return t('field_voice');
-    case 'full_text': return t('field_full_text');
-    case 'title': return t('field_title');
-    case 'author': return t('field_author');
-    case 'language': return t('field_language');
-    case 'country': return t('field_country');
-    case 'epoch': return t('field_epoch');
-    case 'render_style': return t('field_render_style');
-    case 'lighting_default': return t('field_lighting_default');
-    case 'narration_voice': return t('field_narrator_instruction');
-    default: return key;
-  }
-}
-
-function passportFieldLabel(key: string): string {
-  switch (key) {
-    case 'appearance': return t('field_appearance');
-    case 'clothes': return t('field_clothes');
-    case 'video_tokens': return t('field_video_tokens');
-    default: return key;
-  }
-}
-
-// ── readField / readUnitField ports ──
-function readField(sc: BookScene, key: string): string {
-  const env = sc.location?.environment;
-  switch (key) {
-    case 'scene_id': return sc.scene_id ?? '';
-    case 'scene_title': return sc.scene_title ?? '';
-    case 'type': return sc.type ?? '';
-    case 'style': return sc.style ?? '';
-    case 'location.id': return sc.location?.id ?? '';
-    case 'env.time': return env?.time ?? '';
-    case 'env.lighting': return env?.lighting ?? '';
-    case 'env.weather': return env?.weather ?? '';
-    case 'env.mood': return env?.mood ?? '';
-    case 'env.atmosphere': return env?.atmosphere ?? '';
-    case 'env.country': return env?.country ?? '';
-    case 'env.epoch': return env?.epoch ?? '';
-    case 'participants': return sc.participants?.join(', ') ?? '';
-    case 'voice': return sc.audio?.voice ?? '';
-    case 'full_text': return sc.audio?.full_text ?? '';
-    default: return '';
-  }
-}
-
-function readUnitField(u: BookUnit, key: string): string {
-  switch (key) {
-    case 'id': return u.id ?? '';
-    case 'type': return u.type ?? '';
-    case 'text': return u.text ?? '';
-    case 'audio.speaker': return u.audio?.speaker ?? '';
-    case 'audio.text': return u.audio?.text ?? '';
-    case 'image.shot': return u.image?.shot ?? '';
-    case 'image.prompt': return u.image?.prompt ?? '';
-    case 'image.negative': return u.image?.negative ?? '';
-    case 'video.action': return u.video?.action ?? '';
-    default: return '';
-  }
-}
 
 // Unit id fallback (EditFragment: unit.id ?: "iu%04d").
 function unitId(u: BookUnit, index: number): string {
@@ -205,25 +89,13 @@ export function EditPage(props: { path?: string }) {
   const [bookData, setBookData] = useState<BookData | null>(null);
   const [currentChIndex, setCurrentChIndex] = useState(0);
   const [currentScIndex, setCurrentScIndex] = useState(0);
-  const [tab, setTab] = useState(DEFAULT_TAB);
+  const tab = editorTab.value;
+  const setTab = (i: number): void => { editorTab.value = i; };
   const [loading, setLoading] = useState(false);
   const [posLabel, setPosLabel] = useState(t('navigate_no_position'));
   const [unitCountText, setUnitCountText] = useState('');
   const [hasUnits, setHasUnits] = useState(false);
-  // Backend-served frame-prompt limit (image.prompt / video.action) — fetched once.
-  const [imagePromptMaxChars, setImagePromptMaxChars] = useState<number | undefined>(undefined);
-
-  // Field values shared across tabs for the current scene (fieldValues map).
-  const fieldValues = useRef<Record<string, string>>({});
-  // The server values the fields started from — Save sends only the difference.
-  const fieldBase = useRef<Record<string, string>>({});
-  const [saveDirty, setSaveDirty] = useState(false);
-  const saveDirtyRef = useRef(false);
-  // Forces the per-field char counter to re-render on EVERY keystroke: markDirty
-  // early-returns once saveDirty is set, so the counter cannot rely on it.
-  const [counterTick, setCounterTick] = useState(0);
-  const [saveBusy, setSaveBusy] = useState(false);
-  const [saveText, setSaveText] = useState<string>(t('edit_save'));
+  const saveBusy = saving.value;
   const [errorText, setErrorText] = useState<string | null>(null);
   // Reload recovery notice ("retrying automatically…") — never an error wall;
   // content already on screen stays visible and usable underneath.
@@ -263,12 +135,12 @@ export function EditPage(props: { path?: string }) {
   // The page whose narration the timeline shows (null — a scene).
   const [timelinePageId, setTimelinePageId] = useState<string | null>(null);
   const timelineLoad = useRef(0);
+  // Every reload of the editor (position, finished generation, a change made
+  // elsewhere) reloads the timeline; a re-read after Save does not.
+  const [timelineEpoch, setTimelineEpoch] = useState(0);
   // Collapsible panels (web deviation — frees vertical space for the editor).
   const [carouselCollapsed, setCarouselCollapsed] = useState(false);
   const [timelineCollapsed, setTimelineCollapsed] = useState(false);
-  // Desktop draft protection (plan §5.2): pending unit navigation action
-  // awaiting the user's Save / Discard / Cancel decision when the draft is dirty.
-  const [pendingNav, setPendingNav] = useState<(() => void) | null>(null);
   // Full-size image zoom dialog (opens from the current carousel card).
   const [zoom, setZoom] = useState<{ url: string; label: string } | null>(null);
   const [zoomFailed, setZoomFailed] = useState(false);
@@ -279,16 +151,6 @@ export function EditPage(props: { path?: string }) {
   const playbackPos = useSignal(-1);
   const audioEl = useRef<HTMLAudioElement | null>(null);
   const rafId = useRef<number | null>(null);
-
-  // Passport override blocks (Scene tab).
-  const [overrideBlocks, setOverrideBlocks] = useState<OverrideBlock[]>([]);
-  const blocksSceneKey = useRef<string | null>(null);
-  // One-shot guard: when a draft is restored (mount restore or the in-mount
-  // recover modal), ensurePassportBlocks must NOT rebuild the restored blocks
-  // from the scene's canonical passport right after the reload — the restored
-  // override edits may be unsaved and would be silently clobbered. The flag is
-  // consumed by the first ensure call for the restored scene.
-  const preserveBlocksRef = useRef(false);
 
   // Tab scroll indicators.
   const tabsScrollRef = useRef<HTMLDivElement | null>(null);
@@ -310,10 +172,6 @@ export function EditPage(props: { path?: string }) {
   // nothing then — the page panel stands in place of the property tabs.
   const pageId = positionSignal.value.chapterId === PAGES_CHAPTER ? positionSignal.value.sceneId : null;
   const page = pageId ? findPage(bookData, pageId) : null;
-  // The page panel owns its draft; the editor mirrors it for the header state,
-  // Ctrl+S and the «unsaved changes» question.
-  const [pageDirty, setPageDirty] = useState(false);
-  const pageSave = useRef<(() => Promise<boolean>) | null>(null);
 
   // ── stop playback (no DOM deps) ──
   const stopPlaybackInternal = useCallback(() => {
@@ -332,10 +190,6 @@ export function EditPage(props: { path?: string }) {
     setBookData(null);
     setCurrentChIndex(0);
     setCurrentScIndex(0);
-    fieldValues.current = {};
-    fieldBase.current = {};
-    setOverrideBlocks([]);
-    blocksSceneKey.current = null;
     setPosLabel(t('navigate_no_position'));
     setErrorText(null);
     setUpdateNotice(false);
@@ -347,31 +201,45 @@ export function EditPage(props: { path?: string }) {
     timingDataRef.current = null;
     setSelection(null);
     setTimelineVisible(false);
-    setSaveBusy(false);
-    setSaveText(t('edit_save'));
   }, [stopPlaybackInternal]);
 
-  const setSaveLoading = useCallback((busy: boolean, isSaving: boolean) => {
-    setSaveBusy(busy);
-    setSaveText(busy ? (isSaving ? t('edit_saving') : t('edit_loading')) : t('edit_save'));
+  // Every GET /book answer goes through here: the draft is compared with it
+  // (§6.3) before the fields show it. An answer about a closed book is dropped.
+  const showBook = useCallback((bId: string, fresh: BookData): boolean => {
+    if (bookIdSignal.value !== bId) return false;
+    reconcileDraft(fresh);
+    setBookData(fresh);
+    return true;
   }, []);
 
-  const showSaveError = useCallback((message: string) => {
-    setSaveBusy(false);
-    setSaveText(t('edit_save'));
-    setErrorText(message);
+  // A GET that a Save overtook would bring the old values back — read again.
+  const readBook = useCallback(async (bId: string): Promise<BookData> => {
+    for (;;) {
+      const before = bookWrites();
+      const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
+      if (before === bookWrites()) return fresh;
+    }
   }, []);
+
+  // Save re-reads the book itself (features/editor/draftSave) — show its copy.
+  const seenBook = useRef(draftBook.value);
+  useEffect(() => {
+    const fresh = draftBook.value;
+    if (fresh === seenBook.current) return;
+    seenBook.current = fresh;
+    if (fresh) setBookData(fresh);
+  }, [draftBook.value]);
+  // Nobody follows the book while the editor is closed: the next Save re-reads it.
+  useEffect(() => markBookStale, []);
 
   // Canonical book JSON re-read after THIS client's own write — store it and
   // report a LOCAL invalidation (Android Repository.notifyBookChanged parity):
   // every local write path funnels here so the data layer (playback preload
   // cache) can evict JSON-derived data uniformly. EXTERNAL events are emitted
   // by the AI Assistant instead — this editor only consumes those.
-  const applyFreshBook = useCallback((fresh: BookData) => {
-    setBookData(fresh);
-    const bId = bookIdSignal.value;
-    if (bId) emitLocal(bookResource(bId));
-  }, []);
+  const applyFreshBook = useCallback((bId: string, fresh: BookData) => {
+    if (showBook(bId, fresh)) emitLocal(bookResource(bId));
+  }, [showBook]);
 
   // VBook 5: after a page / cover / title page change re-read the canonical book
   // (thin client: the server decided what changed and what became stale).
@@ -379,7 +247,7 @@ export function EditPage(props: { path?: string }) {
     const bId = bookIdSignal.value;
     if (!bId) return;
     void getJson<BookData>(`/book/${encodeURIComponent(bId)}`).then((fresh) => {
-      applyFreshBook(fresh);
+      applyFreshBook(bId, fresh);
       // The page under the position is gone (cover deleted) → the first element.
       const p = positionSignal.value;
       if (p.chapterId === PAGES_CHAPTER && p.sceneId && !findPage(fresh, p.sceneId)) {
@@ -389,15 +257,14 @@ export function EditPage(props: { path?: string }) {
     }).catch(() => {});
   }, [applyFreshBook]);
 
-  const markDirty = useCallback(() => {
-    if (saveDirtyRef.current) return;
-    saveDirtyRef.current = true;
-    setSaveDirty(true);
-  }, []);
-
   // Ref mirror for the resilient reload failure path: "is there already
   // content on screen?" must not put bookData into loadAndSync's deps.
   const bookDataRef = useRef<BookData | null>(null);
+  // A draft field to focus once its place is on screen (openPlace).
+  const pendingPlace = useRef<{ place: string; ready: boolean } | null>(null);
+  const [placeTick, setPlaceTick] = useState(0);
+  // input or textarea, per opened field (inputCard).
+  const areaFields = useRef(new Map<string, boolean>());
   bookDataRef.current = bookData;
 
   // ── loadAndSync: fetch book + sync chapter/scene indexes ──
@@ -406,13 +273,17 @@ export function EditPage(props: { path?: string }) {
   // fast path. Content already on screen is NEVER replaced by an error: a
   // transient failure shows the unobtrusive retry notice while attempts run;
   // the hard edit_load_failed error is reserved for the initial load.
-  const loadAndSync = useCallback(async (chId: string | null, scId: string | null) => {
+  // `quiet` — the place did not change (a finished generation, the assistant):
+  // the fields stay on screen, the focus and the caret too.
+  const loadSeq = useRef(0);
+  const loadAndSync = useCallback(async (chId: string | null, scId: string | null, quiet = false) => {
     const bId = bookIdSignal.value;
     if (!bId) {
       clearEditor();
       return;
     }
-    setLoading(true);
+    const seq = ++loadSeq.current;
+    if (!quiet || bookDataRef.current == null) setLoading(true);
     // An unsupported book version is a final answer, not a network blip: it
     // must not go through the retry backoff.
     let wrongVersion: UnsupportedVbook | null = null;
@@ -420,7 +291,7 @@ export function EditPage(props: { path?: string }) {
       recovery: sharedRecovery(),
       attempt: async () => {
         try {
-          return await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
+          return await readBook(bId);
         } catch (e) {
           wrongVersion = unsupportedVbook(e);
           if (wrongVersion) return null;
@@ -429,6 +300,7 @@ export function EditPage(props: { path?: string }) {
       },
       onRetry: () => setUpdateNotice(true),
     });
+    if (seq !== loadSeq.current) return; // a newer load is on its way
     if (wrongVersion) {
       setUpdateNotice(false);
       setBookData(null);
@@ -440,7 +312,9 @@ export function EditPage(props: { path?: string }) {
     if (result.kind === 'success' && result.value) {
       setUnsupported(null);
       setUpdateNotice(false);
-      setBookData(result.value);
+      if (!showBook(bId, result.value)) return;
+      setErrorText(null);
+      setTimelineEpoch((n) => n + 1);
       // snapshotCurrentBook() — fire-and-forget server snapshot (non-fatal).
       void postJson(`/book/${encodeURIComponent(bId)}/snapshot`).catch(() => {});
       const chs = result.value.chapters ?? [];
@@ -452,165 +326,46 @@ export function EditPage(props: { path?: string }) {
       // "Data really unavailable" vs "network blip": the hard error only
       // fires when there is nothing on screen yet.
       setUpdateNotice(false);
-      if (bookDataRef.current == null) showSaveError(t('edit_load_failed'));
+      if (bookDataRef.current == null) setErrorText(t('edit_load_failed'));
     }
+    if (pendingPlace.current) pendingPlace.current.ready = true;
     setLoading(false);
-  }, [showSaveError, clearEditor]);
+  }, [clearEditor, readBook, showBook]);
 
-  // ── External book change (EditFragment.onExternalBookChange parity): the
-  //    canonical JSON was rewritten outside the editor's save flow. Server
-  //    wins — drop the local dirty buffer (stale pre-edit text like the
-  //    description the assistant just rewrote would otherwise keep rendering
-  //    through inputCard's seed map) and reload the current position. Tab
-  //    selection is preserved; loadAndSync re-clamps the chapter/scene
-  //    indexes in case the patch added/removed structure.
+  // ── External book change: the canonical JSON was rewritten outside the
+  //    editor's save flow. Untouched fields follow the server; the draft stays,
+  //    and a field changed on both sides becomes a conflict (§6.3).
   const refreshExternal = useCallback(async () => {
     const bId = bookIdSignal.value;
     if (!bId) return;
-    fieldValues.current = {};
-    fieldBase.current = {};
-    saveDirtyRef.current = false;
-    setSaveDirty(false);
-    setOverrideBlocks([]);
-    blocksSceneKey.current = null;
     const p = positionSignal.value;
     if (p.chapterId != null && p.sceneId != null) {
-      await loadAndSync(p.chapterId, p.sceneId);
+      await loadAndSync(p.chapterId, p.sceneId, true);
       return;
     }
     // No position anchored (book open, nothing selected) — still refresh the
     // entity-table snapshot, without emitting a spurious LOCAL event.
     const result = await resilientReload({
       recovery: sharedRecovery(),
-      attempt: () => getJson<BookData>(`/book/${encodeURIComponent(bId)}`),
+      attempt: () => readBook(bId),
       onRetry: () => setUpdateNotice(true),
     });
     setUpdateNotice(false);
-    if (result.kind === 'success') setBookData(result.value);
-  }, [loadAndSync]);
-
-  // ── Draft snapshot for external navigation (plan §5.2): when the position
-  //    changes from OUTSIDE the editor (Navigator panel click, AI, deep link)
-  //    while a desktop draft is dirty, the field values are snapshotted and a
-  //    recover modal offers to go back instead of silently losing the draft.
-  //    Mobile keeps the Android 1:1 discard behaviour (no prompt).
-  const draftSnapshot = useRef<{
-    chapterId: string | null; sceneId: string | null; unitIndex: number;
-    tab: number; fv: Record<string, string>; base: Record<string, string>; blocks: OverrideBlock[];
-  } | null>(null);
-  const [draftRecoverOpen, setDraftRecoverOpen] = useState(false);
-
-  // Set while restoreDraft navigates back to the snapshotted position — the
-  // position observer must not clear the restored draft or re-snapshot it.
-  const restoringRef = useRef(false);
-
-  // Latest-value mirrors for the unmount draft snapshot: effect closures capture
-  // the values from the render they were created in, and the save effect has a
-  // stable dep — refs keep the cleanup reading the CURRENT tab / override blocks.
-  const tabRef = useRef(tab);
-  tabRef.current = tab;
-  const overrideBlocksRef = useRef(overrideBlocks);
-  overrideBlocksRef.current = overrideBlocks;
-
-  // ── Mount restore (Phase 9): a draft left dirty on a previous visit comes
-  //    back — same position → fields restored directly (loadAndSync only seeds
-  //    keys inputCard has not already set); other position → the recover modal
-  //    offers to go back, exactly like an in-mount external navigation.
-  useEffect(() => {
-    if (!isDesktop) return;
-    const stored = takeDesktopDraft();
-    if (!stored) return;
-    const p = positionSignal.value;
-    const samePosition = stored.chapterId === p.chapterId
-      && stored.sceneId === p.sceneId
-      && stored.unitIndex === p.unitIndex;
-    if (samePosition) {
-      fieldValues.current = { ...stored.fv };
-      fieldBase.current = { ...stored.base };
-      setOverrideBlocks(stored.blocks);
-      blocksSceneKey.current = null;
-      preserveBlocksRef.current = true;
-      setTab(stored.tab);
-      saveDirtyRef.current = true;
-      setSaveDirty(true);
-    } else {
-      draftSnapshot.current = stored;
-      setDraftRecoverOpen(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDesktop]);
-
-  // ── Unmount snapshot (Phase 9): leaving the editor with a dirty desktop
-  //    draft stores it for the mount restore above instead of losing it.
-  useEffect(() => {
-    return () => {
-      if (!isDesktop || !saveDirtyRef.current) return;
-      const p = positionSignal.value;
-      if (p.chapterId == null || p.sceneId == null) return;
-      storeDesktopDraft({
-        chapterId: p.chapterId,
-        sceneId: p.sceneId,
-        unitIndex: p.unitIndex,
-        tab: tabRef.current,
-        fv: { ...fieldValues.current },
-        base: { ...fieldBase.current },
-        blocks: overrideBlocksRef.current.map((b) => ({ charId: b.charId, fields: { ...b.fields } })),
-      });
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDesktop]);
+    if (result.kind === 'success') showBook(bId, result.value);
+  }, [loadAndSync, readBook, showBook]);
 
   // ── Observe position (observePosition) — reload on every position change ──
-  // Structured mirror of the last seen position (in addition to the key) so a
-  // dirty desktop draft can be snapshotted without parsing a joined string.
-  const lastPosRef = useRef<{ chapterId: string | null; sceneId: string | null; unitIndex: number } | null>(null);
+  // The draft is not touched: it belongs to the book, not to the place (§6.5).
   const lastPosKey = useRef<string | null>(null);
   if (lastPosKey.current === null) {
     const p = positionSignal.value;
     lastPosKey.current = p.chapterId && p.sceneId ? `${p.chapterId}|${p.sceneId}|${p.unitIndex}` : null;
-    lastPosRef.current = { chapterId: p.chapterId, sceneId: p.sceneId, unitIndex: p.unitIndex };
   }
   useEffect(() => {
     const p = positionSignal.value;
     const key = p.chapterId && p.sceneId ? `${p.chapterId}|${p.sceneId}|${p.unitIndex}` : null;
     if (key !== lastPosKey.current) {
       lastPosKey.current = key;
-      // Restore path: keep the restored draft untouched, just reload the scene.
-      if (restoringRef.current) {
-        restoringRef.current = false;
-        lastPosRef.current = { chapterId: p.chapterId, sceneId: p.sceneId, unitIndex: p.unitIndex };
-        if (p.chapterId != null && p.sceneId != null) {
-          void loadAndSync(p.chapterId, p.sceneId);
-        } else if (!bookIdSignal.value) {
-          clearEditor();
-        }
-        return;
-      }
-      // Desktop + dirty draft + a real previous position → snapshot instead of
-      // discarding. Editor-internal navigation never reaches here dirty (the
-      // confirm modal in requestUnitNavigation/requestUnitJump handles it), so
-      // this only fires for external position changes.
-      const prev = lastPosRef.current;
-      lastPosRef.current = { chapterId: p.chapterId, sceneId: p.sceneId, unitIndex: p.unitIndex };
-      if (isDesktop && saveDirtyRef.current && prev != null) {
-        draftSnapshot.current = {
-          chapterId: prev.chapterId,
-          sceneId: prev.sceneId,
-          unitIndex: prev.unitIndex,
-          tab,
-          fv: { ...fieldValues.current },
-          base: { ...fieldBase.current },
-          blocks: overrideBlocks.map((b) => ({ charId: b.charId, fields: { ...b.fields } })),
-        };
-        setDraftRecoverOpen(true);
-      }
-      // Any navigation discards the active field edits (Android
-      // fieldValues.clear() on unit moves as well as scene changes) — 1:1. The
-      // snapshot above preserves the desktop draft for the recover path.
-      fieldValues.current = {};
-      fieldBase.current = {};
-      saveDirtyRef.current = false;
-      setSaveDirty(false);
       if (p.chapterId != null && p.sceneId != null) {
         void loadAndSync(p.chapterId, p.sceneId);
       } else if (!bookIdSignal.value) {
@@ -624,7 +379,7 @@ export function EditPage(props: { path?: string }) {
     void getJson<AppConfig>('/config')
       .then((cfg) => {
         const v = cfg.limits?.image_prompt_max_chars;
-        if (typeof v === 'number' && v > 0) setImagePromptMaxChars(v);
+        if (typeof v === 'number' && v > 0) promptLimit.value = v;
       })
       .catch(() => { /* limit stays undefined → fields render without a counter */ });
   }, []);
@@ -638,7 +393,7 @@ export function EditPage(props: { path?: string }) {
     return onPlaybackPrepared((prep) => {
       if (bookIdSignal.value && bookIdSignal.value === prep.bookId) {
         const pp = positionSignal.value;
-        if (pp.chapterId != null && pp.sceneId != null) void loadAndSync(pp.chapterId, pp.sceneId);
+        if (pp.chapterId != null && pp.sceneId != null) void loadAndSync(pp.chapterId, pp.sceneId, true);
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -651,8 +406,7 @@ export function EditPage(props: { path?: string }) {
   //    stayed mounted under the assistant dock, or the user just switched back
   //    to the tab (the position observer alone never re-fires for those).
   //    LOCAL events are ignored on purpose: every save/entity/delete path here
-  //    already re-fetches, and dropping the field buffer mid-typing would
-  //    clobber the user's in-flight edits.
+  //    already re-fetches.
   useEffect(() => {
     return onResourceInvalidated((e) => {
       const currentBook = bookIdSignal.value;
@@ -804,10 +558,17 @@ export function EditPage(props: { path?: string }) {
     }
   }
 
+  // What the timeline shows: the place, its units and whether a page has a
+  // narration. Saving text changes none of it — the waveform stays and the
+  // sound plays on (§6, задача 2 п.6).
+  const timelineScene = currentScene();
+  const timelineKey = pageId
+    ? `page|${pageId}|${page?.audio != null}`
+    : timelineScene ? `scene|${chapters[currentChIndex]?.chapter_id}|${timelineScene.scene_id}|${(timelineScene.units ?? []).map((u) => u.id).join(',')}` : '';
   useEffect(() => {
-    if ((pageId || currentScene()) && bookIdSignal.value) void loadTimelineData();
+    if (timelineKey && bookIdSignal.value) void loadTimelineData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, pageId, bookData, loadTimelineData]);
+  }, [timelineKey, timelineEpoch]);
 
   // ── Range drag (handleRangeChange / handleRangeChangeEnd) ──
   const handleRangeChange = useCallback((startMs: number, endMs: number) => {
@@ -973,263 +734,73 @@ export function EditPage(props: { path?: string }) {
     if (target) goToTapeItem(target);
   }, [tape, goToTapeItem]);
 
-  // ── Desktop draft protection (plan §5.2): navigating units with unsaved
-  //    edits on desktop asks Save / Discard / Cancel instead of silently
-  //    dropping the draft (mobile keeps the Android 1:1 discard behaviour).
-  //    Pending actions are stored as closures so both carousel deltas and
-  //    thumbnail-rail jumps use the same confirmation flow.
-  const requestLeave = useCallback((go: () => void) => {
-    if (isDesktop && (saveDirtyRef.current || pageDirty)) setPendingNav(() => go);
-    else go();
-  }, [isDesktop, pageDirty]);
-
-  const requestUnitNavigation = useCallback((delta: number) => {
-    requestLeave(() => navigateUnit(delta));
-  }, [requestLeave, navigateUnit]);
-
   // ── Jump to a rail element (plan §5.3) — same semantics as the arrows.
-  const requestTapeJump = useCallback((item: TapeItem) => {
-    // Jumping to the already-active element is a no-op — never prompt for it.
+  const jumpToTapeItem = useCallback((item: TapeItem) => {
     if (item.key === tape[tapeIndexOf(tape, positionSignal.value)]?.key) return;
-    requestLeave(() => goToTapeItem(item));
-  }, [tape, requestLeave, goToTapeItem]);
+    goToTapeItem(item);
+  }, [tape, goToTapeItem]);
 
-  // ── Restore an externally-navigated-away draft (plan §5.2): switch back to
-  //    the snapshotted position, restore tab/fields/overrides and mark dirty so
-  //    the user can review and save. The position change reloads the scene.
-  const restoreDraft = useCallback(() => {
-    const snap = draftSnapshot.current;
-    if (!snap) return;
-    draftSnapshot.current = null;
-    setDraftRecoverOpen(false);
-    fieldValues.current = { ...snap.fv };
-    fieldBase.current = { ...snap.base };
-    setOverrideBlocks(snap.blocks);
-    blocksSceneKey.current = null;
-    preserveBlocksRef.current = true;
-    setTab(snap.tab);
-    saveDirtyRef.current = true;
-    setSaveDirty(true);
-    if (snap.chapterId != null && snap.sceneId != null) {
-      restoringRef.current = true;
-      navigateTo({ chapterId: snap.chapterId, sceneId: snap.sceneId, unitId: null, chunkId: null, unitIndex: snap.unitIndex });
+  // ── Open the place of a draft field (the unsaved list, a failed check):
+  //    element → tab / card → focus. A move reloads the editor, so the focus
+  //    waits for that load.
+  const openPlace = (key: string, field: string): void => {
+    const p = parseTarget(key);
+    const before = positionSignal.value;
+    const go = (item: TapeItem | undefined, chapterId: string, sceneId: string): void => {
+      if (item) goToTapeItem(item);
+      else navigateTo({ chapterId, sceneId, unitId: null, chunkId: null, unitIndex: 0 });
+    };
+    const unitOf = (ch: string, sc: string) => tape.find((i) => i.kind === 'unit' && i.chapterId === ch && i.sceneId === sc);
+    if (p.kind === 'page') {
+      if (pageId !== p.id) go(tape.find((i) => i.kind === 'page' && i.sceneId === p.id), PAGES_CHAPTER, p.id);
+    } else if (p.kind === 'unit') {
+      const index = findScene(bookData, p.chapterId, p.sceneId)?.units?.findIndex((u) => u.id === p.unitId) ?? -1;
+      const item = tape.find((i) => i.kind === 'unit' && i.chapterId === p.chapterId && i.sceneId === p.sceneId && i.unitIndex === index);
+      if (item && item.key !== currentItem?.key) goToTapeItem(item);
+      setTab(UNITS_TAB);
+    } else if (p.kind === 'scene') {
+      if (before.chapterId !== p.chapterId || before.sceneId !== p.sceneId) go(unitOf(p.chapterId, p.sceneId), p.chapterId, p.sceneId);
+      setTab(field.startsWith('audio.') ? AUDIO_TAB : SCENE_TAB);
+    } else if (p.kind === 'chapter') {
+      const first = chapters.find((c) => c.chapter_id === p.chapterId)?.scenes?.[0]?.scene_id;
+      if (before.chapterId !== p.chapterId && first) go(unitOf(p.chapterId, first), p.chapterId, first);
+      setTab(CHAPTER_TAB);
+    } else {
+      // The tabs are not shown on a page: step to the nearest unit after it.
+      const unit = pageId ? tape.find((i, at) => at > tapeIndex && i.kind === 'unit') ?? tape.find((i) => i.kind === 'unit') : undefined;
+      if (unit) goToTapeItem(unit);
+      if (p.kind === 'hero') openHeroId.value = p.id;
+      setTab(p.kind === 'hero' ? HEROES_TAB : p.kind === 'location' ? LOCATIONS_TAB : GLOBAL_TAB);
     }
-  }, []);
-
-  const discardDraft = useCallback(() => {
-    draftSnapshot.current = null;
-    setDraftRecoverOpen(false);
-  }, []);
-
-  // ── Passport override blocks (ensurePassportBlocks) ──
-  // buildBlocksFromScene is a pure builder used both synchronously during render
-  // (no setState-during-render) and by the effect that syncs state on scene change.
-  function buildBlocksFromScene(sc: BookScene): OverrideBlock[] {
-    const blocks: OverrideBlock[] = [];
-    const passport = sc.look_patch ?? {};
-    Object.entries(passport).forEach(([charId, p]) => {
-      const fields: Record<string, string> = {};
-      PASSPORT_OVERRIDE_FIELDS.forEach((f) => {
-        const raw = p ? (p as CharPassport)[f as keyof CharPassport] : undefined;
-        // video_tokens may be an array of features (agent scheme) — render as text.
-        const v = typeof raw === 'string' ? raw : Array.isArray(raw) ? raw.join(', ') : (raw ?? '');
-        if (v) fields[f] = v;
-      });
-      blocks.push({ charId, fields });
-    });
-    if (blocks.length === 0) blocks.push({ charId: '', fields: {} });
-    return blocks;
-  }
-
-  const ensurePassportBlocks = useCallback((sc: BookScene) => {
-    const key = `${currentChIndex}/${currentScIndex}`;
-    if (blocksSceneKey.current === key) return;
-    blocksSceneKey.current = key;
-    // A restored draft must survive the canonical rebuild (see preserveBlocksRef).
-    if (preserveBlocksRef.current) {
-      preserveBlocksRef.current = false;
-      return;
-    }
-    setOverrideBlocks(buildBlocksFromScene(sc));
-  }, [currentChIndex, currentScIndex]);
-
+    const now = positionSignal.value;
+    const moved = now.chapterId !== before.chapterId || now.sceneId !== before.sceneId || now.unitIndex !== before.unitIndex;
+    pendingPlace.current = { place: `${key}|${field}`, ready: !moved };
+    setPlaceTick((n) => n + 1);
+  };
+  const openPlaceRef = useRef(openPlace);
+  openPlaceRef.current = openPlace;
   useEffect(() => {
-    const sc = currentScene();
-    if (sc) ensurePassportBlocks(sc);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, bookData, ensurePassportBlocks]);
+    const want = pendingPlace.current;
+    if (!want?.ready || loading) return;
+    pendingPlace.current = null;
+    const el = [...document.querySelectorAll<HTMLElement>('[data-draft-key]')].find((x) => x.dataset.draftKey === want.place);
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus({ preventScroll: true });
+  }, [loading, placeTick, tab, bookData]);
 
-  const passportOverrideLimit = useCallback((): number => {
-    const raw = fieldValues.current['participants']?.trim()
-      || currentScene()?.participants?.join(', ') || '';
-    if (!raw) return Number.MAX_SAFE_INTEGER;
-    return raw.split(',').map((s) => s.trim()).filter((s) => s.length > 0).length;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, bookData]);
+  // ── Save — the whole draft of the book (features/editor/draftSave); a failed
+  //    check opens its first field.
+  const save = useCallback(async (): Promise<void> => {
+    if (draftCount.value === 0) return;
+    const { issues } = await saveDraft();
+    if (issues[0]) openPlaceRef.current(issues[0].key, issues[0].field);
+  }, []);
 
-  const blockUsed = (b: OverrideBlock): boolean =>
-    b.charId.trim() !== '' && Object.values(b.fields).some((v) => v.trim() !== '');
-  const blockEmpty = (b: OverrideBlock): boolean =>
-    b.charId.trim() === '' && Object.values(b.fields).every((v) => v.trim() === '');
-
-  const maybeAppendPassportBlock = useCallback(() => {
-    setOverrideBlocks((prev) => {
-      let next = prev;
-      while (next.length >= 2 && blockEmpty(next[next.length - 1]) && blockEmpty(next[next.length - 2])) {
-        next = next.slice(0, -1);
-      }
-      const last = next[next.length - 1];
-      if (!last || !blockUsed(last)) return next;
-      if (next.filter(blockUsed).length >= passportOverrideLimit()) return next;
-      return [...next, { charId: '', fields: {} }];
-    });
-  }, [passportOverrideLimit]);
-
-  const updateOverrideBlock = useCallback((index: number, patch: Partial<OverrideBlock>) => {
-    setOverrideBlocks((prev) => prev.map((b, i) => (i === index ? { ...b, ...patch } : b)));
-    markDirty();
-    maybeAppendPassportBlock();
-  }, [markDirty, maybeAppendPassportBlock]);
-
-  // buildPassportOverrideFields — diff vs the scene's existing look_patch
-  // (VBook 4: look_patch.<hero>.<field>; passport.* is never sent).
-  const buildPassportOverrideFields = useCallback((sc: BookScene): Record<string, string> =>
-    lookPatchFields(overrideBlocks, sc.look_patch as Parameters<typeof lookPatchFields>[1]), [overrideBlocks]);
-
-  // ── Save (saveToBackend) — resolves true only when the save succeeded, so
-  //    desktop draft protection can continue navigation after a confirmed save
-  //    (plan §5.2) and never loses a long prompt on failure.
-  const saveToBackend = useCallback(async (): Promise<boolean> => {
-    // A page saves through its own panel (PATCH /pages/:pageId), never as a scene.
-    if (pageId) return pageSave.current ? pageSave.current() : true;
-    const bd = bookData;
-    const bId = bookIdSignal.value;
-    if (!bd || !bId) {
-      showSaveError('No book data');
-      return false;
-    }
-    const fv = fieldValues.current;
-
-    // GLOBAL tab — PATCH /book/{id}/metadata (diff vs original)
-    if (tab === GLOBAL_TAB) {
-      setSaveLoading(true, true);
-      try {
-        const body: Record<string, string | null> = {};
-        const orig: Record<string, string> = {
-          title: bd.book?.title ?? '',
-          author: bd.book?.author ?? '',
-          language: bd.book?.language ?? '',
-          country: bd.bible?.country ?? '',
-          epoch: bd.bible?.epoch ?? '',
-          render_style: bd.bible?.render_rules?.style ?? '',
-          lighting_default: bd.bible?.render_rules?.lighting_default ?? '',
-          narration_voice: bd.book?.defaults?.narration_voice ?? '',
-        };
-        Object.keys(orig).forEach((key) => {
-          if (!(key in fv)) return;
-          const value = fv[key];
-          if (value !== orig[key]) body[key] = value.trim() === '' ? null : value;
-        });
-        if (Object.keys(body).length > 0) {
-          await patchJson(`/book/${encodeURIComponent(bId)}/metadata`, body);
-        }
-        const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`).catch(() => null);
-        if (fresh) applyFreshBook(fresh);
-        setSaveLoading(false, true);
-        setErrorText(null);
-        return true;
-      } catch (e) {
-        showSaveError(`${(e as Error).name}: ${(e as Error).message || 'unknown'}`);
-        return false;
-      }
-    }
-
-    // LOCATIONS tab — PATCH /locations/{id} per loc.* key group
-    if (tab === LOCATIONS_TAB) {
-      setSaveLoading(true, true);
-      try {
-        const byLoc = new Map<string, Record<string, string>>();
-        Object.entries(fv).forEach(([key, value]) => {
-          if (!key.startsWith('loc.')) return;
-          const rest = key.slice(4);
-          const dot = rest.indexOf('.');
-          if (dot <= 0) return;
-          const locId = rest.slice(0, dot);
-          const fieldKey = rest.slice(dot + 1);
-          const m = byLoc.get(locId) ?? {};
-          m[fieldKey] = value;
-          byLoc.set(locId, m);
-        });
-        if (byLoc.size === 0) {
-          setSaveLoading(false, true);
-          return true;
-        }
-        // Top-level locations.json wins; legacy bible.locations is the fallback
-        // (mirrors buildLocationsFields).
-        const existingLocs = { ...(bd.locations ?? {}), ...(bd.bible?.locations ?? {}) };
-        for (const [locId, fields] of byLoc) {
-          // Skip entities deleted since the editor rendered (stale fieldValues).
-          if (!(locId in existingLocs)) continue;
-          await patchJson(`/book/${encodeURIComponent(bId)}/locations/${encodeURIComponent(locId)}`, { fields });
-        }
-        const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`).catch(() => null);
-        if (fresh) applyFreshBook(fresh);
-        setSaveLoading(false, true);
-        setErrorText(null);
-        return true;
-      } catch (e) {
-        showSaveError(`${(e as Error).name}: ${(e as Error).message || 'unknown'}`);
-        return false;
-      }
-    }
-
-    // HEROES tab — the hero sheet saves itself (one PATCH /heroes/{id} per
-    // card, features/heroes); the page-level Save has nothing to send.
-    if (tab === HEROES_TAB) return true;
-
-    const ch = chapters[currentChIndex];
-    const sc = currentScene();
-    const chapterId = ch?.chapter_id;
-    const sceneId = sc?.scene_id;
-    if (!ch || !sc || !chapterId || !sceneId) {
-      showSaveError('No chapter data');
-      return false;
-    }
-
-    setSaveLoading(true, true);
-    try {
-      // Only the changed fields of the active tab; unit_id — on the Unit tab
-      // only (features/editor/sceneSave). Nothing changed → no request.
-      const saveTab: SceneSaveTab = tab === CHAPTER_TAB ? 'chapter' : tab === SCENE_TAB ? 'scene' : tab === AUDIO_TAB ? 'audio' : 'unit';
-      const base = fieldBase.current; // a navigation during the request replaces the ref, not this object
-      const body = buildScenePatch(saveTab, fv, base, sc.units?.[positionSignal.value.unitIndex]?.id ?? null);
-      if (body) {
-        const sent = changedKeys(saveTab, fv, base).map((k) => [k, fv[k]] as const);
-        await patchJson(`/book/${encodeURIComponent(bId)}/scene/${encodeURIComponent(chapterId)}/${encodeURIComponent(sceneId)}`, body);
-        sent.forEach(([k, v]) => { base[k] = v; });
-      }
-
-      // Scene character passport overrides — separate PATCH WITHOUT unit_id so the
-      // server applies them to the scene itself (1:1 with EditFragment).
-      const passportFields = buildPassportOverrideFields(sc);
-      if (Object.keys(passportFields).length > 0) {
-        await patchJson(`/book/${encodeURIComponent(bId)}/scene/${encodeURIComponent(chapterId)}/${encodeURIComponent(sceneId)}`, { fields: passportFields });
-      }
-
-      // Thin-client: re-fetch canonical book data.
-      const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`).catch(() => null);
-      if (fresh) applyFreshBook(fresh);
-      setSaveLoading(false, true);
-      setErrorText(null);
-      saveDirtyRef.current = false;
-      setSaveDirty(false);
-      return true;
-    } catch (e) {
-      showSaveError(`${(e as Error).name}: ${(e as Error).message || 'unknown'}`);
-      return false;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, pageId, bookData, chapters, currentChIndex, currentScIndex, buildPassportOverrideFields, showSaveError, setSaveLoading]);
+  // «Не более N — участники сцены» of the look blocks; null — no participants.
+  const lookPatchLimit = (sc: BookScene, target: string): number | null => {
+    const raw = fieldValue(target, 'participants', readField(sc, 'participants')).trim();
+    return raw ? raw.split(',').filter((x) => x.trim() !== '').length : null;
+  };
 
   // ── Ctrl/Cmd+S — desktop editor save (plan §5.2): the same explicit save
   //    path, triggered from the keyboard when a draft is dirty. Works on all
@@ -1240,12 +811,12 @@ export function EditPage(props: { path?: string }) {
       // RU and EN layouts alike (e.key would be 's' or 'ы' depending on layout).
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
         e.preventDefault();
-        if (saveDirtyRef.current || pageDirty) void saveToBackend();
+        void save();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [saveToBackend, pageDirty]);
+  }, [save]);
 
   // ── Arrow-key unit navigation (desktop, plan §5.3/§11): Left/Right move the
   //    active unit only when focus is NOT inside an editable control (input,
@@ -1255,17 +826,17 @@ export function EditPage(props: { path?: string }) {
     if (!isDesktop) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      if (zoom || pendingNav !== null || draftRecoverOpen) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
       const target = e.target as HTMLElement | null;
       if (!target) return;
       const tag = target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
       e.preventDefault();
-      requestUnitNavigation(e.key === 'ArrowLeft' ? -1 : 1);
+      navigateUnit(e.key === 'ArrowLeft' ? -1 : 1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isDesktop, requestUnitNavigation, zoom, pendingNav, draftRecoverOpen]);
+  }, [isDesktop, navigateUnit]);
 
   // ── Tab scroll indicators (updateTabScrollIndicators) ──
   const updateTabScrollIndicators = useCallback(() => {
@@ -1314,9 +885,8 @@ export function EditPage(props: { path?: string }) {
     updateTabScrollIndicators();
   }, [updateTabScrollIndicators]);
 
-  // Center the selected tab on every switch — user taps AND programmatic
-  // switches (mount draft restore, draft-recover restore, default tab) all
-  // funnel through setTab, so this single effect covers both.
+  // Center the selected tab on every switch — user taps and programmatic ones
+  // (a jump to a draft field, the default tab) all go through setTab.
   useEffect(() => {
     if (centerRafRef.current != null) {
       cancelAnimationFrame(centerRafRef.current);
@@ -1361,7 +931,7 @@ export function EditPage(props: { path?: string }) {
     const bId = bookIdSignal.value;
     if (!bId) return;
     const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`).catch(() => null);
-    if (fresh) applyFreshBook(fresh);
+    if (fresh) applyFreshBook(bId, fresh);
   }, [applyFreshBook]);
 
   const entityCollection = useCallback((kind: EntityKind): string =>
@@ -1410,6 +980,7 @@ export function EditPage(props: { path?: string }) {
     setEntityError(null);
     try {
       await deleteJson(`/book/${encodeURIComponent(bId)}/${entityCollection(target.kind)}/${encodeURIComponent(target.id)}`);
+      dropTargets((key) => key === targets.location(target.id));
       setDeleteTarget(null);
       await refreshBook();
     } catch (e) {
@@ -1483,7 +1054,7 @@ export function EditPage(props: { path?: string }) {
       }
       setStructureAddKind(null);
       const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
-      applyFreshBook(fresh);
+      applyFreshBook(bId, fresh);
       if (position) {
         navigateTo({
           chapterId: position.chapterId || null,
@@ -1500,6 +1071,23 @@ export function EditPage(props: { path?: string }) {
     }
   }, [structurePreviewId, bookData, applyFreshBook]);
 
+  // The draft targets that go together with a deleted chapter / scene / unit.
+  const structureTargets = (target: StructureDeleteTarget) => {
+    const titlePage = target.kind === 'chapter' ? chapters.find((c) => c.chapter_id === target.id)?.title_page?.page_id : null;
+    return (key: string): boolean => {
+      const p = parseTarget(key);
+      if (titlePage && key === targets.page(titlePage)) return true;
+      if (p.chapterId !== target.chapterId) return false;
+      if (target.kind === 'chapter') return true;
+      if (p.sceneId !== target.sceneId) return false;
+      return target.kind === 'scene' || p.unitId === target.id;
+    };
+  };
+  const withDraftWarning = (message: string, match: (key: string) => boolean): string => {
+    const n = countTargets(match);
+    return n > 0 ? `${message} ${tf('draft_delete_warning', n)}` : message;
+  };
+
   const confirmDeleteStructure = useCallback(async () => {
     const target = structureDelete;
     const bId = bookIdSignal.value;
@@ -1514,6 +1102,7 @@ export function EditPage(props: { path?: string }) {
           ? `/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(target.chapterId)}/scenes/${encodeURIComponent(target.id)}`
           : `/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(target.chapterId)}/scenes/${encodeURIComponent(scId)}/units/${encodeURIComponent(target.id)}`;
       await deleteJson(path);
+      dropTargets(structureTargets(target));
       setStructureDelete(null);
       // ── Cache invalidation (Local Cache Invalidation, §4-6) ──
       // Invalidate media cache + player queue for the deleted entity
@@ -1535,7 +1124,7 @@ export function EditPage(props: { path?: string }) {
         invalidateDeletedScene(target.chapterId, target.sceneId ?? '', bld);
       }
       const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
-      applyFreshBook(fresh);
+      applyFreshBook(bId, fresh);
       // Re-anchor the position to a valid chapter+scene+unit. The current
       // chapter/scene are kept when they still exist (the scene index clamps to
       // a neighbour); the deleted element shifts indexes down. When the current
@@ -1575,43 +1164,39 @@ export function EditPage(props: { path?: string }) {
 
   const sectionLabel = (text: string): JSX.Element => <div class="edit-section">{text}</div>;
 
-  const inputCard = (label: string, value: string, multiline: boolean, storeKey: string, maxLength?: number): JSX.Element => {
-    seedField(fieldValues.current, fieldBase.current, storeKey, value);
-    const currentLen = (fieldValues.current[storeKey] ?? '').length;
+  // A field of the draft: shows the typed text, else the server value.
+  const inputCard = (target: string, field: string, server: string, opts: { label?: string; maxLength?: number } = {}): JSX.Element => {
+    const key = `${target}|${field}`;
+    const value = fieldValue(target, field, server);
+    const { label = fieldLabel(target, field), maxLength } = opts;
     // Values containing line breaks MUST use a multiline textarea — a single-line
-    // <input type="text"> strips "\n" on render ("С.А. Хабаров\n\nЗа пределами
-    // алгоритмов" glues into "ХабаровЗа…"), and an edit would save the stripped
-    // value back, destroying TTS paragraph breaks. Length alone (the old
-    // heuristic) missed short multiline texts like book covers.
+    // <input type="text"> strips "\n" on render, and an edit would save the
+    // stripped value back, destroying TTS paragraph breaks. The kind is chosen
+    // once per opened field: a swap while typing would lose the focus.
     // Desktop prompt editors (image.prompt / video.action, plan §5.4) are ALWAYS
-    // multiline textareas — dedicated working fields, not ordinary input cards.
-    // Only the desktop shell promotes the frame prompts to dedicated editors;
-    // mobile keeps the original single/multiline heuristic untouched.
-    const isPromptEditor = isDesktop && (storeKey === 'image.prompt' || storeKey === 'video.action');
-    const useTextarea = isPromptEditor || multiline || (fieldValues.current[storeKey] ?? '').includes('\n');
+    // multiline textareas; mobile keeps the single/multiline heuristic.
+    const isPromptEditor = isDesktop && (field === 'image.prompt' || field === 'video.action');
+    if (!areaFields.current.has(key)) areaFields.current.set(key, server.length > 80 || value.length > 80);
+    if (value.includes('\n') || server.includes('\n')) areaFields.current.set(key, true);
+    const useTextarea = isPromptEditor || areaFields.current.get(key);
+    const onInput = (e: Event): void => setField(target, field, (e.target as HTMLInputElement | HTMLTextAreaElement).value, server);
     return (
-      <div class={'edit-field' + (isPromptEditor ? ' edit-field--prompt' : '')} key={storeKey}>
+      <div class={'edit-field' + (isPromptEditor ? ' edit-field--prompt' : '')} key={key}>
         <label class="edit-field__label">{label}</label>
         {useTextarea ? (
           <textarea
             class="edit-field__input edit-field__input--area"
             rows={isPromptEditor ? 8 : 4}
             maxLength={maxLength}
-            defaultValue={fieldValues.current[storeKey]}
-            onInput={(e) => { fieldValues.current[storeKey] = (e.target as HTMLTextAreaElement).value; setCounterTick((t) => t + 1); markDirty(); }}
+            data-draft-key={key}
+            value={value}
+            onInput={onInput}
           />
         ) : (
-          <input
-            class="edit-field__input"
-            type="text"
-            maxLength={maxLength}
-            defaultValue={fieldValues.current[storeKey]}
-            onInput={(e) => { fieldValues.current[storeKey] = (e.target as HTMLInputElement).value; setCounterTick((t) => t + 1); markDirty(); }}
-          />
+          <input class="edit-field__input" type="text" maxLength={maxLength} data-draft-key={key} value={value} onInput={onInput} />
         )}
-        {maxLength !== undefined && (
-          <div class="edit-field__counter" data-counter-version={counterTick}>{currentLen}/{maxLength}</div>
-        )}
+        {maxLength !== undefined && <div class="edit-field__counter">{value.length}/{maxLength}</div>}
+        <ConflictNote target={target} field={field} />
       </div>
     );
   };
@@ -1639,8 +1224,8 @@ export function EditPage(props: { path?: string }) {
     }
     out.push(sectionLabel(t('edit_section_chapter_general')));
     out.push(readonlyField('chapter_id', ch?.chapter_id ?? '—'));
-    // VBook 5: the chapter name is `title` (sent as `title`; the field key stays chapter_title)
-    out.push(inputCard(fieldLabel('chapter_title'), ch?.title ?? '', false, 'chapter_title'));
+    // VBook 5: the chapter name is `title` (sent as `title`)
+    if (chId) out.push(inputCard(targets.chapter(chId), 'title', ch?.title ?? ''));
     if (ch?.display_label) out.push(readonlyField(t('page_editor_title'), ch.display_label));
     // The title page is rebuilt only by this explicit action (VBOOK_V5_API.md §3).
     if (chId && ch?.title_page) {
@@ -1668,25 +1253,26 @@ export function EditPage(props: { path?: string }) {
     );
     out.push(sectionLabel(t('edit_section_scene_general')));
     out.push(readonlyField('scene_id', sc.scene_id ?? '—'));
-    ['scene_title', 'type', 'style'].forEach((key) => {
-      out.push(inputCard(fieldLabel(key), readField(sc, key), (fieldValues.current[key]?.length ?? 0) > 80, key));
-    });
+    if (!scId || !chId) return out;
+    const target = targets.scene(chId, scId);
+    ['scene_title', 'type', 'style'].forEach((key) => { out.push(inputCard(target, key, readField(sc, key))); });
     out.push(sectionLabel(t('edit_section_scene_characters')));
-    out.push(inputCard(fieldLabel('participants'), readField(sc, 'participants'), false, 'participants'));
+    out.push(inputCard(target, 'participants', readField(sc, 'participants')));
     const sceneLooks = buildSceneLooks(sc);
     if (sceneLooks) out.push(sceneLooks);
-    out.push(buildPassportOverrideSection(sc));
+    out.push(<SceneLookPatch key={`look-patch:${target}`} target={target} scene={sc} limit={lookPatchLimit(sc, target)} />);
     out.push(sectionLabel(t('edit_section_scene_location')));
     ['location.id', 'env.time', 'env.lighting', 'env.weather', 'env.mood', 'env.atmosphere', 'env.country', 'env.epoch'].forEach((key) => {
-      out.push(inputCard(fieldLabel(key), readField(sc, key), (fieldValues.current[key]?.length ?? 0) > 80, key));
+      out.push(inputCard(target, key, readField(sc, key)));
     });
     return out;
   };
 
   const buildAudioFields = (sc: BookScene): JSX.Element[] => {
-    return ['voice', 'full_text'].map((key) =>
-      inputCard(fieldLabel(key), readField(sc, key), (fieldValues.current[key]?.length ?? 0) > 80, key)
-    );
+    const chId = chapters[currentChIndex]?.chapter_id;
+    if (!chId || !sc.scene_id) return [];
+    const target = targets.scene(chId, sc.scene_id);
+    return ['audio.voice', 'audio.full_text'].map((key) => inputCard(target, key, readField(sc, key)));
   };
 
   const buildUnitFields = (sc: BookScene): JSX.Element[] => {
@@ -1726,19 +1312,19 @@ export function EditPage(props: { path?: string }) {
     );
     out.push(readonlyField('id', u.id ?? ''));
     out.push(readonlyField(t('field_type'), u.type ?? ''));
-    const textKey = 'text';
-    const textVal = u.text ?? '';
-    out.push(inputCard(fieldLabel(textKey), textVal, textVal.length > 80, textKey));
+    const chId = chapters[currentChIndex]?.chapter_id;
+    // A unit without an id cannot be addressed: its fields would land in the scene.
+    const target = chId && sc.scene_id && u.id ? targets.unit(chId, sc.scene_id, u.id) : null;
+    const field = (key: string, maxLength?: number): JSX.Element => target
+      ? inputCard(target, key, readUnitField(u, key), { maxLength })
+      : readonlyField(fieldLabel('unit:', key), readUnitField(u, key));
+    out.push(field('text'));
     out.push(sectionLabel(t('edit_section_audio')));
-    ['audio.speaker', 'audio.text'].forEach((key) => {
-      out.push(inputCard(fieldLabel(key), readUnitField(u, key), key === 'audio.text' && (fieldValues.current[key]?.length ?? 0) > 80, key));
-    });
+    out.push(field('audio.speaker'), field('audio.text'));
     out.push(sectionLabel(t('edit_section_image')));
-    ['image.shot', 'image.prompt', 'image.negative'].forEach((key) => {
-      out.push(inputCard(fieldLabel(key), readUnitField(u, key), key === 'image.prompt' && (fieldValues.current[key]?.length ?? 0) > 80, key, key === 'image.prompt' ? imagePromptMaxChars : undefined));
-    });
+    out.push(field('image.shot'), field('image.prompt', promptLimit.value), field('image.negative'));
     out.push(sectionLabel(t('edit_section_video')));
-    out.push(inputCard(fieldLabel('video.action'), readUnitField(u, 'video.action'), (fieldValues.current['video.action']?.length ?? 0) > 80, 'video.action', imagePromptMaxChars));
+    out.push(field('video.action', promptLimit.value));
     return out;
   };
 
@@ -1813,13 +1399,12 @@ export function EditPage(props: { path?: string }) {
   );
 
   const buildLocationsFields = (): JSX.Element[] => {
-    const locations = bookData?.locations ?? bookData?.bible?.locations ?? {};
-    const entries = Object.entries(locations);
+    const entries = Object.entries(bookLocations(bookData));
     if (entries.length === 0) {
       return [<div class="edit-empty-inline" key="empty">{t('edit_no_locations')}</div>];
     }
     return entries.map(([locId, loc]) => {
-      const prefix = `loc.${locId}.`;
+      const target = targets.location(locId);
       const env = loc?.environment;
       const out: JSX.Element[] = [];
       out.push(
@@ -1828,18 +1413,10 @@ export function EditPage(props: { path?: string }) {
             <EntityDeleteButton ports={editorPorts} onClick={() => { setEntityError(null); setDeleteTarget({ kind: 'location', id: locId }); }} />
             <span class="edit-card__title">{locId}</span>
           </div>
-          {inputCard(t('field_name'), loc?.name ?? '', false, `${prefix}name`)}
-          {inputCard(t('field_description'), loc?.description ?? '', (loc?.description?.length ?? 0) > 80, `${prefix}description`)}
+          {inputCard(target, 'name', loc?.name ?? '')}
+          {inputCard(target, 'description', loc?.description ?? '')}
           <div class="edit-section">{t('field_environment')}</div>
-          {(
-            [
-              ['time', t('field_time')], ['season', t('field_season')], ['lighting', t('field_lighting')],
-              ['weather', t('field_weather')], ['mood', t('field_mood')], ['atmosphere', t('field_atmosphere')],
-            ] as const
-          ).map(([envKey, label]) => {
-            const v = env?.[envKey] ?? '';
-            return inputCard(label, v, v.length > 80, `${prefix}environment.${envKey}`);
-          })}
+          {LOCATION_ENV_KEYS.map((k) => inputCard(target, `environment.${k}`, env?.[k] ?? ''))}
         </div>
       );
       return <div key={locId}>{out}</div>;
@@ -1866,7 +1443,7 @@ export function EditPage(props: { path?: string }) {
       language: bookMeta?.language ?? '',
     };
     ['title', 'author', 'language'].forEach((key) => {
-      out.push(inputCard(fieldLabel(key), bookValues[key] ?? '', false, key));
+      out.push(inputCard(targets.book, key, bookValues[key] ?? ''));
     });
     // VBook 5: the cover is a page — add (title, author) / delete with a confirmation
     out.push(sectionLabel(t('cover_section')));
@@ -1883,54 +1460,11 @@ export function EditPage(props: { path?: string }) {
       ['render_style', bible?.render_rules?.style ?? ''],
       ['lighting_default', bible?.render_rules?.lighting_default ?? ''],
     ].forEach(([key, value]) => {
-      out.push(inputCard(fieldLabel(key), value as string, false, key as string));
+      out.push(inputCard(targets.book, key, value));
     });
     out.push(sectionLabel(t('edit_section_audio')));
-    out.push(inputCard(t('field_narrator_instruction'), bookMeta?.defaults?.narration_voice ?? '', false, 'narration_voice'));
+    out.push(inputCard(targets.book, 'narration_voice', bookMeta?.defaults?.narration_voice ?? ''));
     return out;
-  };
-
-  const buildPassportOverrideSection = (sc: BookScene): JSX.Element => {
-    const sceneKey = `${currentChIndex}/${currentScIndex}`;
-    // State carries a trailing free block (Android buildPassportOverrideSection +
-    // maybeAppendPassportBlock keep the invariant: ≤1 trailing empty block,
-    // appended when the last one becomes used) — no render-time append needed.
-    const blocks = blocksSceneKey.current === sceneKey ? overrideBlocks : buildBlocksFromScene(sc);
-    const limit = passportOverrideLimit();
-    return (
-      <div class="edit-overrides">
-        {limit !== Number.MAX_SAFE_INTEGER && (
-          <div class="edit-overrides__hint">{tf('overrides_limit_hint', limit)}</div>
-        )}
-        {blocks.map((block, i) => (
-          <div class="edit-card edit-card--override" key={`${currentChIndex}/${currentScIndex}/${i}`}>
-            <div class="edit-field">
-              <label class="edit-field__label">{t('field_character_id')}</label>
-              <input
-                class="edit-field__input"
-                type="text"
-                value={block.charId}
-                onInput={(e) => updateOverrideBlock(i, { charId: (e.target as HTMLInputElement).value })}
-              />
-            </div>
-            {PASSPORT_OVERRIDE_FIELDS.map((f) => (
-              <div class="edit-field" key={f}>
-                <label class="edit-field__label">{passportFieldLabel(f)}</label>
-                <textarea
-                  class="edit-field__input edit-field__input--area"
-                  rows={3}
-                  value={block.fields[f] ?? ''}
-                  onInput={(e) => {
-                    const v = (e.target as HTMLTextAreaElement).value;
-                    updateOverrideBlock(i, { fields: { ...block.fields, [f]: v } });
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    );
   };
 
   // ── Tab content (rebuildContent) ──
@@ -1952,7 +1486,7 @@ export function EditPage(props: { path?: string }) {
     const ownerChapterId = currentItem?.kind === 'page' ? currentItem.ownerChapterId : null;
     return (
       <>
-        <PageEditor key={page.page_id} bookId={bid} page={page} onChanged={reloadAfterPageChange} onDirty={setPageDirty} saveRef={pageSave} />
+        <PageEditor key={page.page_id} page={page} />
         {page.kind === 'cover' && (
           <CoverControls bookId={bid} cover={page} defaultTitle={bookData?.book?.title ?? ''} defaultAuthor={bookData?.book?.author ?? ''} onChanged={reloadAfterPageChange} />
         )}
@@ -1993,35 +1527,6 @@ export function EditPage(props: { path?: string }) {
     };
   }, [zoom]);
 
-  // Draft-protection modal: Escape cancels the pending navigation (plan §11 —
-  // Escape closes the top-most dismissible surface) + locks body scroll.
-  useEffect(() => {
-    if (pendingNav === null) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPendingNav(null); };
-    window.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [pendingNav]);
-
-  // Draft-recover modal: Escape dismisses the snapshot (draft stays lost, the
-  // user explicitly gave it up) + locks body scroll.
-  useEffect(() => {
-    if (!draftRecoverOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') discardDraft(); };
-    window.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [draftRecoverOpen, discardDraft]);
-
-  const dirty = pageId ? pageDirty : saveDirty;
   const railItems = tapeSection(tape, tapeIndex);
 
   return (
@@ -2039,7 +1544,7 @@ export function EditPage(props: { path?: string }) {
               class="edit-header__nav-btn"
               aria-label={t('edit_previous_unit')}
               disabled={!carousel.prev}
-              onClick={() => requestUnitNavigation(-1)}
+              onClick={() => navigateUnit(-1)}
             >
               <IconChevronLeft width={18} height={18} />
             </button>
@@ -2048,25 +1553,15 @@ export function EditPage(props: { path?: string }) {
               class="edit-header__nav-btn"
               aria-label={t('edit_next_unit')}
               disabled={!carousel.next}
-              onClick={() => requestUnitNavigation(1)}
+              onClick={() => navigateUnit(1)}
             >
               <IconChevronRight width={18} height={18} />
             </button>
           </span>
-          <span
-            class={'edit-header__state' + (saveBusy ? ' edit-header__state--busy' : dirty ? ' edit-header__state--dirty' : ' edit-header__state--saved')}
-            aria-live="polite"
-          >
-            {saveBusy ? t('edit_saving') : dirty ? t('edit_unsaved_changes') : t('edit_saved')}
-          </span>
-          <button
-            type="button"
-            class="edit-header__save"
-            disabled={saveBusy}
-            onClick={() => void saveToBackend()}
-          >
+          <DraftStatus onOpen={openPlace} />
+          <button type="button" class="edit-header__save" disabled={saveBusy || draftCount.value === 0} onClick={() => void save()}>
             <IconSave width={16} height={16} />
-            {saveText}
+            {t('edit_save')}
           </button>
         </div>
       )}
@@ -2106,20 +1601,20 @@ export function EditPage(props: { path?: string }) {
              the current element (click → full-size zoom) and a horizontally
              scrollable rail of its tape section (the scene's units and the
              pages right before them); selecting a rail thumb jumps through the
-             shared position with draft protection. */
+             shared position. */
           <DesktopStage
             bid={bid}
             bld={bld}
             items={railItems}
             current={currentItem}
             onZoom={() => openZoom(currentItem)}
-            onJump={requestTapeJump}
+            onJump={jumpToTapeItem}
           />
         ) : (
           <div class="edit-carousel">
-            <CarouselCard kind="prev" bid={bid} bld={bld} item={carousel.prev} onClick={() => carousel.prev && requestUnitNavigation(-1)} />
+            <CarouselCard kind="prev" bid={bid} bld={bld} item={carousel.prev} onClick={() => carousel.prev && navigateUnit(-1)} />
             <CarouselCard kind="current" bid={bid} bld={bld} item={carousel.current} onClick={() => openZoom(carousel.current)} />
-            <CarouselCard kind="next" bid={bid} bld={bld} item={carousel.next} onClick={() => carousel.next && requestUnitNavigation(1)} />
+            <CarouselCard kind="next" bid={bid} bld={bld} item={carousel.next} onClick={() => carousel.next && navigateUnit(1)} />
           </div>
         )}
       </div>
@@ -2203,19 +1698,20 @@ export function EditPage(props: { path?: string }) {
       </>)}
       </div>
 
-      {/* Bottom save row */}
-      <div class="edit-bottom" hidden={pageId != null || tab === HEROES_TAB}>
-        <button
-          class="edit-save"
-          type="button"
-          disabled={saveBusy}
-          style={{ opacity: saveBusy ? 0.5 : 1 }}
-          onClick={saveToBackend}
-        >
-          <IconSave width={20} height={20} />
-          {saveDirty ? `${saveText} *` : saveText}
-        </button>
-      </div>
+      {/* Result of the last Save: what was not saved and why, what became stale */}
+      <SaveResult onOpen={openPlace} />
+
+      {/* Bottom save row (mobile) — the one Save of the editor, on every tab,
+          the page panel and the hero card (решение П3) */}
+      {!isDesktop && (
+        <div class="edit-bottom">
+          <DraftStatus onOpen={openPlace} />
+          <button class="edit-save" type="button" disabled={saveBusy || draftCount.value === 0} onClick={() => void save()}>
+            <IconSave width={20} height={20} />
+            {t('edit_save')}
+          </button>
+        </div>
+      )}
 
       {/* Update-retry notice (reload recovery layer): shown while a failed
           reload is retrying with backoff — content on screen stays. */}
@@ -2249,24 +1745,6 @@ export function EditPage(props: { path?: string }) {
         </div>
       )}
 
-      {/* Desktop draft-recover modal (plan §5.2): the position changed from
-          outside the editor while a draft was dirty; the draft is snapshotted
-          and offered back instead of being silently dropped. */}
-      {draftRecoverOpen && draftSnapshot.current !== null && (
-        <div class="modal-backdrop" role="presentation" onClick={discardDraft}>
-          <div class="modal" role="dialog" aria-modal="true" aria-label={t('edit_draft_recover_title')} onClick={(e) => e.stopPropagation()}>
-            <div class="modal__title">{t('edit_draft_recover_title')}</div>
-            <div class="modal__body">
-              <p class="modal__notice">{t('edit_draft_recover_desc')}</p>
-            </div>
-            <div class="modal__footer">
-              <button type="button" class="btn btn--outlined" autofocus onClick={discardDraft}>{t('edit_draft_recover_discard')}</button>
-              <button type="button" class="btn" onClick={restoreDraft}>{t('edit_draft_recover_back')}</button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Entity add dialog (Characters / Locations / Voices tables) — schema-
           driven reusable form; save closes it and refreshes the table. */}
       {entityAddKind && (
@@ -2287,7 +1765,7 @@ export function EditPage(props: { path?: string }) {
         <DeleteConfirmDialog
           ports={editorPorts}
           title={t(ENTITY_SCHEMAS[deleteTarget.kind].deleteTitleKey)}
-          message={t(ENTITY_SCHEMAS[deleteTarget.kind].deleteConfirmKey)}
+          message={withDraftWarning(t(ENTITY_SCHEMAS[deleteTarget.kind].deleteConfirmKey), (key) => key === targets.location(deleteTarget.id))}
           busy={entityBusy}
           error={entityError}
           onConfirm={() => void confirmDeleteEntity()}
@@ -2320,48 +1798,15 @@ export function EditPage(props: { path?: string }) {
         <DeleteConfirmDialog
           ports={editorPorts}
           title={t(structureDelete.kind === 'chapter' ? 'structure_delete_chapter' : structureDelete.kind === 'scene' ? 'structure_delete_scene' : 'structure_delete_unit')}
-          message={t(structureDelete.kind === 'chapter' ? 'structure_delete_chapter_confirm' : structureDelete.kind === 'scene' ? 'structure_delete_scene_confirm' : 'structure_delete_unit_confirm')}
+          message={withDraftWarning(
+            t(structureDelete.kind === 'chapter' ? 'structure_delete_chapter_confirm' : structureDelete.kind === 'scene' ? 'structure_delete_scene_confirm' : 'structure_delete_unit_confirm'),
+            structureTargets(structureDelete),
+          )}
           busy={entityBusy}
           error={entityError}
           onConfirm={() => void confirmDeleteStructure()}
           onClose={() => { if (!entityBusy) { setStructureDelete(null); setEntityError(null); } }}
         />
-      )}
-
-      {/* Desktop draft protection modal (plan §5.2): an unsaved draft must
-          never be silently lost on unit navigation. Save → continue on
-          success; Discard → navigate and drop the draft; Cancel → stay. */}
-      {pendingNav !== null && (
-        <div class="modal-backdrop" role="presentation" onClick={() => setPendingNav(null)}>
-          <div class="modal" role="dialog" aria-modal="true" aria-label={t('edit_confirm_title')} onClick={(e) => e.stopPropagation()}>
-            <div class="modal__title">{t('edit_confirm_title')}</div>
-            <div class="modal__body">
-              <p class="modal__notice">{t('edit_confirm_desc')}</p>
-            </div>
-            <div class="modal__footer">
-              {/* autofocus lands on the safe action; plan §11 — initial meaningful focus */}
-              <button type="button" class="btn btn--outlined" autofocus onClick={() => setPendingNav(null)}>{t('dialog_cancel')}</button>
-              <button
-                type="button"
-                class="btn btn--outlined"
-                onClick={() => { const act = pendingNav; setPendingNav(null); act(); }}
-              >{t('edit_discard')}</button>
-              <button
-                type="button"
-                class="btn"
-                disabled={saveBusy}
-                onClick={() => {
-                  const act = pendingNav;
-                  void saveToBackend().then((ok) => {
-                    if (ok) { setPendingNav(null); act(); }
-                    // The page panel shows its own error — do not cover it.
-                    else if (pageId) setPendingNav(null);
-                  });
-                }}
-              >{t('edit_save_and_go')}</button>
-            </div>
-          </div>
-        </div>
       )}
     </section>
   );
@@ -2490,7 +1935,7 @@ function CarouselCard({ kind, bid, bld, item, onClick }: {
 // ── Desktop preview stage + rail (plan §5.3) ──
 // Large bounded canvas for the current tape element (click → full-size zoom)
 // above a horizontally scrollable rail of its tape section. Clicking a rail
-// thumb jumps through the shared position (draft-protected); the active thumb
+// thumb jumps through the shared position; the active thumb
 // is highlighted with the existing accent/container language.
 function DesktopStage({ bid, bld, items, current, onZoom, onJump }: {
   bid: string;

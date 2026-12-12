@@ -11,6 +11,8 @@ import { deleteBookContent, deleteBookOnServer, fetchMyBooks } from './myBooksAp
 import { sortMyBooks } from './myBooksModel';
 import type { MyBookAction } from './myBooksModel';
 import { navigate } from '../../app/router';
+import { confirmLeaveBook } from '../editor/leaveBook';
+import { forgetStoredDraft } from '../editor/draftStore';
 
 export type MyBooksStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -53,7 +55,10 @@ export async function runBookAction(book: RecentBook, action: MyBookAction): Pro
       resetProgressState();
     }
   } else {
+    // Unsaved edits of the open book: «Сохранить / Не сохранять / Отмена» (EDITOR_LAYOUT_V2.md §6.5).
+    if (isOpen && !(await confirmLeaveBook())) return;
     await deleteBookOnServer(id);
+    forgetStoredDraft(id);
     if (isOpen) {
       await clearMediaCache().catch(() => 0);
       closeBook();
@@ -72,6 +77,7 @@ export async function runBookAction(book: RecentBook, action: MyBookAction): Pro
  * File screen shows the 3.1 state with «Удалить книгу».
  */
 export async function openFromLibrary(book: RecentBook): Promise<void> {
+  if (!(await confirmLeaveBook())) return;
   await openBookById(book.book_id);
   if (unsupportedBook.value) { navigate('/file'); return; }
   const ev = navigationEvent.value;

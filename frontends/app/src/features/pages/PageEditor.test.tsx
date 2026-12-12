@@ -12,9 +12,11 @@ vi.mock('../../api/vbookApi', () => ({
   rebuildTitlePage: vi.fn(async () => ({ saved: true, chapter_id: 'ch-1', created: false, page: {}, dirty_scenes: 0 })),
 }));
 
-import { addCover, deleteCover, patchPage, rebuildTitlePage } from '../../api/vbookApi';
+import { addCover, deleteCover, rebuildTitlePage } from '../../api/vbookApi';
 import type { BookPage } from '../../api/models';
-import { CoverControls, PageEditor, RebuildTitleButton, pageFieldsDiff } from './PageEditor';
+import { CoverControls, PageEditor, RebuildTitleButton } from './PageEditor';
+import { pageFieldsDiff } from './pageFields';
+import { activateDraft, clearDraft, draftEntries } from '../editor/draftStore';
 
 // The cover page of VBOOK_V5_API.md §2
 const COVER: BookPage = {
@@ -33,7 +35,7 @@ const draft = (p: BookPage, patch: Record<string, unknown>) => ({
   prompt: p.image?.prompt ?? '', hold: p.hold_seconds == null ? '' : String(p.hold_seconds), noAudio: p.audio == null, ...patch,
 });
 
-beforeEach(() => { vi.clearAllMocks(); document.documentElement.setAttribute('lang', 'ru'); });
+beforeEach(() => { vi.clearAllMocks(); activateDraft('b1'); clearDraft(); document.documentElement.setAttribute('lang', 'ru'); });
 afterEach(() => cleanup());
 
 describe('pageFieldsDiff', () => {
@@ -55,35 +57,24 @@ describe('pageFieldsDiff', () => {
 });
 
 describe('PageEditor', () => {
-  it('saves through PATCH /pages/:pageId and reports what became stale', async () => {
-    const onChanged = vi.fn();
-    const { container } = render(<PageEditor bookId="b1" page={COVER} onChanged={onChanged} />);
+  it('edits the draft of the editor; there is no Save of its own', () => {
+    const { container } = render(<PageEditor page={COVER} />);
     expect(screen.getByText('Обложка')).toBeTruthy();
+    expect(screen.queryByText('Сохранить')).toBeNull();
     fireEvent.click(container.querySelector('input[type=checkbox]')!);
-    fireEvent.click(screen.getByText('Сохранить'));
-    await vi.waitFor(() => expect(patchPage).toHaveBeenCalledWith('b1', 'pg-5db6f80d', { audio: null }));
-    await vi.waitFor(() => expect(onChanged).toHaveBeenCalled());
-    expect(screen.getByText(/Устарело элементов: 1/)).toBeTruthy();
+    fireEvent.input(container.querySelector('textarea')!, { target: { value: 'Черновик' } });
+    expect(draftEntries.value).toEqual({ 'page:pg-5db6f80d': {
+      noAudio: { value: '1', base: '' }, text: { value: 'Черновик', base: COVER.text },
+    } });
   });
 
-  it('a re-read of the same page keeps the typed text; a changed server copy wins', () => {
-    const ui = (page: BookPage) => <PageEditor bookId="b1" page={page} onChanged={() => {}} />;
-    const { container, rerender } = render(ui(COVER));
-    const area = () => container.querySelector('textarea') as HTMLTextAreaElement;
-    fireEvent.input(area(), { target: { value: 'Черновик' } });
-    rerender(ui(structuredClone(COVER)));
-    expect(area().value).toBe('Черновик');
-    rerender(ui({ ...COVER, text: 'С сервера' }));
-    expect(area().value).toBe('С сервера');
-  });
-
-  it('a wrong duration is not sent', async () => {
-    const { container } = render(<PageEditor bookId="b1" page={EPIGRAPH} onChanged={() => {}} />);
-    const inputs = container.querySelectorAll('input[type=text]');
-    fireEvent.input(inputs[inputs.length - 1], { target: { value: '999' } });
-    fireEvent.click(screen.getByText('Сохранить'));
-    expect(screen.getByRole('alert').textContent).toMatch(/600/);
-    expect(patchPage).not.toHaveBeenCalled();
+  it('a re-read keeps the typed text; an untouched field follows the server', () => {
+    const { container, rerender } = render(<PageEditor page={COVER} />);
+    const areas = () => container.querySelectorAll('textarea');
+    fireEvent.input(areas()[0], { target: { value: 'Черновик' } });
+    rerender(<PageEditor page={{ ...COVER, image: { prompt: 'с сервера' } }} />);
+    expect(areas()[0].value).toBe('Черновик');
+    expect(areas()[2].value).toBe('с сервера');
   });
 });
 
