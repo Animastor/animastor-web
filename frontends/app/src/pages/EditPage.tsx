@@ -48,6 +48,7 @@ import {
   countTargets, draftBook, draftCount, dropTargets, fieldValue, markBookStale, promptLimit, reconcileDraft, setField,
 } from '../features/editor/draftStore';
 import { editorTab, openHeroId } from '../features/editor/editorPlace';
+import { AUDIO_TAB, CHAPTER_TAB, GLOBAL_TAB, HEROES_TAB, LOCATIONS_TAB, SCENE_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
 import { FullTextNotice } from '../features/editor/FullTextNotice';
 import { SceneLookPatch } from '../features/editor/SceneLookPatch';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
@@ -65,19 +66,6 @@ import { Waveform, DeleteConfirmDialog, ENTITY_SCHEMAS, EntityAddButton, EntityD
 import type { EntityKind, StructureKind, StructureParentOption } from '@animastor/web-editor';
 import { editorPorts } from '../app/editorAdapters';
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconClock, IconClose, IconImageOff, IconPlay, IconReset, IconSave, IconStop } from '../app/icons';
-
-// ── Tabs (propertyTabs) — Global is the first level (mirrors the top-level
-//    book metadata in the JSON), then Chapter → Scene → Audio → Unit ("Модуль")
-//    → Heroes/Locations. Default to Unit (index 4) like
-//    EditFragment ──
-const TABS = ['edit_global_tab', 'edit_chapter_tab', 'edit_scene', 'edit_audio', 'edit_units_tab', 'edit_heroes_tab', 'edit_locations_tab'] as const;
-const GLOBAL_TAB = 0;
-const CHAPTER_TAB = 1;
-const SCENE_TAB = 2;
-const AUDIO_TAB = 3;
-const UNITS_TAB = 4;
-const HEROES_TAB = 5;
-const LOCATIONS_TAB = 6;
 
 export function EditPage(props: { path?: string }) {
   void props;
