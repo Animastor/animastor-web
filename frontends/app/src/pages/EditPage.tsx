@@ -23,7 +23,7 @@
 //    playbackStore.seekToPosition like the Android carousel.
 
 import type { JSX } from 'preact';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { deleteJson, getJson, postJson } from '../api/client';
 import { HeroesPanel } from '../features/heroes/HeroesPanel';
 import { assignLook } from '../features/heroes/heroApi';
@@ -31,20 +31,17 @@ import { UnsupportedBook } from '../features/heroes/BookProblems';
 import type {
   BookData, BookScene,
 } from '../api/models';
-import { PAGES_CHAPTER, findPage } from '../api/models';
-import { buildEditorTape, tapeIndexOf, tapeSection } from '../features/editor/editorTape';
-import type { TapeItem } from '../features/editor/editorTape';
+import { PAGES_CHAPTER } from '../api/models';
 import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { ZoomDialog } from '../features/editor/carousel/ZoomDialog';
-import { unitId } from '../features/editor/carousel/tapeItem';
 import { DraftStatus, SaveResult } from '../features/editor/DraftControls';
-import { findScene, parseTarget, targets } from '../features/editor/draftFields';
-import { saveDraft, saving } from '../features/editor/draftSave';
+import { targets } from '../features/editor/draftFields';
+import { saving } from '../features/editor/draftSave';
 import {
   countTargets, draftCount, dropTargets,
 } from '../features/editor/draftStore';
-import { editorTab, openHeroId } from '../features/editor/editorPlace';
+import { editorTab } from '../features/editor/editorPlace';
 import { AUDIO_TAB, CHAPTER_TAB, GLOBAL_TAB, HEROES_TAB, LOCATIONS_TAB, SCENE_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
 import { AudioFields } from '../features/editor/fields/AudioFields';
 import { ChapterFields } from '../features/editor/fields/ChapterFields';
@@ -54,10 +51,12 @@ import { LocationsFields } from '../features/editor/fields/LocationsFields';
 import { PagePanel } from '../features/editor/fields/PagePanel';
 import { SceneFields } from '../features/editor/fields/SceneFields';
 import { UnitFields } from '../features/editor/fields/UnitFields';
+import { useDraftSave } from '../features/editor/hooks/useDraftSave';
 import { useEditorBook } from '../features/editor/hooks/useEditorBook';
 import { useImageZoom } from '../features/editor/hooks/useImageZoom';
 import { usePanels } from '../features/editor/hooks/usePanels';
 import { useTabStrip } from '../features/editor/hooks/useTabStrip';
+import { useTapeNavigation } from '../features/editor/hooks/useTapeNavigation';
 import { useTimeline } from '../features/editor/hooks/useTimeline';
 import { TimelinePanel } from '../features/editor/timeline/TimelinePanel';
 import { structureTargets } from '../features/editor/structureTarget';
@@ -112,143 +111,19 @@ export function EditPage(props: { path?: string }) {
   const [structurePreviewId, setStructurePreviewId] = useState('');
   const [structureDelete, setStructureDelete] = useState<StructureDeleteTarget | null>(null);
 
-  const { tabsScrollRef, canScrollLeft, canScrollRight, scrollTabs, updateTabScrollIndicators } = useTabStrip(tab);
   const { carouselCollapsed, setCarouselCollapsed, timelineCollapsed, setTimelineCollapsed } = usePanels();
 
   const bid = bookIdSignal.value;
   const bld = buildIdSignal.value;
   const currentScene = (): BookScene | null => chapters[currentChIndex]?.scenes?.[currentScIndex] ?? null;
 
-  // ── Editor tape: the one order of the carousel, the arrows and the rail ──
-  const tape = useMemo(() => buildEditorTape(bookData), [bookData]);
-  const tapeIndex = tapeIndexOf(tape, positionSignal.value);
-  const currentItem: TapeItem | null = tape[tapeIndex] ?? null;
-  // The position is a page (_pages / page_id): the scene indexes above mean
-  // nothing then — the page panel stands in place of the property tabs.
-  const pageId = positionSignal.value.chapterId === PAGES_CHAPTER ? positionSignal.value.sceneId : null;
-  const page = pageId ? findPage(bookData, pageId) : null;
-
-  const [placeTick, setPlaceTick] = useState(0);
+  const {
+    pageId, page, currentItem, carousel, railItems, navigateUnit, jumpToTapeItem, openPlace, goToScene,
+  } = useTapeNavigation({ bookData, chapters, loading, isDesktop, pendingPlace, seekToPosition });
   const timeline = useTimeline({ bookData, chapters, currentChIndex, currentScIndex, pageId, page, timelineEpoch });
   resetTimeline.current = timeline.resetTimeline;
-
-  // ── Carousel navigation — position + seekToPosition. A page goes to the
-  //    player as its media pair (_pages / page_id), like from the Navigator. ──
-  const goToTapeItem = useCallback((item: TapeItem) => {
-    const unit = item.kind === 'unit' ? item.unit : null;
-    navigateTo({
-      chapterId: item.chapterId,
-      sceneId: item.sceneId,
-      unitId: unit?.id ?? null,
-      chunkId: null,
-      unitIndex: item.unitIndex,
-    });
-    void seekToPosition(item.chapterId, item.sceneId, item.unitIndex, unit ? unitId(unit, item.unitIndex) : null);
-  }, []);
-
-  const navigateUnit = useCallback((delta: number) => {
-    const at = tapeIndexOf(tape, positionSignal.value);
-    const target = at < 0 ? undefined : tape[at + delta];
-    if (target) goToTapeItem(target);
-  }, [tape, goToTapeItem]);
-
-  // ── Jump to a rail element (plan §5.3) — same semantics as the arrows.
-  const jumpToTapeItem = useCallback((item: TapeItem) => {
-    if (item.key === tape[tapeIndexOf(tape, positionSignal.value)]?.key) return;
-    goToTapeItem(item);
-  }, [tape, goToTapeItem]);
-
-  // ── Open the place of a draft field (the unsaved list, a failed check):
-  //    element → tab / card → focus. A move reloads the editor, so the focus
-  //    waits for that load.
-  const openPlace = (key: string, field: string): void => {
-    const p = parseTarget(key);
-    const before = positionSignal.value;
-    const go = (item: TapeItem | undefined, chapterId: string, sceneId: string): void => {
-      if (item) goToTapeItem(item);
-      else navigateTo({ chapterId, sceneId, unitId: null, chunkId: null, unitIndex: 0 });
-    };
-    const unitOf = (ch: string, sc: string) => tape.find((i) => i.kind === 'unit' && i.chapterId === ch && i.sceneId === sc);
-    if (p.kind === 'page') {
-      if (pageId !== p.id) go(tape.find((i) => i.kind === 'page' && i.sceneId === p.id), PAGES_CHAPTER, p.id);
-    } else if (p.kind === 'unit') {
-      const index = findScene(bookData, p.chapterId, p.sceneId)?.units?.findIndex((u) => u.id === p.unitId) ?? -1;
-      const item = tape.find((i) => i.kind === 'unit' && i.chapterId === p.chapterId && i.sceneId === p.sceneId && i.unitIndex === index);
-      if (item && item.key !== currentItem?.key) goToTapeItem(item);
-      setTab(UNITS_TAB);
-    } else if (p.kind === 'scene') {
-      if (before.chapterId !== p.chapterId || before.sceneId !== p.sceneId) go(unitOf(p.chapterId, p.sceneId), p.chapterId, p.sceneId);
-      setTab(field.startsWith('audio.') ? AUDIO_TAB : SCENE_TAB);
-    } else if (p.kind === 'chapter') {
-      const first = chapters.find((c) => c.chapter_id === p.chapterId)?.scenes?.[0]?.scene_id;
-      if (before.chapterId !== p.chapterId && first) go(unitOf(p.chapterId, first), p.chapterId, first);
-      setTab(CHAPTER_TAB);
-    } else {
-      // The tabs are not shown on a page: step to the nearest unit after it.
-      const unit = pageId ? tape.find((i, at) => at > tapeIndex && i.kind === 'unit') ?? tape.find((i) => i.kind === 'unit') : undefined;
-      if (unit) goToTapeItem(unit);
-      if (p.kind === 'hero') openHeroId.value = p.id;
-      setTab(p.kind === 'hero' ? HEROES_TAB : p.kind === 'location' ? LOCATIONS_TAB : GLOBAL_TAB);
-    }
-    const now = positionSignal.value;
-    const moved = now.chapterId !== before.chapterId || now.sceneId !== before.sceneId || now.unitIndex !== before.unitIndex;
-    pendingPlace.current = { place: `${key}|${field}`, ready: !moved };
-    setPlaceTick((n) => n + 1);
-  };
-  const openPlaceRef = useRef(openPlace);
-  openPlaceRef.current = openPlace;
-  useEffect(() => {
-    const want = pendingPlace.current;
-    if (!want?.ready || loading) return;
-    pendingPlace.current = null;
-    const el = [...document.querySelectorAll<HTMLElement>('[data-draft-key]')].find((x) => x.dataset.draftKey === want.place);
-    el?.scrollIntoView({ block: 'center' });
-    el?.focus({ preventScroll: true });
-  }, [loading, placeTick, tab, bookData]);
-
-  // ── Save — the whole draft of the book (features/editor/draftSave); a failed
-  //    check opens its first field.
-  const save = useCallback(async (): Promise<void> => {
-    if (draftCount.value === 0) return;
-    const { issues } = await saveDraft();
-    if (issues[0]) openPlaceRef.current(issues[0].key, issues[0].field);
-  }, []);
-
-  // ── Ctrl/Cmd+S — desktop editor save (plan §5.2): the same explicit save
-  //    path, triggered from the keyboard when a draft is dirty. Works on all
-  //    desktop widths; harmless on touch where the shortcut rarely fires.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      // e.code (physical key) is layout-independent: Ctrl+S / Cmd+S works on
-      // RU and EN layouts alike (e.key would be 's' or 'ы' depending on layout).
-      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') {
-        e.preventDefault();
-        void save();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [save]);
-
-  // ── Arrow-key unit navigation (desktop, plan §5.3/§11): Left/Right move the
-  //    active unit only when focus is NOT inside an editable control (input,
-  //    textarea, select, contenteditable) — text editing shortcuts stay
-  //    untouched. Gated by isDesktop so mobile keeps its existing behaviour.
-  useEffect(() => {
-    if (!isDesktop) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      if (document.querySelector('[aria-modal="true"]')) return;
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-      const tag = target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
-      e.preventDefault();
-      navigateUnit(e.key === 'ArrowLeft' ? -1 : 1);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isDesktop, navigateUnit]);
+  const save = useDraftSave(openPlace);
+  const { tabsScrollRef, canScrollLeft, canScrollRight, scrollTabs, updateTabScrollIndicators } = useTabStrip(tab);
 
   // ── Entity add/delete (Locations; heroes live on the hero card) ──
   // Save/delete go through the dedicated backend endpoints (POST/DELETE
@@ -474,17 +349,6 @@ export function EditPage(props: { path?: string }) {
 
   const askDeleteStructure = (target: StructureDeleteTarget): void => { setEntityError(null); setStructureDelete(target); };
   const form: FieldForm = { isDesktop, areaFields: areaFields.current };
-  // «Where the look is in effect» → open that chapter / scene on the Scene tab
-  // (sceneId null — the first scene of the chapter). The position observer
-  // reloads the editor onto it, exactly like a tap in the Navigator.
-  const goToSceneFromHero = (chapterId: string, sceneId: string | null): void => {
-    const ch = chapters.find((c) => c.chapter_id === chapterId);
-    const sc = sceneId ? ch?.scenes?.find((s) => s.scene_id === sceneId) : ch?.scenes?.[0];
-    if (!ch || !sc?.scene_id) return;
-    navigateTo({ chapterId, sceneId: sc.scene_id, unitId: sc.units?.[0]?.id ?? null, unitIndex: 0 });
-    setTab(SCENE_TAB);
-  };
-
   const assignSceneLook = (chapterId: string, sceneId: string, heroId: string, lookId: string | null): void => {
     setEntityBusy(true);
     setErrorText(null);
@@ -503,7 +367,7 @@ export function EditPage(props: { path?: string }) {
       globals={bookData?.behaviour ?? null}
       issues={bookData?.hero_issues}
       chapters={bookData?.chapters}
-      onNavigate={goToSceneFromHero}
+      onNavigate={goToScene}
       onChanged={refreshBook}
     />
   );
@@ -525,7 +389,7 @@ export function EditPage(props: { path?: string }) {
     if (!sc) return <div class="edit-empty-inline" />;
     if (tab === SCENE_TAB) return (
       <SceneFields form={form} bookData={bookData} chapter={chapters[currentChIndex]} scene={sc} looksBusy={entityBusy}
-        onAssignLook={assignSceneLook} onDelete={askDeleteStructure} onOpenScene={goToSceneFromHero} />
+        onAssignLook={assignSceneLook} onDelete={askDeleteStructure} onOpenScene={goToScene} />
     );
     if (tab === AUDIO_TAB) return (
       <AudioFields form={form} bookId={bookIdSignal.value} chapterId={chapters[currentChIndex]?.chapter_id} scene={sc} onChanged={reloadAfterPageChange} />
@@ -536,16 +400,7 @@ export function EditPage(props: { path?: string }) {
     );
   };
 
-  // ── Carousel data — the neighbours of the current element on the tape ──
-  const carousel = {
-    prev: tapeIndex >= 0 ? tape[tapeIndex - 1] ?? null : null,
-    current: currentItem,
-    next: tapeIndex >= 0 ? tape[tapeIndex + 1] ?? null : null,
-  };
-
   const { zoom, zoomFailed, openZoom, closeZoom, failZoom } = useImageZoom(bid, bld);
-
-  const railItems = tapeSection(tape, tapeIndex);
 
   return (
     <section class="page edit-page">
