@@ -1,0 +1,40 @@
+// What a tape element is called and where its picture is: shared by the carousel
+// cards, the desktop stage, the rail and the zoom.
+import { mediaUrl } from '../../../api/client';
+import type { BookUnit } from '../../../api/models';
+import { t } from '../../../app/i18n';
+import type { TapeItem } from '../editorTape';
+
+// Unit id fallback (EditFragment: unit.id ?: "iu%04d").
+export function unitId(u: BookUnit, index: number): string {
+  return u.id ?? `iu${String(index).padStart(4, '0')}`;
+}
+
+/** The caption of a tape element: a page — its server label, a unit — «Модуль N». */
+export function tapeItemLabel(item: TapeItem): string {
+  return item.kind === 'page' ? item.label : `${t('navigate_unit')} ${item.unitIndex + 1}`;
+}
+
+/** The picture of a tape element. A page has one file and one route — the
+ *  player's GET /scene/:book/_pages/:page_id/image (revalidated by ETag); a
+ *  unit has a capped preview and the original. null — nothing to show. */
+export function tapeImageUrl(bid: string, bld: string, item: TapeItem, size: 'preview' | 'full'): string | null {
+  const pair = `${encodeURIComponent(bid)}/${encodeURIComponent(item.chapterId)}/${encodeURIComponent(item.sceneId)}`;
+  const build = `?build_id=${encodeURIComponent(bld)}`;
+  if (item.kind === 'page') return mediaUrl(`/scene/${pair}/image${build}`);
+  if (!item.unit) return null;
+  const iu = encodeURIComponent(unitId(item.unit, item.unitIndex));
+  return mediaUrl(`/${size === 'full' ? 'iu-image' : 'preview'}/${pair}/${iu}${build}`);
+}
+
+// The type badge of a page card: page_kind in words. An unknown (or missing)
+// kind still gets a word — the card is a page either way (VBOOK_V5_API.md §8).
+export function pageKindLabel(kind: string | null | undefined): string {
+  switch (kind) {
+    case 'cover': return t('page_kind_cover');
+    case 'chapter_title': return t('page_kind_chapter_title');
+    case 'part_title': return t('page_kind_part_title');
+    case 'epigraph': return t('page_kind_epigraph');
+    default: return t('page_kind_unknown');
+  }
+}

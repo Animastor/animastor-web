@@ -1,0 +1,307 @@
+// The audio timeline of the current element: waveform, unit times with the
+// shared range handles, and the playback of the unit range (a page — whole).
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useSignal } from '@preact/signals';
+import { getJson, mediaUrl, putJson } from '../../../api/client';
+import { PAGES_CHAPTER } from '../../../api/models';
+import type { BookChapter, BookData, BookPage, BookScene, SceneTiming, WaveformData } from '../../../api/models';
+import { bookId as bookIdSignal, buildId as buildIdSignal } from '../../../state/generateStore';
+import { position as positionSignal } from '../../../state/positionStore';
+
+export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex, pageId, page, timelineEpoch }: {
+  bookData: BookData | null;
+  chapters: BookChapter[];
+  currentChIndex: number;
+  currentScIndex: number;
+  /** The position is a page (null — a scene). */
+  pageId: string | null;
+  page: BookPage | null;
+  /** Grows with every reload of the editor; a re-read after Save leaves it. */
+  timelineEpoch: number;
+}) {
+  const [waveformData, setWaveformData] = useState<WaveformData | null>(null);
+  // Synchronous mirror — the waveform drag writes it before saveTimings reads it
+  // (React setState is async; Android mutated a plain var).
+  const timingDataRef = useRef<SceneTiming | null>(null);
+  const [timelineVisible, setTimelineVisible] = useState(false);
+  // The page whose narration the timeline shows (null — a scene).
+  const [timelinePageId, setTimelinePageId] = useState<string | null>(null);
+  const timelineLoad = useRef(0);
+  const [selection, setSelection] = useState<{ startMs: number; endMs: number } | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const originalTimings = useRef<Record<string, [number, number]>>({});
+  const timelineDirty = useRef(false);
+  const playbackPos = useSignal(-1);
+  const audioEl = useRef<HTMLAudioElement | null>(null);
+  const rafId = useRef<number | null>(null);
+
+  const currentScene = (): BookScene | null => chapters[currentChIndex]?.scenes?.[currentScIndex] ?? null;
+
+  // ── stop playback (no DOM deps) ──
+  const stopPlaybackInternal = useCallback(() => {
+    if (rafId.current != null) { cancelAnimationFrame(rafId.current); rafId.current = null; }
+    playbackPos.value = -1;
+    setIsPlaying(false);
+    if (audioEl.current) {
+      try { audioEl.current.pause(); } catch { /* ignore */ }
+      try { audioEl.current.removeAttribute('src'); audioEl.current.load(); } catch { /* ignore */ }
+      audioEl.current = null;
+    }
+  }, [playbackPos]);
+
+  /** The book is closed: nothing to show, nothing to play. */
+  const resetTimeline = useCallback(() => {
+    stopPlaybackInternal();
+    setWaveformData(null);
+    timingDataRef.current = null;
+    setSelection(null);
+    setTimelineVisible(false);
+  }, [stopPlaybackInternal]);
+
+  // ── Timeline: waveform + timings in parallel (loadTimelineData) ──
+  const loadTimelineData = useCallback(async () => {
+    const bId = bookIdSignal.value;
+    const bBuild = buildIdSignal.value;
+    if (!bId || !bBuild) return;
+    // A slow answer for the previous element must not land on this one.
+    const load = ++timelineLoad.current;
+    if (pageId) {
+      // A page has no units: its narration is shown whole, without the timing
+      // handles; a page without narration has no timeline at all.
+      stopPlaybackInternal();
+      setWaveformData(null);
+      timingDataRef.current = null;
+      setSelection(null);
+      setTimelineVisible(false);
+      if (page?.audio == null) return;
+      const wd = await getJson<WaveformData>(`/scene/${encodeURIComponent(bId)}/${PAGES_CHAPTER}/${encodeURIComponent(pageId)}/waveform?build_id=${encodeURIComponent(bBuild)}`).catch(() => null);
+      if (load !== timelineLoad.current || !wd) return;
+      setWaveformData(wd);
+      setTimelinePageId(pageId);
+      setTimelineVisible(true);
+      return;
+    }
+    const sc = currentScene();
+    const ch = chapters[currentChIndex];
+    if (!sc || !ch) return;
+    const chId = ch.chapter_id ?? '';
+    const scId = sc.scene_id ?? '';
+    stopPlaybackInternal();
+    setWaveformData(null);
+    timingDataRef.current = null;
+    try {
+      const [wd, td] = await Promise.all([
+        getJson<WaveformData>(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/waveform?build_id=${encodeURIComponent(bBuild)}`).catch(() => null),
+        getJson<SceneTiming>(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/timings?build_id=${encodeURIComponent(bBuild)}`).catch(() => null),
+      ]);
+      if (load !== timelineLoad.current) return;
+      setTimelinePageId(null);
+      if (wd && td) {
+        const audioDurationMs = Math.round(wd.duration_sec * 1000);
+        const computedUnits = td.units
+          .slice()
+          .sort((a, b) => a.scene_order - b.scene_order)
+          .map((u) => {
+            const startMs = Math.max(0, u.start_ms ?? 0);
+            const endMs = Math.min(Math.max(startMs, u.end_ms ?? startMs), audioDurationMs);
+            return { ...u, start_ms: startMs, end_ms: endMs };
+          });
+        const td2: SceneTiming = { ...td, units: computedUnits };
+        originalTimings.current = {};
+        computedUnits.forEach((u) => { originalTimings.current[u.unit_id] = [u.start_ms ?? 0, u.end_ms ?? 0]; });
+        timingDataRef.current = td2;
+        setWaveformData(wd);
+        setTimelineVisible(true);
+        updateSelectionFromTimings(td2);
+      } else {
+        setTimelineVisible(false);
+      }
+    } catch {
+      setTimelineVisible(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentChIndex, currentScIndex, pageId, bookData, stopPlaybackInternal]);
+
+  // updateTimelineSelection: set waveform selection from the current unit
+  function updateSelectionFromTimings(td: SceneTiming | null): void {
+    const units = td?.units ?? [];
+    const idx = positionSignal.value.unitIndex;
+    const unit = units[idx];
+    if (unit) {
+      setSelection({ startMs: unit.start_ms ?? 0, endMs: unit.end_ms ?? 0 });
+    }
+  }
+
+  // What the timeline shows: the place, its units and whether a page has a
+  // narration. Saving text changes none of it — the waveform stays and the
+  // sound plays on (§6, задача 2 п.6).
+  const timelineScene = currentScene();
+  const timelineKey = pageId
+    ? `page|${pageId}|${page?.audio != null}`
+    : timelineScene ? `scene|${chapters[currentChIndex]?.chapter_id}|${timelineScene.scene_id}|${(timelineScene.units ?? []).map((u) => u.id).join(',')}` : '';
+  useEffect(() => {
+    if (timelineKey && bookIdSignal.value) void loadTimelineData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timelineKey, timelineEpoch]);
+
+  // ── Range drag (handleRangeChange / handleRangeChangeEnd) ──
+  const handleRangeChange = useCallback((startMs: number, endMs: number) => {
+    const td = timingDataRef.current;
+    if (!td) return;
+    const idx = positionSignal.value.unitIndex;
+    const units = td.units.map((u, i) => {
+      if (i === idx) return { ...u, start_ms: startMs, end_ms: endMs };
+      // The handles are SHARED boundaries: the left handle is also the previous
+      // unit's end, the right handle is also the next unit's start.
+      if (i === idx - 1) return { ...u, end_ms: startMs };
+      if (i === idx + 1) return { ...u, start_ms: endMs };
+      return u;
+    });
+    const td2 = { ...td, units };
+    timingDataRef.current = td2;
+    setSelection({ startMs, endMs });
+  }, []);
+
+  const saveTimings = useCallback(async () => {
+    const td = timingDataRef.current;
+    const sc = currentScene();
+    const ch = chapters[currentChIndex];
+    const bId = bookIdSignal.value;
+    const bBuild = buildIdSignal.value;
+    if (!td || !sc || !ch || !bId || !bBuild) return;
+    const chId = ch.chapter_id ?? '';
+    const scId = sc.scene_id ?? '';
+    try {
+      const res = await putJson<{ units: { unit_id: string; start_ms: number; end_ms: number }[] }>(
+        `/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/timings`,
+        { build_id: bBuild, units: td.units.map((u) => ({ unit_id: u.unit_id, start_ms: u.start_ms ?? 0, end_ms: u.end_ms ?? 0 })) }
+      );
+      const map = new Map(res.units.map((u) => [u.unit_id, u]));
+      const updatedUnits = td.units.map((u) => {
+        const r = map.get(u.unit_id);
+        return r ? { ...u, start_ms: r.start_ms, end_ms: r.end_ms } : u;
+      });
+      const td2 = { ...td, units: updatedUnits };
+      timingDataRef.current = td2;
+      updateSelectionFromTimings(td2);
+      timelineDirty.current = false;
+    } catch { /* keep local state — Android swallows the error */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentChIndex, currentScIndex, bookData]);
+
+  const handleRangeChangeEnd = useCallback(() => {
+    timelineDirty.current = true;
+    void saveTimings();
+  }, [saveTimings]);
+
+  // ── Reset current unit timing ──
+  const resetCurrentUnitTiming = useCallback(() => {
+    const td = timingDataRef.current;
+    if (!td) return;
+    const idx = positionSignal.value.unitIndex;
+    const unit = td.units[idx];
+    if (!unit) return;
+    const orig = originalTimings.current[unit.unit_id];
+    if (!orig) return;
+    const units = td.units.map((u, i) => (i === idx ? { ...u, start_ms: orig[0], end_ms: orig[1] } : u));
+    const td2 = { ...td, units };
+    timingDataRef.current = td2;
+    updateSelectionFromTimings(td2);
+    void saveTimings();
+  }, [saveTimings]);
+
+  // ── Playback (startPlayback/stopPlayback/togglePlayback) — 1:1 with
+  // EditFragment: seek to unit.start_ms, start(), tick every frame and stop at
+  // unit.end_ms (Android: `if (cur >= unit.end_ms || cur >= audioDurationMs)
+  // stopPlayback()`, plus setOnCompletionListener { stopPlayback() }). ──
+  const startPlayback = useCallback(() => {
+    const bId = bookIdSignal.value;
+    const bBuild = buildIdSignal.value;
+    const idx = positionSignal.value.unitIndex;
+    // A page plays its whole narration (endMs 0 — to the end of the file).
+    const unit = pageId ? null : timingDataRef.current?.units?.[idx];
+    const chId = pageId ? PAGES_CHAPTER : chapters[currentChIndex]?.chapter_id;
+    const scId = pageId ?? currentScene()?.scene_id;
+    if (!bId || !bBuild || !chId || !scId || (!pageId && !unit)) return;
+    // Range to play — the current unit's timing boundary on the scene timeline.
+    const startMs = unit?.start_ms ?? 0;
+    const endMs = unit?.end_ms ?? 0;
+
+    if (!audioEl.current) {
+      const a = new Audio(mediaUrl(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/audio?build_id=${encodeURIComponent(bBuild)}`));
+      a.preload = 'auto';
+      audioEl.current = a;
+    }
+    const a = audioEl.current;
+    // MediaPlayer.setOnCompletionListener { stopPlayback() }.
+    a.onended = () => stopPlaybackInternal();
+
+    const play = () => {
+      // p.seekTo(unit.start_ms.toInt()) — clamp to the seekable duration.
+      const durSec = a.duration && isFinite(a.duration) ? a.duration : Number.MAX_SAFE_INTEGER;
+      const seekSec = Math.max(0, Math.min(startMs / 1000, durSec));
+      const applySeek = () => { try { a.currentTime = seekSec; } catch { /* not seekable yet */ } };
+      applySeek();
+      void a.play().then(() => {
+        // Belt & suspenders: a few browsers reset currentTime when play() begins
+        // (or the first seek was issued before data was buffered). Now that the
+        // backend answers Range requests with 206, re-apply the seek once playback
+        // is actually running so the range plays from its start marker.
+        if (Math.abs((a.currentTime || 0) - seekSec) > 0.25) {
+          try { a.currentTime = seekSec; } catch { /* ignore */ }
+        }
+      }).catch(() => {});
+      setIsPlaying(true);
+      if (rafId.current != null) cancelAnimationFrame(rafId.current);
+      const tick = () => {
+        if (!audioEl.current) return;
+        const cur = audioEl.current.currentTime * 1000;
+        const dur = audioEl.current.duration && isFinite(audioEl.current.duration)
+          ? audioEl.current.duration * 1000
+          : Number.POSITIVE_INFINITY;
+        playbackPos.value = cur;
+        if ((endMs > 0 && cur >= endMs) || cur >= dur) {
+          stopPlaybackInternal();
+          return;
+        }
+        rafId.current = requestAnimationFrame(tick);
+      };
+      rafId.current = requestAnimationFrame(tick);
+    };
+    // readyState >= 1 (HAVE_METADATA) ⇒ seekable; a metadata race (readyState
+    // landing on 1 before the listener attaches) would otherwise skip play().
+    if (a.readyState >= 1) {
+      play();
+    } else {
+      const onReady = () => {
+        a.removeEventListener('loadedmetadata', onReady);
+        play();
+      };
+      a.addEventListener('loadedmetadata', onReady);
+      a.addEventListener('error', () => stopPlaybackInternal(), { once: true });
+      a.load();
+    }
+  }, [currentChIndex, currentScIndex, pageId, bookData, stopPlaybackInternal, playbackPos]);
+
+  const togglePlayback = useCallback(() => {
+    if (isPlaying) stopPlaybackInternal();
+    else startPlayback();
+  }, [isPlaying, startPlayback, stopPlaybackInternal]);
+
+  return {
+    /** Shown only for the element it was loaded for. */
+    visible: timelineVisible && timelinePageId === pageId,
+    waveformData,
+    selection,
+    isPlaying,
+    playbackPos,
+    /** Unit times as they are on the waveform now. */
+    timings: timingDataRef.current,
+    handleRangeChange,
+    handleRangeChangeEnd,
+    resetCurrentUnitTiming,
+    togglePlayback,
+    stopPlayback: stopPlaybackInternal,
+    resetTimeline,
+  };
+}
