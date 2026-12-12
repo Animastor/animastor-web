@@ -9,6 +9,7 @@
 import { signal } from '@preact/signals';
 import { getJson } from '../api/client';
 import { t } from './i18n';
+import { leaveLayers } from './historyLayers';
 import { navigate } from './router';
 import { DESKTOP_SHELL_QUERY } from './desktop';
 import { IconImageOff, IconPlay } from './icons';
@@ -64,7 +65,12 @@ export const navigatorPorts: NavigatorPorts = {
     buildId,
     onPlaybackPrepared: (fn) => onPlaybackPrepared((prep) => fn({ bookId: prep.bookId, buildId: prep.buildId })),
   },
-  position: { position: positionSignal, navigateTo },
+  position: {
+    position: positionSignal,
+    // A tap in the desktop panel shows the element: a full-screen layer over
+    // the editor would hide it.
+    navigateTo: (p) => { leaveLayers(); navigateTo(p); },
+  },
   invalidations: { onResourceInvalidated: navigatorOnResourceInvalidated, bookResource },
   reload: {
     resilientReload: (opts) => resilientReload(opts),

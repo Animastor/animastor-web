@@ -13,9 +13,19 @@ import { resilientReload, sharedRecovery } from '../../../state/resilientReloade
 import { bookResource, emitLocal, onResourceInvalidated } from '../../../state/resourceInvalidations';
 import { unsupportedVbook } from '../../heroes/heroModel';
 import type { UnsupportedVbook } from '../../heroes/heroModel';
+import type { BookScreen } from '../bookScreen';
 import { bookWrites } from '../draftSave';
 import { draftBook, markBookStale, promptLimit, reconcileDraft } from '../draftStore';
 import { buildEditorTape } from '../editorTape';
+
+export interface PendingPlace {
+  /** `target|field` */
+  place: string;
+  /** The book of the new position is loaded. */
+  ready: boolean;
+  /** The full-screen view the field is on; null — the editor itself. */
+  screen: BookScreen | null;
+}
 
 /** `resetTimeline` — closes the timeline together with the book (the timeline
  *  hook needs the book, so it comes after this one and fills the ref). */
@@ -120,7 +130,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
   // content on screen?" must not put bookData into loadAndSync's deps.
   const bookDataRef = useRef<BookData | null>(null);
   // A draft field to focus once its place is on screen (openPlace).
-  const pendingPlace = useRef<{ place: string; ready: boolean } | null>(null);
+  const pendingPlace = useRef<PendingPlace | null>(null);
   bookDataRef.current = bookData;
 
   // ── loadAndSync: fetch book + sync chapter/scene indexes ──

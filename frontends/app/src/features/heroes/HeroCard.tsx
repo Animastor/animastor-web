@@ -16,7 +16,7 @@ import type { JSX } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, tf } from '../../app/i18n';
 import type { StrKey } from '../../app/i18n';
-import { IconAdd, IconCheck, IconChevronLeft, IconClose, IconImage, IconSparkle, IconVolumeUp } from '../../app/icons';
+import { IconAdd, IconCheck, IconClose, IconImage, IconSparkle, IconVolumeUp } from '../../app/icons';
 import { Modal, Switch } from '../../lib/ui';
 import {
   clearVoiceReference, createRule, deleteHero, deleteImageRef, deleteRule, deleteVoiceCandidate, designVoiceCandidates, dirtyNotice, errorText, imageRefUrl, isUnavailable,
@@ -179,12 +179,6 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
 
   return (
     <div class="hero-sheet" role="region" aria-label={title}>
-      <div class="hero-sheet__bar">
-        <button class="hero-sheet__back" type="button" onClick={onClose} aria-label={t('hero_back')}>
-          <IconChevronLeft width={20} height={20} /> <span>{t('hero_back')}</span>
-        </button>
-      </div>
-
       <ConflictNote target={target} />
       {error && <div class="hero-sheet__error" role="alert">{error}</div>}
       {draftErrors.map((code) => <div class="hero-sheet__error" key={code}>{tf(code, 4, 64)}</div>)}

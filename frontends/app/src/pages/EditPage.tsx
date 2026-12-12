@@ -4,6 +4,8 @@
 //    zoom. The img sits in normal flow (width:100%, height:auto) so its own
 //    aspect ratio sets the card height (Android loadPreviewImage parity);
 //  - timeline/ — waveform, play/stop, range handles, reset;
+//  - BookScreenLayer — «Книга», «Герои», «Локации» over the whole editor, with
+//    their own history entries (bookScreen.ts, §8);
 //  - fields/ — the fields of every property tab and of a page. All of them, and
 //    the hero card, edit ONE draft of the whole book (draftStore,
 //    EDITOR_LAYOUT_V2.md §6): it survives units, tabs, routes and a reload;
@@ -17,7 +19,7 @@
 // editor file that imports the Player package (player-contour.guard).
 
 import type { JSX } from 'preact';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
 import { EntityAddButton } from '@animastor/web-editor';
 import { PAGES_CHAPTER } from '../api/models';
@@ -26,6 +28,8 @@ import { editorPorts } from '../app/editorAdapters';
 import { t } from '../app/i18n';
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconSave } from '../app/icons';
 import { navigate } from '../app/router';
+import { BookScreenLayer } from '../features/editor/BookScreenLayer';
+import { bookScreen, closeBookScreens, openBookScreen, returnFocus } from '../features/editor/bookScreen';
 import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { ZoomDialog } from '../features/editor/carousel/ZoomDialog';
@@ -34,12 +38,10 @@ import { saving } from '../features/editor/draftSave';
 import { draftCount } from '../features/editor/draftStore';
 import { EditorDialogs } from '../features/editor/EditorDialogs';
 import { editorTab } from '../features/editor/editorPlace';
-import { AUDIO_TAB, CHAPTER_TAB, GLOBAL_TAB, HEROES_TAB, LOCATIONS_TAB, SCENE_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
+import { AUDIO_TAB, CHAPTER_TAB, SCENE_TAB, SCREEN_OF_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
 import { AudioFields } from '../features/editor/fields/AudioFields';
 import { ChapterFields } from '../features/editor/fields/ChapterFields';
-import { GlobalFields } from '../features/editor/fields/GlobalFields';
 import type { FieldForm } from '../features/editor/fields/InputCard';
-import { LocationsFields } from '../features/editor/fields/LocationsFields';
 import { PagePanel } from '../features/editor/fields/PagePanel';
 import { SceneFields } from '../features/editor/fields/SceneFields';
 import { UnitFields } from '../features/editor/fields/UnitFields';
@@ -53,7 +55,6 @@ import { useTapeNavigation } from '../features/editor/hooks/useTapeNavigation';
 import { useTimeline } from '../features/editor/hooks/useTimeline';
 import { TimelinePanel } from '../features/editor/timeline/TimelinePanel';
 import { UnsupportedBook } from '../features/heroes/BookProblems';
-import { HeroesPanel } from '../features/heroes/HeroesPanel';
 import { bookId as bookIdSignal, buildId as buildIdSignal } from '../state/generateStore';
 import { navigateTo, position as positionSignal } from '../state/positionStore';
 
@@ -85,6 +86,16 @@ export function EditPage(props: { path?: string }) {
   const chapter = chapters[currentChIndex];
   const scene = chapter?.scenes?.[currentScIndex] ?? null;
 
+  // A full-screen view was closed → the focus goes back to the button it was
+  // opened with, unless a jump to a draft field closed it. Stands BEFORE
+  // useTapeNavigation: its effect puts the focus and clears pendingPlace.
+  const screen = bookScreen.value;
+  const wasScreen = useRef(false);
+  useEffect(() => {
+    if (wasScreen.current && !screen && !pendingPlace.current) returnFocus();
+    wasScreen.current = screen !== null;
+  }, [screen]);
+
   const {
     pageId, page, currentItem, carousel, railItems, navigateUnit, jumpToTapeItem, openPlace, goToScene,
   } = useTapeNavigation({ bookData, chapters, loading, isDesktop, pendingPlace, seekToPosition });
@@ -97,37 +108,14 @@ export function EditPage(props: { path?: string }) {
     bookData, chapters, refreshBook, applyFreshBook, setErrorText, invalidateDeletedScene, invalidateDeletedChapter,
   });
 
-  const isEntityTab = tab === LOCATIONS_TAB;
   const isStructureTab = tab === CHAPTER_TAB || tab === SCENE_TAB || tab === UNITS_TAB;
 
   const form: FieldForm = { isDesktop, areaFields: areaFields.current };
-
-  // Heroes tab — grid of hero cards + the hero sheet (features/heroes). It
-  // replaces the Characters / Voices / Behavior tabs: one hero = one card.
-  const buildHeroesPanel = (): JSX.Element => (
-    <HeroesPanel
-      bookId={bid}
-      heroes={bookData?.heroes}
-      globals={bookData?.behaviour ?? null}
-      issues={bookData?.hero_issues}
-      chapters={bookData?.chapters}
-      onNavigate={goToScene}
-      onChanged={refreshBook}
-    />
-  );
 
   // ── Tab content (rebuildContent) ──
   const renderContent = (): JSX.Element => {
     if (tab === CHAPTER_TAB) return (
       <ChapterFields form={form} bookId={bid} chapter={chapter} onDelete={dialogs.askDeleteStructure} onChanged={reloadAfterPageChange} />
-    );
-    if (tab === HEROES_TAB) return buildHeroesPanel();
-    if (tab === LOCATIONS_TAB) return (
-      <LocationsFields form={form} bookData={bookData} onDelete={(id) => dialogs.askDeleteEntity('location', id)} />
-    );
-    if (tab === GLOBAL_TAB) return (
-      <GlobalFields form={form} bookId={bid} bookData={bookData} onChanged={reloadAfterPageChange}
-        onOpenCover={(id) => navigateTo({ chapterId: PAGES_CHAPTER, sceneId: id, unitId: null, unitIndex: 0 })} />
     );
     if (!scene) return <div class="edit-empty-inline" />;
     if (tab === SCENE_TAB) return (
@@ -145,8 +133,24 @@ export function EditPage(props: { path?: string }) {
 
   const { zoom, zoomFailed, openZoom, closeZoom, failZoom } = useImageZoom(bid, bld);
 
+  // ── The full-screen views of the whole book ──
+  const openCover = (id: string): void => {
+    closeBookScreens();
+    navigateTo({ chapterId: PAGES_CHAPTER, sceneId: id, unitId: null, unitIndex: 0 });
+  };
+
+  // Shown once: in the open full-screen view, else under the editor.
+  // Result of the last Save: what was not saved and why, what became stale.
+  const saveResult = <SaveResult onOpen={openPlace} />;
+  // Update-retry notice (reload recovery layer): shown while a failed reload is
+  // retrying with backoff — content on screen stays.
+  const notices = (<>
+    {updateNotice && <div class="edit-update-notice">{t('edit_update_retrying')}</div>}
+    {errorText && <div class="edit-error">{errorText}</div>}
+  </>);
+
   return (
-    <section class="page edit-page">
+    <section class={'page edit-page' + (screen ? ' edit-page--covered' : '')}>
       {/* Desktop editor header (plan §5.1/§5.2) — breadcrumb, unit ordinal,
           previous/next, save state and a persistent Save action. Mobile keeps
           the Android position bar; the header is desktop-only. */}
@@ -258,7 +262,11 @@ export function EditPage(props: { path?: string }) {
               key={key}
               type="button"
               class={'edit-tabs__item' + (i === tab ? ' edit-tabs__item--active' : '')}
-              onClick={() => setTab(i)}
+              onClick={(e) => {
+                const kind = SCREEN_OF_TAB[i];
+                if (kind) openBookScreen({ kind }, e.currentTarget);
+                else setTab(i);
+              }}
             >
               {t(key)}
             </button>
@@ -269,17 +277,14 @@ export function EditPage(props: { path?: string }) {
         </button>
       </div>
 
-      {/* Content area — entity tables (characters/voices/locations) AND the
-          structure tabs (chapter/scene/unit) get the floating "+" overlay in the
+      {/* Content area — the structure tabs (chapter/scene/unit) get the floating "+" overlay in the
           top-right corner (zero layout space). */}
       <div class="edit-content">
         {loading ? <div class="progress"><div class="progress__bar" /></div> : (
-          isEntityTab || isStructureTab ? (
+          isStructureTab ? (
             <div class="edit-entity-table">
-              <EntityAddButton ports={editorPorts} onClick={() => {
-                if (isStructureTab) dialogs.openStructureAdd(tab === CHAPTER_TAB ? 'chapter' : tab === SCENE_TAB ? 'scene' : 'unit');
-                else dialogs.askAddEntity('location');
-              }} />
+              <EntityAddButton ports={editorPorts}
+                onClick={() => dialogs.openStructureAdd(tab === CHAPTER_TAB ? 'chapter' : tab === SCENE_TAB ? 'scene' : 'unit')} />
               {renderContent()}
             </div>
           ) : renderContent()
@@ -288,8 +293,7 @@ export function EditPage(props: { path?: string }) {
       </>)}
       </div>
 
-      {/* Result of the last Save: what was not saved and why, what became stale */}
-      <SaveResult onOpen={openPlace} />
+      {!screen && saveResult}
 
       {/* Bottom save row (mobile) — the one Save of the editor, on every tab,
           the page panel and the hero card (решение П3) */}
@@ -303,12 +307,7 @@ export function EditPage(props: { path?: string }) {
         </div>
       )}
 
-      {/* Update-retry notice (reload recovery layer): shown while a failed
-          reload is retrying with backoff — content on screen stays. */}
-      {updateNotice && <div class="edit-update-notice">{t('edit_update_retrying')}</div>}
-
-      {/* Error */}
-      {errorText && <div class="edit-error">{errorText}</div>}
+      {!screen && notices}
 
       {/* Empty state */}
       {!bid && !loading && <div class="edit-empty">{t('no_book_loaded')}</div>}
@@ -316,6 +315,17 @@ export function EditPage(props: { path?: string }) {
       {/* Unsupported book format (VBook 3.1) — the editor has nothing to show */}
       {bid && !loading && unsupported && (
         <UnsupportedBook info={unsupported} bookId={bid} />
+      )}
+
+      {screen && (
+        <BookScreenLayer screen={screen} form={form} bookId={bid} bookData={bookData} loading={loading}
+          empty={unsupported ? <UnsupportedBook info={unsupported} bookId={bid} /> : !bid && <div class="edit-empty-inline">{t('no_book_loaded')}</div>}
+          messages={<>{saveResult}{notices}</>}
+          isPlacePending={() => pendingPlace.current !== null}
+          onSave={() => void save()} onOpenPlace={openPlace}
+          onBookChanged={refreshBook} onPagesChanged={reloadAfterPageChange}
+          onOpenCover={openCover} onOpenScene={goToScene}
+          onAddLocation={() => dialogs.askAddEntity('location')} onDeleteLocation={(id) => dialogs.askDeleteEntity('location', id)} />
       )}
 
       <ZoomDialog zoom={zoom} failed={zoomFailed} onClose={closeZoom} onFail={failZoom} />

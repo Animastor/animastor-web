@@ -832,30 +832,24 @@ exports[`markup, desktop > tab «chapter» 1`] = `
 
 exports[`markup, desktop > tab «global» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+<div aria-label="Книга" class="book-screen" data-screen="book" role="region">
+  <header class="book-screen__head">
+    <button class="book-screen__back" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item" type="button">
-        "Глава"
-      <button class="edit-tabs__item" type="button">
-        "Сцена"
-      <button class="edit-tabs__item" type="button">
-        "Аудио"
-      <button class="edit-tabs__item" type="button">
-        "Модуль"
-      <button class="edit-tabs__item" type="button">
-        "Герои"
-      <button class="edit-tabs__item" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-  <div class="edit-content">
+      " "
+      <span>
+        "Назад"
+    <h2 class="book-screen__title" tabindex="-1">
+      "Книга"
+    <div class="book-screen__draft">
+      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
+        "Сохранено"
+      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
+        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
+        "Сохранить"
+  <div class="book-screen__body">
     <div class="edit-section">
       "id книги"
     <div class="edit-field">
@@ -921,33 +915,27 @@ exports[`markup, desktop > tab «global» 1`] = `
 
 exports[`markup, desktop > tab «heroes» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+<div aria-label="Герои" class="book-screen" data-screen="heroes" role="region">
+  <header class="book-screen__head">
+    <button class="book-screen__back" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item" type="button">
-        "Глава"
-      <button class="edit-tabs__item" type="button">
-        "Сцена"
-      <button class="edit-tabs__item" type="button">
-        "Аудио"
-      <button class="edit-tabs__item" type="button">
-        "Модуль"
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Герои"
-      <button class="edit-tabs__item" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-  <div class="edit-content">
+      " "
+      <span>
+        "Назад"
+    <h2 class="book-screen__title" tabindex="-1">
+      "Герои"
+    <div class="book-screen__draft">
+      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
+        "Сохранено"
+      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
+        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
+        "Сохранить"
+  <div class="book-screen__body">
     <div class="hero-grid-wrap">
       <div class="hero-grid">
-        <button class="hero-tile hero-tile--narrator" type="button">
+        <button class="hero-tile hero-tile--narrator" data-entity-id="narrator" type="button">
           <div class="hero-portrait hero-portrait--grid hero-portrait--narrator">
             <span aria-hidden="true" class="hero-portrait__mono">
               <svg aria-hidden="true" fill="currentColor" height="30" viewBox="0 0 24 24" width="30">
@@ -964,7 +952,7 @@ exports[`markup, desktop > tab «heroes» 1`] = `
                 <span class="hero-pip hero-pip--on">
                 <span class="hero-pip hero-pip--on">
               <span class="hero-dot hero-dot--none">
-        <button class="hero-tile hero-tile--character" type="button">
+        <button class="hero-tile hero-tile--character" data-entity-id="yura" type="button">
           <div class="hero-portrait hero-portrait--grid hero-portrait--character">
             <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
           <span class="hero-tile__name">
@@ -1007,118 +995,46 @@ exports[`markup, desktop > tab «heroes» 1`] = `
 
 exports[`markup, desktop > tab «locations» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+<div aria-label="Локации" class="book-screen" data-screen="locations" role="region">
+  <header class="book-screen__head">
+    <button class="book-screen__back" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item" type="button">
-        "Глава"
-      <button class="edit-tabs__item" type="button">
-        "Сцена"
-      <button class="edit-tabs__item" type="button">
-        "Аудио"
-      <button class="edit-tabs__item" type="button">
-        "Модуль"
-      <button class="edit-tabs__item" type="button">
-        "Герои"
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      " "
+      <span>
+        "Назад"
+    <h2 class="book-screen__title" tabindex="-1">
+      "Локации"
+    <button aria-label="Добавить локацию" class="book-screen__add" title="Добавить локацию" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-  <div class="edit-content">
-    <div class="edit-entity-table">
-      <button aria-label="Добавить" class="entity-add-btn" title="Добавить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
-      <div>
-        <div class="edit-card">
-          <div class="edit-card__head">
-            <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-              <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-                <path d="M19 13H5v-2h14v2z">
-            <span class="edit-card__title">
-              "park"
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "имя"
-            <input class="edit-field__input" data-draft-key="location:park|name" type="text" :value="Парк">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "описание"
-            <input class="edit-field__input" data-draft-key="location:park|description" type="text" :value="Аллеи">
-          <div class="edit-section">
-            "окружение"
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "время"
-            <input class="edit-field__input" data-draft-key="location:park|environment.time" type="text" :value="noon">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "сезон"
-            <input class="edit-field__input" data-draft-key="location:park|environment.season" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "освещение"
-            <input class="edit-field__input" data-draft-key="location:park|environment.lighting" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "погода"
-            <input class="edit-field__input" data-draft-key="location:park|environment.weather" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "настроение"
-            <input class="edit-field__input" data-draft-key="location:park|environment.mood" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "атмосфера"
-            <input class="edit-field__input" data-draft-key="location:park|environment.atmosphere" type="text" :value="">
-      <div>
-        <div class="edit-card">
-          <div class="edit-card__head">
-            <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-              <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-                <path d="M19 13H5v-2h14v2z">
-            <span class="edit-card__title">
-              "cafe"
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "имя"
-            <input class="edit-field__input" data-draft-key="location:cafe|name" type="text" :value="Кафе">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "описание"
-            <input class="edit-field__input" data-draft-key="location:cafe|description" type="text" :value="">
-          <div class="edit-section">
-            "окружение"
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "время"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.time" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "сезон"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.season" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "освещение"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.lighting" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "погода"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.weather" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "настроение"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.mood" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "атмосфера"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.atmosphere" type="text" :value="">
+        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
+    <div class="book-screen__draft">
+      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
+        "Сохранено"
+      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
+        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
+        "Сохранить"
+  <div class="book-screen__body">
+    <div class="location-list">
+      <button class="location-row" data-entity-id="park" type="button">
+        <span class="location-row__text">
+          <span class="location-row__name">
+            "Парк"
+          <span class="location-row__id">
+            "park"
+          <span class="location-row__desc">
+            "Аллеи"
+        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+          <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
+      <button class="location-row" data-entity-id="cafe" type="button">
+        <span class="location-row__text">
+          <span class="location-row__name">
+            "Кафе"
+          <span class="location-row__id">
+            "cafe"
+        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+          <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
 "
 `;
 
@@ -1789,6 +1705,13 @@ exports[`markup, desktop > the whole screen on the page pg-cover 1`] = `
           <i data-wave="3000|1|none|fixed">
   <div class="edit-inspector">
     <div class="edit-content">
+      <div class="book-buttons">
+        <button class="btn btn--outlined" type="button">
+          "Книга"
+        <button class="btn btn--outlined" type="button">
+          "Герои"
+        <button class="btn btn--outlined" type="button">
+          "Локации"
       <div class="edit-card page-editor" data-page-id="pg-cover">
         <div class="edit-card__head">
           <span class="edit-card__title">
@@ -1892,6 +1815,13 @@ exports[`markup, desktop > the whole screen on the page pg-epi 1`] = `
               "2"
   <div class="edit-inspector">
     <div class="edit-content">
+      <div class="book-buttons">
+        <button class="btn btn--outlined" type="button">
+          "Книга"
+        <button class="btn btn--outlined" type="button">
+          "Герои"
+        <button class="btn btn--outlined" type="button">
+          "Локации"
       <div class="edit-card page-editor" data-page-id="pg-epi">
         <div class="edit-card__head">
           <span class="edit-card__title">
@@ -2007,6 +1937,13 @@ exports[`markup, desktop > the whole screen on the page pg-part 1`] = `
           <i data-wave="3000|1|none|fixed">
   <div class="edit-inspector">
     <div class="edit-content">
+      <div class="book-buttons">
+        <button class="btn btn--outlined" type="button">
+          "Книга"
+        <button class="btn btn--outlined" type="button">
+          "Герои"
+        <button class="btn btn--outlined" type="button">
+          "Локации"
       <div class="edit-card page-editor" data-page-id="pg-part">
         <div class="edit-card__head">
           <span class="edit-card__title">
@@ -2118,6 +2055,13 @@ exports[`markup, desktop > the whole screen on the page pg-pro 1`] = `
           <i data-wave="3000|1|none|fixed">
   <div class="edit-inspector">
     <div class="edit-content">
+      <div class="book-buttons">
+        <button class="btn btn--outlined" type="button">
+          "Книга"
+        <button class="btn btn--outlined" type="button">
+          "Герои"
+        <button class="btn btn--outlined" type="button">
+          "Локации"
       <div class="edit-card page-editor" data-page-id="pg-pro">
         <div class="edit-card__head">
           <span class="edit-card__title">
@@ -2380,30 +2324,24 @@ exports[`markup, mobile > tab «chapter» 1`] = `
 
 exports[`markup, mobile > tab «global» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+<div aria-label="Книга" class="book-screen" data-screen="book" role="region">
+  <header class="book-screen__head">
+    <button class="book-screen__back" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item" type="button">
-        "Глава"
-      <button class="edit-tabs__item" type="button">
-        "Сцена"
-      <button class="edit-tabs__item" type="button">
-        "Аудио"
-      <button class="edit-tabs__item" type="button">
-        "Модуль"
-      <button class="edit-tabs__item" type="button">
-        "Герои"
-      <button class="edit-tabs__item" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-  <div class="edit-content">
+      " "
+      <span>
+        "Назад"
+    <h2 class="book-screen__title" tabindex="-1">
+      "Книга"
+    <div class="book-screen__draft">
+      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
+        "Сохранено"
+      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
+        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
+        "Сохранить"
+  <div class="book-screen__body">
     <div class="edit-section">
       "id книги"
     <div class="edit-field">
@@ -2469,33 +2407,27 @@ exports[`markup, mobile > tab «global» 1`] = `
 
 exports[`markup, mobile > tab «heroes» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+<div aria-label="Герои" class="book-screen" data-screen="heroes" role="region">
+  <header class="book-screen__head">
+    <button class="book-screen__back" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item" type="button">
-        "Глава"
-      <button class="edit-tabs__item" type="button">
-        "Сцена"
-      <button class="edit-tabs__item" type="button">
-        "Аудио"
-      <button class="edit-tabs__item" type="button">
-        "Модуль"
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Герои"
-      <button class="edit-tabs__item" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-  <div class="edit-content">
+      " "
+      <span>
+        "Назад"
+    <h2 class="book-screen__title" tabindex="-1">
+      "Герои"
+    <div class="book-screen__draft">
+      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
+        "Сохранено"
+      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
+        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
+        "Сохранить"
+  <div class="book-screen__body">
     <div class="hero-grid-wrap">
       <div class="hero-grid">
-        <button class="hero-tile hero-tile--narrator" type="button">
+        <button class="hero-tile hero-tile--narrator" data-entity-id="narrator" type="button">
           <div class="hero-portrait hero-portrait--grid hero-portrait--narrator">
             <span aria-hidden="true" class="hero-portrait__mono">
               <svg aria-hidden="true" fill="currentColor" height="30" viewBox="0 0 24 24" width="30">
@@ -2512,7 +2444,7 @@ exports[`markup, mobile > tab «heroes» 1`] = `
                 <span class="hero-pip hero-pip--on">
                 <span class="hero-pip hero-pip--on">
               <span class="hero-dot hero-dot--none">
-        <button class="hero-tile hero-tile--character" type="button">
+        <button class="hero-tile hero-tile--character" data-entity-id="yura" type="button">
           <div class="hero-portrait hero-portrait--grid hero-portrait--character">
             <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
           <span class="hero-tile__name">
@@ -2555,118 +2487,46 @@ exports[`markup, mobile > tab «heroes» 1`] = `
 
 exports[`markup, mobile > tab «locations» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+<div aria-label="Локации" class="book-screen" data-screen="locations" role="region">
+  <header class="book-screen__head">
+    <button class="book-screen__back" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item" type="button">
-        "Глава"
-      <button class="edit-tabs__item" type="button">
-        "Сцена"
-      <button class="edit-tabs__item" type="button">
-        "Аудио"
-      <button class="edit-tabs__item" type="button">
-        "Модуль"
-      <button class="edit-tabs__item" type="button">
-        "Герои"
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
+      " "
+      <span>
+        "Назад"
+    <h2 class="book-screen__title" tabindex="-1">
+      "Локации"
+    <button aria-label="Добавить локацию" class="book-screen__add" title="Добавить локацию" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-  <div class="edit-content">
-    <div class="edit-entity-table">
-      <button aria-label="Добавить" class="entity-add-btn" title="Добавить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
-      <div>
-        <div class="edit-card">
-          <div class="edit-card__head">
-            <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-              <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-                <path d="M19 13H5v-2h14v2z">
-            <span class="edit-card__title">
-              "park"
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "имя"
-            <input class="edit-field__input" data-draft-key="location:park|name" type="text" :value="Парк">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "описание"
-            <input class="edit-field__input" data-draft-key="location:park|description" type="text" :value="Аллеи">
-          <div class="edit-section">
-            "окружение"
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "время"
-            <input class="edit-field__input" data-draft-key="location:park|environment.time" type="text" :value="noon">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "сезон"
-            <input class="edit-field__input" data-draft-key="location:park|environment.season" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "освещение"
-            <input class="edit-field__input" data-draft-key="location:park|environment.lighting" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "погода"
-            <input class="edit-field__input" data-draft-key="location:park|environment.weather" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "настроение"
-            <input class="edit-field__input" data-draft-key="location:park|environment.mood" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "атмосфера"
-            <input class="edit-field__input" data-draft-key="location:park|environment.atmosphere" type="text" :value="">
-      <div>
-        <div class="edit-card">
-          <div class="edit-card__head">
-            <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-              <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-                <path d="M19 13H5v-2h14v2z">
-            <span class="edit-card__title">
-              "cafe"
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "имя"
-            <input class="edit-field__input" data-draft-key="location:cafe|name" type="text" :value="Кафе">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "описание"
-            <input class="edit-field__input" data-draft-key="location:cafe|description" type="text" :value="">
-          <div class="edit-section">
-            "окружение"
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "время"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.time" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "сезон"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.season" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "освещение"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.lighting" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "погода"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.weather" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "настроение"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.mood" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "атмосфера"
-            <input class="edit-field__input" data-draft-key="location:cafe|environment.atmosphere" type="text" :value="">
+        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
+    <div class="book-screen__draft">
+      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
+        "Сохранено"
+      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
+        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
+        "Сохранить"
+  <div class="book-screen__body">
+    <div class="location-list">
+      <button class="location-row" data-entity-id="park" type="button">
+        <span class="location-row__text">
+          <span class="location-row__name">
+            "Парк"
+          <span class="location-row__id">
+            "park"
+          <span class="location-row__desc">
+            "Аллеи"
+        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+          <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
+      <button class="location-row" data-entity-id="cafe" type="button">
+        <span class="location-row__text">
+          <span class="location-row__name">
+            "Кафе"
+          <span class="location-row__id">
+            "cafe"
+        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+          <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
 "
 `;
 
@@ -3250,6 +3110,13 @@ exports[`markup, mobile > the whole screen on the page pg-cover 1`] = `
           <i data-wave="3000|1|none|fixed">
   <div class="edit-inspector">
     <div class="edit-content">
+      <div class="book-buttons">
+        <button class="btn btn--outlined" type="button">
+          "Книга"
+        <button class="btn btn--outlined" type="button">
+          "Герои"
+        <button class="btn btn--outlined" type="button">
+          "Локации"
       <div class="edit-card page-editor" data-page-id="pg-cover">
         <div class="edit-card__head">
           <span class="edit-card__title">
@@ -3331,6 +3198,13 @@ exports[`markup, mobile > the whole screen on the page pg-epi 1`] = `
             "Титул главы"
   <div class="edit-inspector">
     <div class="edit-content">
+      <div class="book-buttons">
+        <button class="btn btn--outlined" type="button">
+          "Книга"
+        <button class="btn btn--outlined" type="button">
+          "Герои"
+        <button class="btn btn--outlined" type="button">
+          "Локации"
       <div class="edit-card page-editor" data-page-id="pg-epi">
         <div class="edit-card__head">
           <span class="edit-card__title">
@@ -3422,6 +3296,13 @@ exports[`markup, mobile > the whole screen on the page pg-part 1`] = `
           <i data-wave="3000|1|none|fixed">
   <div class="edit-inspector">
     <div class="edit-content">
+      <div class="book-buttons">
+        <button class="btn btn--outlined" type="button">
+          "Книга"
+        <button class="btn btn--outlined" type="button">
+          "Герои"
+        <button class="btn btn--outlined" type="button">
+          "Локации"
       <div class="edit-card page-editor" data-page-id="pg-part">
         <div class="edit-card__head">
           <span class="edit-card__title">
@@ -3513,6 +3394,13 @@ exports[`markup, mobile > the whole screen on the page pg-pro 1`] = `
           <i data-wave="3000|1|none|fixed">
   <div class="edit-inspector">
     <div class="edit-content">
+      <div class="book-buttons">
+        <button class="btn btn--outlined" type="button">
+          "Книга"
+        <button class="btn btn--outlined" type="button">
+          "Герои"
+        <button class="btn btn--outlined" type="button">
+          "Локации"
       <div class="edit-card page-editor" data-page-id="pg-pro">
         <div class="edit-card__head">
           <span class="edit-card__title">
@@ -4100,7 +3988,7 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
 
 exports[`markup, sparse data and states > no cover, no manifest, no locations > global 1`] = `
 "
-<div class="edit-content">
+<div class="book-screen__body">
   <div class="edit-section">
     "id книги"
   <div class="edit-field">
@@ -4163,13 +4051,9 @@ exports[`markup, sparse data and states > no cover, no manifest, no locations > 
 
 exports[`markup, sparse data and states > no cover, no manifest, no locations > locations 1`] = `
 "
-<div class="edit-content">
-  <div class="edit-entity-table">
-    <button aria-label="Добавить" class="entity-add-btn" title="Добавить" type="button">
-      <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
-    <div class="edit-empty-inline">
-      "Нет локаций"
+<div class="book-screen__body">
+  <div class="edit-empty-inline">
+    "Нет локаций"
 "
 `;
 
@@ -4343,7 +4227,7 @@ exports[`navigation and timeline > the tab strip: the arrows scroll, the selecte
     "to",
     {
       "behavior": "smooth",
-      "left": 400,
+      "left": 200,
     },
   ],
 ]
@@ -4406,6 +4290,13 @@ exports[`requests > opening with no position goes to the first element > screen 
           <i data-wave="3000|1|none|fixed">
   <div class="edit-inspector">
     <div class="edit-content">
+      <div class="book-buttons">
+        <button class="btn btn--outlined" type="button">
+          "Книга"
+        <button class="btn btn--outlined" type="button">
+          "Герои"
+        <button class="btn btn--outlined" type="button">
+          "Локации"
       <div class="edit-card page-editor" data-page-id="pg-cover">
         <div class="edit-card__head">
           <span class="edit-card__title">
