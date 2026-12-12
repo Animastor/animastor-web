@@ -24,15 +24,14 @@
 
 import type { JSX } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { useSignal } from '@preact/signals';
-import { deleteJson, getJson, mediaUrl, postJson, putJson } from '../api/client';
+import { deleteJson, getJson, postJson } from '../api/client';
 import { HeroesPanel } from '../features/heroes/HeroesPanel';
 import { assignLook } from '../features/heroes/heroApi';
 import { unsupportedVbook } from '../features/heroes/heroModel';
 import { UnsupportedBook } from '../features/heroes/BookProblems';
 import type { UnsupportedVbook } from '../features/heroes/heroModel';
 import type {
-  AppConfig, BookData, BookScene, SceneTiming, WaveformData,
+  AppConfig, BookData, BookScene,
 } from '../api/models';
 import { PAGES_CHAPTER, findPage, firstElementPosition, formatPositionLabel, positionLabels } from '../api/models';
 import { buildEditorTape, tapeIndexOf, tapeSection } from '../features/editor/editorTape';
@@ -60,6 +59,8 @@ import { UnitFields } from '../features/editor/fields/UnitFields';
 import { useImageZoom } from '../features/editor/hooks/useImageZoom';
 import { usePanels } from '../features/editor/hooks/usePanels';
 import { useTabStrip } from '../features/editor/hooks/useTabStrip';
+import { useTimeline } from '../features/editor/hooks/useTimeline';
+import { TimelinePanel } from '../features/editor/timeline/TimelinePanel';
 import { structureTargets } from '../features/editor/structureTarget';
 import type { StructureDeleteTarget } from '../features/editor/structureTarget';
 import { t, tf } from '../app/i18n';
@@ -72,10 +73,10 @@ import { navigateTo, position as positionSignal } from '../state/positionStore';
 import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
 import { bookResource, emitLocal, onResourceInvalidated } from '../state/resourceInvalidations';
 import { resilientReload, sharedRecovery } from '../state/resilientReloader';
-import { Waveform, DeleteConfirmDialog, ENTITY_SCHEMAS, EntityAddButton, EntityEditorDialog, StructureAddDialog, chapterId as genChapterId, sceneId as genSceneId, unitId as genUnitId } from '@animastor/web-editor';
+import { DeleteConfirmDialog, ENTITY_SCHEMAS, EntityAddButton, EntityEditorDialog, StructureAddDialog, chapterId as genChapterId, sceneId as genSceneId, unitId as genUnitId } from '@animastor/web-editor';
 import type { EntityKind, StructureKind, StructureParentOption } from '@animastor/web-editor';
 import { editorPorts } from '../app/editorAdapters';
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconPlay, IconReset, IconSave, IconStop } from '../app/icons';
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconSave } from '../app/icons';
 
 export function EditPage(props: { path?: string }) {
   void props;
@@ -117,25 +118,9 @@ export function EditPage(props: { path?: string }) {
   const [structurePreviewId, setStructurePreviewId] = useState('');
   const [structureDelete, setStructureDelete] = useState<StructureDeleteTarget | null>(null);
 
-  // Timeline (waveform + timings + audio playback).
-  const [waveformData, setWaveformData] = useState<WaveformData | null>(null);
-  // Synchronous mirror — the waveform drag writes it before saveTimings reads it
-  // (React setState is async; Android mutated a plain var).
-  const timingDataRef = useRef<SceneTiming | null>(null);
-  const [timelineVisible, setTimelineVisible] = useState(false);
-  // The page whose narration the timeline shows (null — a scene).
-  const [timelinePageId, setTimelinePageId] = useState<string | null>(null);
-  const timelineLoad = useRef(0);
   // Every reload of the editor (position, finished generation, a change made
   // elsewhere) reloads the timeline; a re-read after Save does not.
   const [timelineEpoch, setTimelineEpoch] = useState(0);
-  const [selection, setSelection] = useState<{ startMs: number; endMs: number } | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const originalTimings = useRef<Record<string, [number, number]>>({});
-  const timelineDirty = useRef(false);
-  const playbackPos = useSignal(-1);
-  const audioEl = useRef<HTMLAudioElement | null>(null);
-  const rafId = useRef<number | null>(null);
 
   const { tabsScrollRef, canScrollLeft, canScrollRight, scrollTabs, updateTabScrollIndicators } = useTabStrip(tab);
   const { carouselCollapsed, setCarouselCollapsed, timelineCollapsed, setTimelineCollapsed } = usePanels();
@@ -154,17 +139,8 @@ export function EditPage(props: { path?: string }) {
   const pageId = positionSignal.value.chapterId === PAGES_CHAPTER ? positionSignal.value.sceneId : null;
   const page = pageId ? findPage(bookData, pageId) : null;
 
-  // ── stop playback (no DOM deps) ──
-  const stopPlaybackInternal = useCallback(() => {
-    if (rafId.current != null) { cancelAnimationFrame(rafId.current); rafId.current = null; }
-    playbackPos.value = -1;
-    setIsPlaying(false);
-    if (audioEl.current) {
-      try { audioEl.current.pause(); } catch { /* ignore */ }
-      try { audioEl.current.removeAttribute('src'); audioEl.current.load(); } catch { /* ignore */ }
-      audioEl.current = null;
-    }
-  }, [playbackPos]);
+  // Closes the timeline of a closed book (set below, where the timeline is).
+  const resetTimeline = useRef<() => void>(() => {});
 
   // ── clearEditor ──
   const clearEditor = useCallback(() => {
@@ -177,12 +153,8 @@ export function EditPage(props: { path?: string }) {
     setUnsupported(null);
     setHasUnits(false);
     setUnitCountText('');
-    stopPlaybackInternal();
-    setWaveformData(null);
-    timingDataRef.current = null;
-    setSelection(null);
-    setTimelineVisible(false);
-  }, [stopPlaybackInternal]);
+    resetTimeline.current();
+  }, []);
 
   // Every GET /book answer goes through here: the draft is compared with it
   // (§6.3) before the fields show it. An answer about a closed book is dropped.
@@ -465,235 +437,8 @@ export function EditPage(props: { path?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentChIndex, currentScIndex, bookData, positionSignal.value]);
 
-  // ── Timeline: waveform + timings in parallel (loadTimelineData) ──
-  const loadTimelineData = useCallback(async () => {
-    const bId = bookIdSignal.value;
-    const bBuild = buildIdSignal.value;
-    if (!bId || !bBuild) return;
-    // A slow answer for the previous element must not land on this one.
-    const load = ++timelineLoad.current;
-    if (pageId) {
-      // A page has no units: its narration is shown whole, without the timing
-      // handles; a page without narration has no timeline at all.
-      stopPlaybackInternal();
-      setWaveformData(null);
-      timingDataRef.current = null;
-      setSelection(null);
-      setTimelineVisible(false);
-      if (page?.audio == null) return;
-      const wd = await getJson<WaveformData>(`/scene/${encodeURIComponent(bId)}/${PAGES_CHAPTER}/${encodeURIComponent(pageId)}/waveform?build_id=${encodeURIComponent(bBuild)}`).catch(() => null);
-      if (load !== timelineLoad.current || !wd) return;
-      setWaveformData(wd);
-      setTimelinePageId(pageId);
-      setTimelineVisible(true);
-      return;
-    }
-    const sc = currentScene();
-    const ch = chapters[currentChIndex];
-    if (!sc || !ch) return;
-    const chId = ch.chapter_id ?? '';
-    const scId = sc.scene_id ?? '';
-    stopPlaybackInternal();
-    setWaveformData(null);
-    timingDataRef.current = null;
-    try {
-      const [wd, td] = await Promise.all([
-        getJson<WaveformData>(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/waveform?build_id=${encodeURIComponent(bBuild)}`).catch(() => null),
-        getJson<SceneTiming>(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/timings?build_id=${encodeURIComponent(bBuild)}`).catch(() => null),
-      ]);
-      if (load !== timelineLoad.current) return;
-      setTimelinePageId(null);
-      if (wd && td) {
-        const audioDurationMs = Math.round(wd.duration_sec * 1000);
-        const computedUnits = td.units
-          .slice()
-          .sort((a, b) => a.scene_order - b.scene_order)
-          .map((u) => {
-            const startMs = Math.max(0, u.start_ms ?? 0);
-            const endMs = Math.min(Math.max(startMs, u.end_ms ?? startMs), audioDurationMs);
-            return { ...u, start_ms: startMs, end_ms: endMs };
-          });
-        const td2: SceneTiming = { ...td, units: computedUnits };
-        originalTimings.current = {};
-        computedUnits.forEach((u) => { originalTimings.current[u.unit_id] = [u.start_ms ?? 0, u.end_ms ?? 0]; });
-        timingDataRef.current = td2;
-        setWaveformData(wd);
-        setTimelineVisible(true);
-        updateSelectionFromTimings(td2);
-      } else {
-        setTimelineVisible(false);
-      }
-    } catch {
-      setTimelineVisible(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, pageId, bookData, stopPlaybackInternal]);
-
-  // updateTimelineSelection: set waveform selection from the current unit
-  function updateSelectionFromTimings(td: SceneTiming | null): void {
-    const units = td?.units ?? [];
-    const idx = positionSignal.value.unitIndex;
-    const unit = units[idx];
-    if (unit) {
-      setSelection({ startMs: unit.start_ms ?? 0, endMs: unit.end_ms ?? 0 });
-    }
-  }
-
-  // What the timeline shows: the place, its units and whether a page has a
-  // narration. Saving text changes none of it — the waveform stays and the
-  // sound plays on (§6, задача 2 п.6).
-  const timelineScene = currentScene();
-  const timelineKey = pageId
-    ? `page|${pageId}|${page?.audio != null}`
-    : timelineScene ? `scene|${chapters[currentChIndex]?.chapter_id}|${timelineScene.scene_id}|${(timelineScene.units ?? []).map((u) => u.id).join(',')}` : '';
-  useEffect(() => {
-    if (timelineKey && bookIdSignal.value) void loadTimelineData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timelineKey, timelineEpoch]);
-
-  // ── Range drag (handleRangeChange / handleRangeChangeEnd) ──
-  const handleRangeChange = useCallback((startMs: number, endMs: number) => {
-    const td = timingDataRef.current;
-    if (!td) return;
-    const idx = positionSignal.value.unitIndex;
-    const units = td.units.map((u, i) => {
-      if (i === idx) return { ...u, start_ms: startMs, end_ms: endMs };
-      // The handles are SHARED boundaries: the left handle is also the previous
-      // unit's end, the right handle is also the next unit's start.
-      if (i === idx - 1) return { ...u, end_ms: startMs };
-      if (i === idx + 1) return { ...u, start_ms: endMs };
-      return u;
-    });
-    const td2 = { ...td, units };
-    timingDataRef.current = td2;
-    setSelection({ startMs, endMs });
-  }, []);
-
-  const saveTimings = useCallback(async () => {
-    const td = timingDataRef.current;
-    const sc = currentScene();
-    const ch = chapters[currentChIndex];
-    const bId = bookIdSignal.value;
-    const bBuild = buildIdSignal.value;
-    if (!td || !sc || !ch || !bId || !bBuild) return;
-    const chId = ch.chapter_id ?? '';
-    const scId = sc.scene_id ?? '';
-    try {
-      const res = await putJson<{ units: { unit_id: string; start_ms: number; end_ms: number }[] }>(
-        `/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/timings`,
-        { build_id: bBuild, units: td.units.map((u) => ({ unit_id: u.unit_id, start_ms: u.start_ms ?? 0, end_ms: u.end_ms ?? 0 })) }
-      );
-      const map = new Map(res.units.map((u) => [u.unit_id, u]));
-      const updatedUnits = td.units.map((u) => {
-        const r = map.get(u.unit_id);
-        return r ? { ...u, start_ms: r.start_ms, end_ms: r.end_ms } : u;
-      });
-      const td2 = { ...td, units: updatedUnits };
-      timingDataRef.current = td2;
-      updateSelectionFromTimings(td2);
-      timelineDirty.current = false;
-    } catch { /* keep local state — Android swallows the error */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, bookData]);
-
-  const handleRangeChangeEnd = useCallback(() => {
-    timelineDirty.current = true;
-    void saveTimings();
-  }, [saveTimings]);
-
-  // ── Reset current unit timing ──
-  const resetCurrentUnitTiming = useCallback(() => {
-    const td = timingDataRef.current;
-    if (!td) return;
-    const idx = positionSignal.value.unitIndex;
-    const unit = td.units[idx];
-    if (!unit) return;
-    const orig = originalTimings.current[unit.unit_id];
-    if (!orig) return;
-    const units = td.units.map((u, i) => (i === idx ? { ...u, start_ms: orig[0], end_ms: orig[1] } : u));
-    const td2 = { ...td, units };
-    timingDataRef.current = td2;
-    updateSelectionFromTimings(td2);
-    void saveTimings();
-  }, [saveTimings]);
-
-  // ── Playback (startPlayback/stopPlayback/togglePlayback) — 1:1 with
-  // EditFragment: seek to unit.start_ms, start(), tick every frame and stop at
-  // unit.end_ms (Android: `if (cur >= unit.end_ms || cur >= audioDurationMs)
-  // stopPlayback()`, plus setOnCompletionListener { stopPlayback() }). ──
-  const startPlayback = useCallback(() => {
-    const bId = bookIdSignal.value;
-    const bBuild = buildIdSignal.value;
-    const idx = positionSignal.value.unitIndex;
-    // A page plays its whole narration (endMs 0 — to the end of the file).
-    const unit = pageId ? null : timingDataRef.current?.units?.[idx];
-    const chId = pageId ? PAGES_CHAPTER : chapters[currentChIndex]?.chapter_id;
-    const scId = pageId ?? currentScene()?.scene_id;
-    if (!bId || !bBuild || !chId || !scId || (!pageId && !unit)) return;
-    // Range to play — the current unit's timing boundary on the scene timeline.
-    const startMs = unit?.start_ms ?? 0;
-    const endMs = unit?.end_ms ?? 0;
-
-    if (!audioEl.current) {
-      const a = new Audio(mediaUrl(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/audio?build_id=${encodeURIComponent(bBuild)}`));
-      a.preload = 'auto';
-      audioEl.current = a;
-    }
-    const a = audioEl.current;
-    // MediaPlayer.setOnCompletionListener { stopPlayback() }.
-    a.onended = () => stopPlaybackInternal();
-
-    const play = () => {
-      // p.seekTo(unit.start_ms.toInt()) — clamp to the seekable duration.
-      const durSec = a.duration && isFinite(a.duration) ? a.duration : Number.MAX_SAFE_INTEGER;
-      const seekSec = Math.max(0, Math.min(startMs / 1000, durSec));
-      const applySeek = () => { try { a.currentTime = seekSec; } catch { /* not seekable yet */ } };
-      applySeek();
-      void a.play().then(() => {
-        // Belt & suspenders: a few browsers reset currentTime when play() begins
-        // (or the first seek was issued before data was buffered). Now that the
-        // backend answers Range requests with 206, re-apply the seek once playback
-        // is actually running so the range plays from its start marker.
-        if (Math.abs((a.currentTime || 0) - seekSec) > 0.25) {
-          try { a.currentTime = seekSec; } catch { /* ignore */ }
-        }
-      }).catch(() => {});
-      setIsPlaying(true);
-      if (rafId.current != null) cancelAnimationFrame(rafId.current);
-      const tick = () => {
-        if (!audioEl.current) return;
-        const cur = audioEl.current.currentTime * 1000;
-        const dur = audioEl.current.duration && isFinite(audioEl.current.duration)
-          ? audioEl.current.duration * 1000
-          : Number.POSITIVE_INFINITY;
-        playbackPos.value = cur;
-        if ((endMs > 0 && cur >= endMs) || cur >= dur) {
-          stopPlaybackInternal();
-          return;
-        }
-        rafId.current = requestAnimationFrame(tick);
-      };
-      rafId.current = requestAnimationFrame(tick);
-    };
-    // readyState >= 1 (HAVE_METADATA) ⇒ seekable; a metadata race (readyState
-    // landing on 1 before the listener attaches) would otherwise skip play().
-    if (a.readyState >= 1) {
-      play();
-    } else {
-      const onReady = () => {
-        a.removeEventListener('loadedmetadata', onReady);
-        play();
-      };
-      a.addEventListener('loadedmetadata', onReady);
-      a.addEventListener('error', () => stopPlaybackInternal(), { once: true });
-      a.load();
-    }
-  }, [currentChIndex, currentScIndex, pageId, bookData, stopPlaybackInternal, playbackPos]);
-
-  const togglePlayback = useCallback(() => {
-    if (isPlaying) stopPlaybackInternal();
-    else startPlayback();
-  }, [isPlaying, startPlayback, stopPlaybackInternal]);
+  const timeline = useTimeline({ bookData, chapters, currentChIndex, currentScIndex, pageId, page, timelineEpoch });
+  resetTimeline.current = timeline.resetTimeline;
 
   // ── Carousel navigation — position + seekToPosition. A page goes to the
   //    player as its media pair (_pages / page_id), like from the Navigator. ──
@@ -1102,7 +847,7 @@ export function EditPage(props: { path?: string }) {
     );
     return (
       <UnitFields form={form} bookId={bookIdSignal.value} chapterId={chapters[currentChIndex]?.chapter_id} scene={sc}
-        unitIndex={positionSignal.value.unitIndex} timings={timingDataRef.current} onDelete={askDeleteStructure} onChanged={reloadAfterPageChange} />
+        unitIndex={positionSignal.value.unitIndex} timings={timeline.timings} onDelete={askDeleteStructure} onChanged={reloadAfterPageChange} />
     );
   };
 
@@ -1207,38 +952,8 @@ export function EditPage(props: { path?: string }) {
         )}
       </div>
 
-      {/* Audio timeline panel — collapsible (same web deviation). Collapsing
-          stops playback so audio never plays without the visible waveform. */}
-      {timelineVisible && timelinePageId === pageId && (
-        <div class={'edit-panel edit-panel--timeline' + (timelineCollapsed ? ' edit-panel--collapsed' : '')}>
-          <button class="edit-panel__strip" type="button" aria-expanded={!timelineCollapsed} onClick={() => setTimelineCollapsed(false)}>
-            <span class="edit-panel__title">{t('edit_waveform_title')}</span>
-            <span class="edit-panel__chev" aria-hidden="true"><IconChevronDown width={18} height={18} /></span>
-          </button>
-          <button class="edit-panel__collapse" type="button" aria-label={t('edit_collapse')} onClick={() => { stopPlaybackInternal(); setTimelineCollapsed(true); }}>
-            <IconChevronUp width={16} height={16} />
-          </button>
-          <div class="edit-timeline">
-            <button class="edit-timeline__btn" type="button" aria-label={isPlaying ? t('timeline_stop') : t('timeline_play')} onClick={togglePlayback}>
-              {isPlaying ? <IconStop width={22} height={22} /> : <IconPlay width={22} height={22} />}
-            </button>
-            <div class="edit-timeline__wave">
-              <Waveform
-                peaks={waveformData?.peaks ?? []}
-                durationMs={Math.round((waveformData?.duration_sec ?? 0) * 1000)}
-                selection={selection}
-                playbackSignal={playbackPos}
-                onRangeChange={pageId ? undefined : handleRangeChange}
-                onRangeChangeEnd={pageId ? undefined : handleRangeChangeEnd}
-              />
-            </div>
-            {!pageId && (
-              <button class="edit-timeline__btn" type="button" aria-label={t('timeline_reset')} onClick={resetCurrentUnitTiming}>
-                <IconReset width={22} height={22} />
-              </button>
-            )}
-          </div>
-        </div>
+      {timeline.visible && (
+        <TimelinePanel timeline={timeline} fixed={pageId !== null} collapsed={timelineCollapsed} onCollapse={setTimelineCollapsed} />
       )}
       </div>
 
