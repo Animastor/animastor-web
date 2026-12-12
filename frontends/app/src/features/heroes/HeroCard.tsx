@@ -27,7 +27,7 @@ import type { VoiceAffected, VoiceCandidate } from './heroApi';
 import { newClientActionId } from '../generation/generateApi';
 import {
   BEHAVIOUR_EMOTIONS, allRuleIds, canDeleteCandidate, canOverrideCandidate, canPinCandidate, candidateLine, cerPercent, diffDraft, dirtySummary, draftFromHero,
-  duplicateWarnings, findHero, heroKind, heroMonogram, heroWarnings, imageStateKey, isNarrator,
+  duplicateWarnings, findHero, heroKind, heroMonogram, heroWarnings, imageStateKey, isNarrator, passportChangedNote,
   isReviewCandidate, newRuleId, portraitIndex, referenceStatus, showChooseHint, transcriptSegments, validateDraft, verdictNotes, voiceInstruct,
 } from './heroModel';
 import type { BehaviourGlobals, Hero, HeroDraft, HeroIssue, HeroRule, LookChapter, ReferenceStatus } from './heroModel';
@@ -70,7 +70,7 @@ export function Portrait({ bookId, hero, size }: { bookId: string; hero: Hero; s
   return (
     <div class={`hero-portrait hero-portrait--${size} hero-portrait--${heroKind(hero)}`}>
       {url && !failed
-        ? <img class="hero-portrait__img" src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
+        ? <img class={'hero-portrait__img' + (ref?.state === 'outdated' ? ' hero-ref-stale' : '')} src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
         : <span class="hero-portrait__mono" aria-hidden="true">{isNarrator(hero) ? <IconVolumeUp width={size === 'card' ? 44 : 30} height={size === 'card' ? 44 : 30} /> : heroMonogram(hero)}</span>}
     </div>
   );
@@ -351,6 +351,7 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
   const [candidates, setCandidates] = useState<VoiceCandidate[] | null>(null);
   const [pending, setPending] = useState(false);
   const [outdated, setOutdated] = useState(false);
+  const [changedNote, setChangedNote] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [uploadText, setUploadText] = useState('');
   const [refTexts, setRefTexts] = useState<Record<string, string>>({});
@@ -373,6 +374,7 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
       setCandidates(Array.isArray(res?.candidates) ? res.candidates : []);
       setPending(res?.pending === true);
       setOutdated(res?.reference_outdated === true);
+      setChangedNote(passportChangedNote(res?.reference_freshness, res?.reference_warning));
       setRefOverride(res?.reference_verification_override === true);
       setRefOrigin(res?.reference_origin ?? null);
       setRefVerdict(res?.reference_verdict ?? null);
@@ -406,6 +408,13 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
 
   const hasTimbre = (hero.voice?.timbre ?? '').trim() !== '';
   const outdatedNow = hero.voice?.reference_outdated === true || (pinned && outdated);
+  // A stale reference locks nothing: a new one may be made and pinned over it at once (the old file stays).
+  const locked = pinned && !outdatedNow;
+  const uploadedChanged = ref != null && (changedNote || passportChangedNote(hero.voice?.reference_freshness, hero.voice?.reference_warning));
+  const design = (e: Event) => {
+    const action = userClick(e, 'hero_card.voice_design');
+    void act(() => designVoiceCandidates(bookId, hero.id, action)).then((ok) => { if (ok) void load(); });
+  };
   const others = (candidates ?? []).filter((c) => !c.pinned);
   const overriddenNow = pinned && (ref?.verification_override === true || refOverride);
   // AUTO_VOICE_REFERENCE.md: auto-pinned reference — «создан автоматически — заменить»,
@@ -453,10 +462,11 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
         </div>
       )}
       {outdatedNow && <p class="hero-field__hint">{t('hero_ref_outdated_hint')}</p>}
+      {uploadedChanged && <p class="hero-sheet__warn" data-testid="hero-ref-passport-changed">{t('hero_ref_passport_changed')}</p>}
       {!unavailable && showChooseHint(status, candidates) && <p class="hero-field__hint" data-testid="hero-ref-choose-hint">{t('hero_ref_choose_hint')}</p>}
 
       {ref && (
-        <div class="hero-ref__pinned">
+        <div class={'hero-ref__pinned' + (outdatedNow ? ' hero-ref__pinned--stale' : '')}>
           {status === 'missing' || status === 'mismatch'
             ? <p class="hero-sheet__warn">{t(status === 'missing' ? 'hero_ref_missing_hint' : 'hero_ref_mismatch_hint')}</p>
             : <audio class="hero-ref__audio" controls preload="none" src={voiceFileUrl(bookId, hero.id, refFileName(ref.file))} />}
@@ -495,14 +505,14 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
                   </label>
                 )}
                 <div class="hero-ref__actions">
-                  {canPinCandidate(c) && !pinned && (
+                  {canPinCandidate(c) && !locked && (
                     <button class="btn btn--outlined hero-btn-sm" type="button" disabled={busy}
                       onClick={() => void act(() => pinVoiceReference(bookId, hero.id, c.name,
                         uploaded && refTexts[c.name] !== undefined ? refTexts[c.name] : undefined))}>
                       <IconCheck width={14} height={14} /> {t('hero_ref_pin')}
                     </button>
                   )}
-                  {canOverrideCandidate(c) && !pinned && (
+                  {canOverrideCandidate(c) && !locked && (
                     <button class="btn btn--outlined hero-btn-sm" type="button" disabled={busy} data-testid="hero-ref-override"
                       onClick={() => setOverrideCand(c)}>
                       {t('hero_ref_override')}
@@ -521,14 +531,14 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
           {candidates !== null && others.length === 0 && !pending && <p class="hero-empty">{t('hero_ref_no_candidates')}</p>}
           {pending && <p class="hero-empty" data-testid="hero-ref-pending">{t('hero_ref_pending')}</p>}
 
-          {!pinned && (
+          {!locked && (
             <div class="hero-ref__actions">
               {/* The ONLY generation command of the card — fired by this click, nowhere else. */}
               <button class="btn btn--outlined hero-btn-sm" type="button" data-testid="hero-ref-design"
                 disabled={busy || pending || !hasTimbre || timbreDirty}
                 title={!hasTimbre ? t('hero_ref_need_timbre') : timbreDirty ? t('hero_ref_save_first') : undefined}
-                onClick={(e) => { const action = userClick(e, 'hero_card.voice_design'); void act(() => designVoiceCandidates(bookId, hero.id, action)).then((ok) => { if (ok) void load(); }); }}>
-                <IconSparkle width={14} height={14} /> {t('hero_ref_design')}
+                onClick={design}>
+                <IconSparkle width={14} height={14} /> {t(outdatedNow ? 'hero_stale_regenerate' : 'hero_ref_design')}
               </button>
               <button class="btn btn--outlined hero-btn-sm" type="button" disabled={busy || pending} onClick={() => fileInput.current?.click()}>
                 <IconAdd width={14} height={14} /> {t('hero_ref_upload')}
@@ -547,14 +557,14 @@ function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }:
                 }} />
             </div>
           )}
-          {!pinned && (!hasTimbre || timbreDirty) && <p class="hero-field__hint">{t(!hasTimbre ? 'hero_ref_need_timbre' : 'hero_ref_save_first')}</p>}
-          {!pinned && (
+          {!locked && (!hasTimbre || timbreDirty) && <p class="hero-field__hint">{t(!hasTimbre ? 'hero_ref_need_timbre' : 'hero_ref_save_first')}</p>}
+          {!locked && (
             <label class="hero-ref__upload-text">
               <span class="edit-field__label">{t('hero_ref_upload_text')}</span>
               <input class="edit-field__input" type="text" value={uploadText} onInput={(e) => setUploadText((e.target as HTMLInputElement).value)} />
             </label>
           )}
-          {pinned && <p class="hero-field__hint">{t('hero_ref_pinned_hint')}</p>}
+          {locked && <p class="hero-field__hint">{t('hero_ref_pinned_hint')}</p>}
         </div>
       )}
 
@@ -737,8 +747,9 @@ function ImageRefsBlock({ bookId, hero, busy, act, setError }: {
               {r.state === 'missing' || r.state === 'mismatch'
                 ? <div class="hero-image__missing">{t(imageStateKey(r.state))}</div>
                 : <>
-                    <img class="hero-image__img" src={imageRefUrl(bookId, hero.id, i, r.sha256)} alt={r.note ?? ''} loading="lazy" />
+                    <img class={'hero-image__img' + (r.state === 'outdated' ? ' hero-ref-stale' : '')} src={imageRefUrl(bookId, hero.id, i, r.sha256)} alt={r.note ?? ''} loading="lazy" />
                     {r.state === 'outdated' && <div class="hero-image__stale" title={t('hero_img_outdated_hint')}>{t(imageStateKey(r.state))}</div>}
+                    {passportChangedNote(r.freshness, r.warning) && <div class="hero-image__note">{t('hero_img_passport_changed')}</div>}
                   </>}
               <figcaption class="hero-image__bar">
                 {i === portrait

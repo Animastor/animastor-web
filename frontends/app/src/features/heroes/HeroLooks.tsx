@@ -22,7 +22,7 @@ import {
 import {
   BASE_LOOK, LOOK_FIELDS, canDeleteImageCandidate, canOverrideImageCandidate, canPinImageCandidate, diffAssignment, diffLook,
   draftFromLook, episodicKey, findLook, imageCandidateLine, imageProblemKey, imageStateKey, isEmptyAssignment,
-  lookFieldsFromDraft, lookPlaceKey, lookUsesBaseAppearance, lookUsage, portraitRef, previewLook, tokensToText, validateLookDraft,
+  lookFieldsFromDraft, lookPlaceKey, lookUsesBaseAppearance, lookUsage, passportChangedNote, portraitRef, previewLook, tokensToText, validateLookDraft,
   validateNewLookId, lookChapterLabel, lookSceneLabel,
 } from './heroModel';
 import type { Hero, HeroLook, ImageCandidate, ImageCandidatesResponse, LookChapter, LookDraft, LookField, LookPlace } from './heroModel';
@@ -128,7 +128,7 @@ export function HeroLooks({ bookId, hero, chapters, busy, act, onNavigate }: {
               aria-pressed={selectedItem?.id === p.id} onClick={() => setSelected(p.id)}>
               <span class="hero-look-portrait__frame">
                 {shown
-                  ? <img class="hero-look-portrait__img" src={lookImageUrl(bookId, hero.id, p.id, p.ref?.sha256)} alt="" loading="lazy" />
+                  ? <img class={'hero-look-portrait__img' + (p.state === 'outdated' ? ' hero-ref-stale' : '')} src={lookImageUrl(bookId, hero.id, p.id, p.ref?.sha256)} alt="" loading="lazy" />
                   : <span class="hero-look-portrait__empty"><IconImage width={18} height={18} /></span>}
                 {p.asBase && <span class="hero-look-portrait__as-base">{t('hero_img_as_base')}</span>}
               </span>
@@ -144,7 +144,7 @@ export function HeroLooks({ bookId, hero, chapters, busy, act, onNavigate }: {
       <div class="hero-look">
         <div class="hero-look__image">
           {selectedItem?.ref && selectedItem.state !== 'missing' && selectedItem.state !== 'mismatch'
-            ? <img class="hero-look__img" alt="" loading="lazy"
+            ? <img class={'hero-look__img' + (selectedItem.state === 'outdated' ? ' hero-ref-stale' : '')} alt="" loading="lazy"
                 src={lookImageUrl(bookId, hero.id, selectedItem.id, selectedItem.ref.sha256)} />
             : <span class="hero-look__image-empty"><IconImage width={22} height={22} />{t(look ? 'look_image_slot' : 'look_image_slot_base')}</span>}
         </div>
@@ -430,7 +430,7 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
             <div class="hero-ref__pinned">
               {broken
                 ? <p class="hero-sheet__warn">{t(state === 'mismatch' ? 'hero_img_mismatch_hint' : 'hero_img_missing_hint')}</p>
-                : <img class="hero-img-cands__pinned" alt="" loading="lazy" src={lookImageUrl(bookId, heroId, lookId, ref.sha256)} />}
+                : <img class={'hero-img-cands__pinned' + (state === 'outdated' ? ' hero-ref-stale' : '')} alt="" loading="lazy" src={lookImageUrl(bookId, heroId, lookId, ref.sha256)} />}
               {pinnedCand && (
                 <span class={`hero-ref__state hero-ref__state--${pinnedCand.verdict ?? 'ready'}`} data-testid="hero-img-pinned-verdict">
                   {[pinnedCand.candidate_id, candidateText(pinnedCand)].filter(Boolean).join(' · ')}
@@ -441,6 +441,8 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
                 {[ref.source, ref.model, ref.seed != null ? `seed ${ref.seed}` : null, refFileName(ref.file)].filter(Boolean).join(' · ')}
               </p>
               {state === 'outdated' && <p class="hero-sheet__warn">{t('hero_img_outdated_hint')}</p>}
+              {passportChangedNote(data?.reference_freshness, data?.reference_warning)
+                && <p class="hero-sheet__warn" data-testid="hero-img-passport-changed">{t('hero_img_passport_changed')}</p>}
               {ownRef && <div class="hero-ref__actions">
                 <button class="hero-link hero-link--danger" type="button" disabled={busy}
                   onClick={() => after(() => clearImageReference(bookId, heroId, lookId))}>
@@ -507,7 +509,7 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
                   const action = userClick(e, 'hero_card.image_design');
                   after(() => createImageCandidates(bookId, heroId, lookId, action));
                 }}>
-                <IconSparkle width={14} height={14} /> {t('hero_img_create')}
+                <IconSparkle width={14} height={14} /> {t(ref && state === 'outdated' ? 'hero_stale_regenerate' : 'hero_img_create')}
               </button>
               <button class="btn btn--outlined hero-btn-sm" type="button" disabled={busy || pending}
                 onClick={() => fileInput.current?.click()}>
