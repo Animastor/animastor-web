@@ -23,7 +23,7 @@
 //    playbackStore.seekToPosition like the Android carousel.
 
 import type { JSX } from 'preact';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useSignal } from '@preact/signals';
 import { deleteJson, getJson, mediaUrl, postJson, putJson } from '../api/client';
 import { HeroesPanel } from '../features/heroes/HeroesPanel';
@@ -39,7 +39,8 @@ import { buildEditorTape, tapeIndexOf, tapeSection } from '../features/editor/ed
 import type { TapeItem } from '../features/editor/editorTape';
 import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
-import { tapeImageUrl, tapeItemLabel, unitId } from '../features/editor/carousel/tapeItem';
+import { ZoomDialog } from '../features/editor/carousel/ZoomDialog';
+import { unitId } from '../features/editor/carousel/tapeItem';
 import { DraftStatus, SaveResult } from '../features/editor/DraftControls';
 import { findScene, parseTarget, targets } from '../features/editor/draftFields';
 import { bookWrites, saveDraft, saving } from '../features/editor/draftSave';
@@ -56,6 +57,9 @@ import { LocationsFields } from '../features/editor/fields/LocationsFields';
 import { PagePanel } from '../features/editor/fields/PagePanel';
 import { SceneFields } from '../features/editor/fields/SceneFields';
 import { UnitFields } from '../features/editor/fields/UnitFields';
+import { useImageZoom } from '../features/editor/hooks/useImageZoom';
+import { usePanels } from '../features/editor/hooks/usePanels';
+import { useTabStrip } from '../features/editor/hooks/useTabStrip';
 import { structureTargets } from '../features/editor/structureTarget';
 import type { StructureDeleteTarget } from '../features/editor/structureTarget';
 import { t, tf } from '../app/i18n';
@@ -71,7 +75,7 @@ import { resilientReload, sharedRecovery } from '../state/resilientReloader';
 import { Waveform, DeleteConfirmDialog, ENTITY_SCHEMAS, EntityAddButton, EntityEditorDialog, StructureAddDialog, chapterId as genChapterId, sceneId as genSceneId, unitId as genUnitId } from '@animastor/web-editor';
 import type { EntityKind, StructureKind, StructureParentOption } from '@animastor/web-editor';
 import { editorPorts } from '../app/editorAdapters';
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconClose, IconImageOff, IconPlay, IconReset, IconSave, IconStop } from '../app/icons';
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconPlay, IconReset, IconSave, IconStop } from '../app/icons';
 
 export function EditPage(props: { path?: string }) {
   void props;
@@ -125,12 +129,6 @@ export function EditPage(props: { path?: string }) {
   // Every reload of the editor (position, finished generation, a change made
   // elsewhere) reloads the timeline; a re-read after Save does not.
   const [timelineEpoch, setTimelineEpoch] = useState(0);
-  // Collapsible panels (web deviation — frees vertical space for the editor).
-  const [carouselCollapsed, setCarouselCollapsed] = useState(false);
-  const [timelineCollapsed, setTimelineCollapsed] = useState(false);
-  // Full-size image zoom dialog (opens from the current carousel card).
-  const [zoom, setZoom] = useState<{ url: string; label: string } | null>(null);
-  const [zoomFailed, setZoomFailed] = useState(false);
   const [selection, setSelection] = useState<{ startMs: number; endMs: number } | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const originalTimings = useRef<Record<string, [number, number]>>({});
@@ -139,12 +137,8 @@ export function EditPage(props: { path?: string }) {
   const audioEl = useRef<HTMLAudioElement | null>(null);
   const rafId = useRef<number | null>(null);
 
-  // Tab scroll indicators.
-  const tabsScrollRef = useRef<HTMLDivElement | null>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-  // Pending center-selected-tab retry (used while the strip has no layout yet).
-  const centerRafRef = useRef<number | null>(null);
+  const { tabsScrollRef, canScrollLeft, canScrollRight, scrollTabs, updateTabScrollIndicators } = useTabStrip(tab);
+  const { carouselCollapsed, setCarouselCollapsed, timelineCollapsed, setTimelineCollapsed } = usePanels();
 
   const bid = bookIdSignal.value;
   const bld = buildIdSignal.value;
@@ -819,89 +813,6 @@ export function EditPage(props: { path?: string }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isDesktop, navigateUnit]);
 
-  // ── Tab scroll indicators (updateTabScrollIndicators) ──
-  const updateTabScrollIndicators = useCallback(() => {
-    const el = tabsScrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 2);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
-  }, []);
-
-  const scrollTabs = useCallback((direction: number) => {
-    tabsScrollRef.current?.scrollBy({ left: direction * 160, behavior: 'smooth' });
-  }, []);
-
-  // Center the selected tab in the scrollable strip (Android parity:
-  // EditFragment.centerSelectedTab). Android computes the scroll position that
-  // puts the tab's center at the viewport's center —
-  //   target = tab.left − (viewportWidth − tabWidth)/2
-  // — clamps it to the scroll range and smooth-scrolls. If the selected tab is
-  // already centered (delta ≈ 0) the scroll is skipped. While the strip/tab
-  // has no layout (0 width) the attempt is retried on the next frame.
-  const centerSelectedTab = useCallback((index: number, attempts = 0) => {
-    const el = tabsScrollRef.current;
-    const tab = el ? (el.children[index] as HTMLElement | undefined) : undefined;
-    if (!el || !tab) return;
-    const viewport = el.clientWidth;
-    const tabWidth = tab.offsetWidth;
-    if (viewport <= 0 || tabWidth <= 0) {
-      if (attempts < 30) {
-        centerRafRef.current = requestAnimationFrame(() => centerSelectedTab(index, attempts + 1));
-      }
-      return;
-    }
-    const tabRect = tab.getBoundingClientRect();
-    const elRect = el.getBoundingClientRect();
-    // tab.left relative to the strip's content origin (scroll coordinate 0).
-    const tabLeft = tabRect.left - elRect.left;
-    const target = tabLeft - (viewport - tabWidth) / 2;
-    const maxScroll = Math.max(0, el.scrollWidth - viewport);
-    const clamped = Math.min(Math.max(target, 0), maxScroll);
-    // Already centered (or everything fits) — no redundant scroll.
-    if (Math.abs(clamped - el.scrollLeft) < 2) {
-      updateTabScrollIndicators();
-      return;
-    }
-    el.scrollTo({ left: clamped, behavior: 'smooth' });
-    updateTabScrollIndicators();
-  }, [updateTabScrollIndicators]);
-
-  // Center the selected tab on every switch — user taps and programmatic ones
-  // (a jump to a draft field, the default tab) all go through setTab.
-  useEffect(() => {
-    if (centerRafRef.current != null) {
-      cancelAnimationFrame(centerRafRef.current);
-      centerRafRef.current = null;
-    }
-    centerSelectedTab(tab);
-  }, [tab, centerSelectedTab]);
-
-  useEffect(() => () => {
-    if (centerRafRef.current != null) cancelAnimationFrame(centerRafRef.current);
-  }, []);
-
-  // Initial + reactive scroll-indicator state. The chevrons must be computed on
-  // the very first render (before any scroll event fires) — otherwise a tab row
-  // that overflows to the right starts with an inactive right chevron until the
-  // user nudges the scroll. useLayoutEffect keeps the very first painted frame
-  // correct (Android parity: EditFragment posts updateTabScrollIndicators()
-  // right after view setup). ResizeObserver + window resize keep the state in
-  // sync when the window or the container changes size.
-  useLayoutEffect(() => {
-    updateTabScrollIndicators();
-    const onResize = () => updateTabScrollIndicators();
-    window.addEventListener('resize', onResize);
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined' && tabsScrollRef.current) {
-      ro = new ResizeObserver(onResize);
-      ro.observe(tabsScrollRef.current);
-    }
-    return () => {
-      window.removeEventListener('resize', onResize);
-      ro?.disconnect();
-    };
-  }, [updateTabScrollIndicators]);
-
   // ── Entity add/delete (Locations; heroes live on the hero card) ──
   // Save/delete go through the dedicated backend endpoints (POST/DELETE
   // /locations); after success the canonical book data is
@@ -1202,28 +1113,7 @@ export function EditPage(props: { path?: string }) {
     next: tapeIndex >= 0 ? tape[tapeIndex + 1] ?? null : null,
   };
 
-  // ── Full-size image zoom (opens from the current carousel card) ──
-  // Uses the original image rather than the downscaled preview (preview is a
-  // capped PNG; the zoom shows the full render).
-  const openZoom = useCallback((item: TapeItem | null) => {
-    const url = item && tapeImageUrl(bid, bld, item, 'full');
-    if (!url) return;
-    setZoomFailed(false);
-    setZoom({ url, label: tapeItemLabel(item) });
-  }, [bid, bld]);
-
-  // Zoom dialog: Escape closes it + locks body scroll while open.
-  useEffect(() => {
-    if (!zoom) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setZoom(null); };
-    window.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [zoom]);
+  const { zoom, zoomFailed, openZoom, closeZoom, failZoom } = useImageZoom(bid, bld);
 
   const railItems = tapeSection(tape, tapeIndex);
 
@@ -1431,22 +1321,7 @@ export function EditPage(props: { path?: string }) {
         <UnsupportedBook info={unsupported} bookId={bid} />
       )}
 
-      {/* Full-size image zoom dialog (backdrop click / Escape / X closes) */}
-      {zoom && (
-        <div class="zoom-backdrop" role="presentation" onClick={() => setZoom(null)}>
-          <div class="zoom" role="dialog" aria-modal="true" aria-label={zoom.label} onClick={(e) => e.stopPropagation()}>
-            {zoomFailed ? (
-              <span class="zoom__fallback"><IconImageOff width={40} height={40} /> {t('iu_not_generated')}</span>
-            ) : (
-              <img class="zoom__img" src={zoom.url} alt={zoom.label} onError={() => setZoomFailed(true)} />
-            )}
-            <span class="zoom__label">{zoom.label}</span>
-          </div>
-          <button class="zoom__close" type="button" aria-label={t('edit_close')} onClick={() => setZoom(null)}>
-            <IconClose width={20} height={20} />
-          </button>
-        </div>
-      )}
+      <ZoomDialog zoom={zoom} failed={zoomFailed} onClose={closeZoom} onFail={failZoom} />
 
       {/* Entity add dialog (Characters / Locations / Voices tables) — schema-
           driven reusable form; save closes it and refreshes the table. */}
