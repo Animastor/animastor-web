@@ -22,7 +22,7 @@
 //  - Position changes (Navigate/AI) reload the editor; unit navigation calls
 //    playbackStore.seekToPosition like the Android carousel.
 
-import type { ComponentChildren, JSX } from 'preact';
+import type { JSX } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useSignal } from '@preact/signals';
 import { deleteJson, getJson, mediaUrl, postJson, putJson } from '../api/client';
@@ -32,11 +32,14 @@ import { BASE_LOOK, findLook, orderHeroes, resolveLook, unsupportedVbook } from 
 import { BookProblems, UnsupportedBook } from '../features/heroes/BookProblems';
 import type { UnsupportedVbook } from '../features/heroes/heroModel';
 import type {
-  AppConfig, BookChapter, BookData, BookScene, BookUnit, SceneTiming, WaveformData,
+  AppConfig, BookChapter, BookData, BookScene, SceneTiming, WaveformData,
 } from '../api/models';
 import { PAGES_CHAPTER, findPage, firstElementPosition, formatPositionLabel, positionLabels } from '../api/models';
 import { buildEditorTape, tapeIndexOf, tapeSection } from '../features/editor/editorTape';
 import type { TapeItem } from '../features/editor/editorTape';
+import { CarouselCard } from '../features/editor/carousel/CarouselCard';
+import { DesktopStage } from '../features/editor/carousel/DesktopStage';
+import { tapeImageUrl, tapeItemLabel, unitId } from '../features/editor/carousel/tapeItem';
 import { ConflictNote, DraftStatus, SaveResult } from '../features/editor/DraftControls';
 import { LOCATION_ENV_KEYS, bookLocations, findScene, parseTarget, readField, readUnitField, targets } from '../features/editor/draftFields';
 import { fieldLabel } from '../features/editor/draftLabels';
@@ -61,7 +64,7 @@ import { resilientReload, sharedRecovery } from '../state/resilientReloader';
 import { Waveform, DeleteConfirmDialog, ENTITY_SCHEMAS, EntityAddButton, EntityDeleteButton, EntityEditorDialog, StructureAddDialog, chapterId as genChapterId, sceneId as genSceneId, unitId as genUnitId } from '@animastor/web-editor';
 import type { EntityKind, StructureKind, StructureParentOption } from '@animastor/web-editor';
 import { editorPorts } from '../app/editorAdapters';
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconClock, IconClose, IconFullscreen, IconImageOff, IconPlay, IconReset, IconSave, IconStop } from '../app/icons';
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconClock, IconClose, IconImageOff, IconPlay, IconReset, IconSave, IconStop } from '../app/icons';
 
 // ── Tabs (propertyTabs) — Global is the first level (mirrors the top-level
 //    book metadata in the JSON), then Chapter → Scene → Audio → Unit ("Модуль")
@@ -75,11 +78,6 @@ const AUDIO_TAB = 3;
 const UNITS_TAB = 4;
 const HEROES_TAB = 5;
 const LOCATIONS_TAB = 6;
-
-// Unit id fallback (EditFragment: unit.id ?: "iu%04d").
-function unitId(u: BookUnit, index: number): string {
-  return u.id ?? `iu${String(index).padStart(4, '0')}`;
-}
 
 export function EditPage(props: { path?: string }) {
   void props;
@@ -1818,198 +1816,5 @@ export function EditPage(props: { path?: string }) {
         />
       )}
     </section>
-  );
-}
-
-/** The caption of a tape element: a page — its server label, a unit — «Модуль N». */
-function tapeItemLabel(item: TapeItem): string {
-  return item.kind === 'page' ? item.label : `${t('navigate_unit')} ${item.unitIndex + 1}`;
-}
-
-/** The picture of a tape element. A page has one file and one route — the
- *  player's GET /scene/:book/_pages/:page_id/image (revalidated by ETag); a
- *  unit has a capped preview and the original. null — nothing to show. */
-function tapeImageUrl(bid: string, bld: string, item: TapeItem, size: 'preview' | 'full'): string | null {
-  const pair = `${encodeURIComponent(bid)}/${encodeURIComponent(item.chapterId)}/${encodeURIComponent(item.sceneId)}`;
-  const build = `?build_id=${encodeURIComponent(bld)}`;
-  if (item.kind === 'page') return mediaUrl(`/scene/${pair}/image${build}`);
-  if (!item.unit) return null;
-  const iu = encodeURIComponent(unitId(item.unit, item.unitIndex));
-  return mediaUrl(`/${size === 'full' ? 'iu-image' : 'preview'}/${pair}/${iu}${build}`);
-}
-
-// The picture of a tape element with its «not generated» fallback — shared by
-// the carousel cards, the desktop stage and the rail.
-function TapeImage({ src, alt = '', imgClass, missing, children }: {
-  src: string | null;
-  alt?: string;
-  imgClass: string;
-  missing: JSX.Element;
-  children?: ComponentChildren;
-}) {
-  const [failed, setFailed] = useState(false);
-  // By URL, not by unit id: ids repeat from scene to scene.
-  useEffect(() => { setFailed(false); }, [src]);
-  if (!src || failed) return missing;
-  return (
-    <>
-      <img class={imgClass} src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} />
-      {children}
-    </>
-  );
-}
-
-// The type badge of a page card: page_kind in words. An unknown (or missing)
-// kind still gets a word — the card is a page either way (VBOOK_V5_API.md §8).
-function pageKindLabel(kind: string | null | undefined): string {
-  switch (kind) {
-    case 'cover': return t('page_kind_cover');
-    case 'chapter_title': return t('page_kind_chapter_title');
-    case 'part_title': return t('page_kind_part_title');
-    case 'epigraph': return t('page_kind_epigraph');
-    default: return t('page_kind_unknown');
-  }
-}
-
-// The «paper» of a card without a picture: the page / unit text itself, serif,
-// line breaks as typed, cut with an ellipsis. The cover's first line is larger.
-function CardPaper({ text, cover, unit = false }: { text: string; cover: boolean; unit?: boolean }) {
-  const clean = text.replace(/\r\n?/g, '\n').trim();
-  const nl = clean.indexOf('\n');
-  const head = cover ? (nl >= 0 ? clean.slice(0, nl) : clean) : null;
-  const rest = head !== null ? clean.slice(head.length).replace(/^\n/, '') : clean;
-  return (
-    <div class={[`edit-unit-card__paper`, cover ? 'edit-unit-card__paper--cover' : '', unit ? 'edit-unit-card__paper--unit' : ''].filter(Boolean).join(' ')} aria-hidden="true">
-      {head !== null && <span class="edit-unit-card__paper-first">{head}</span>}
-      {rest && <span class="edit-unit-card__paper-text">{rest}</span>}
-    </div>
-  );
-}
-
-// What a card shows without a picture: a page and a unit with text get their
-// text on paper, anything else the image-off icon. The status badge stays.
-function CardMissing({ icon, item }: { icon: JSX.Element; item: TapeItem | null }) {
-  const text = item?.kind === 'page' ? item.text : item?.kind === 'unit' ? item.unit?.text : null;
-  return (
-    <>
-      {text?.trim()
-        ? <CardPaper text={text} cover={item?.kind === 'page' && item.pageKind === 'cover'} unit={item?.kind === 'unit'} />
-        : icon}
-      <span class="edit-unit-card__label">{t('iu_not_generated')}</span>
-    </>
-  );
-}
-
-// ── Carousel card — preview image + missing overlay. The card's height is
-// driven by the <img> itself (block, width:100%, height:auto): the browser
-// preserves the image's own aspect ratio natively, so portrait images always
-// get portrait cards — exactly like Android loadPreviewImage (hDp = cardWDp
-// × h/w), but with zero JS measurement/races. Missing images fall back to the
-// card's 140dp min-height. ──
-function CarouselCard({ kind, bid, bld, item, onClick }: {
-  kind: 'prev' | 'current' | 'next';
-  bid: string;
-  bld: string;
-  item: TapeItem | null;
-  onClick: () => void;
-}) {
-  const icon = <span class="edit-unit-card__icon"><IconImageOff width={28} height={28} /></span>;
-  return (
-    <div
-      class={`edit-unit-card edit-unit-card--${kind}${!item ? ' edit-unit-card--hidden' : ''}`}
-      data-tape-key={item?.key}
-      role={item ? 'button' : undefined}
-      tabIndex={item ? 0 : -1}
-      onClick={onClick}
-      onKeyDown={item ? (e) => { if (e.key === 'Enter' || e.key === ' ') onClick(); } : undefined}
-    >
-      {item ? (
-        <>
-          <TapeImage
-            src={tapeImageUrl(bid, bld, item, 'preview')}
-            imgClass="edit-unit-card__img"
-            missing={<CardMissing icon={icon} item={item} />}
-          >
-            {kind === 'current' && <span class="edit-unit-card__label">{tapeItemLabel(item)}</span>}
-          </TapeImage>
-          {item.kind === 'page' && (
-            <span class="edit-unit-card__kind" data-page-kind={item.pageKind ?? 'unknown'}>{pageKindLabel(item.pageKind)}</span>
-          )}
-        </>
-      ) : kind === 'current' ? icon : null}
-    </div>
-  );
-}
-
-// ── Desktop preview stage + rail (plan §5.3) ──
-// Large bounded canvas for the current tape element (click → full-size zoom)
-// above a horizontally scrollable rail of its tape section. Clicking a rail
-// thumb jumps through the shared position; the active thumb
-// is highlighted with the existing accent/container language.
-function DesktopStage({ bid, bld, items, current, onZoom, onJump }: {
-  bid: string;
-  bld: string;
-  items: TapeItem[];
-  current: TapeItem | null;
-  onZoom: () => void;
-  onJump: (item: TapeItem) => void;
-}) {
-  // Keep the active thumb in view as the element changes via keyboard/header
-  // arrows (plan §5.3: "keep the active item in view without stealing focus").
-  const railRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const active = railRef.current?.querySelector('[data-active="true"]');
-    active?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-  }, [current?.key]);
-
-  return (
-    <div class="edit-stage">
-      <div class="edit-stage__canvas" data-tape-key={current?.key}>
-        {current ? (
-          <button type="button" class="edit-stage__zoom" aria-label={t('edit_zoom_preview')} title={t('edit_zoom_preview')} onClick={onZoom}>
-            <TapeImage
-              src={tapeImageUrl(bid, bld, current, 'preview')}
-              alt={tapeItemLabel(current)}
-              imgClass="edit-stage__img"
-              missing={
-                <div class="edit-stage__paper">
-                  <CardMissing icon={<span class="edit-stage__missing"><IconImageOff width={32} height={32} /></span>} item={current} />
-                </div>
-              }
-            />
-            <span class="edit-stage__zoom-hint" aria-hidden="true"><IconFullscreen width={18} height={18} /></span>
-          </button>
-        ) : (
-          <div class="edit-stage__missing"><IconImageOff width={32} height={32} /></div>
-        )}
-      </div>
-      <div class="edit-stage__rail" ref={railRef} role="group" aria-label={t('edit_rail_title')}>
-        {items.length === 0 ? (
-          <span class="edit-stage__empty">{t('edit_rail_empty')}</span>
-        ) : items.map((item) => {
-          const active = item.key === current?.key;
-          const label = tapeItemLabel(item);
-          return (
-            <button
-              type="button"
-              key={item.key}
-              class={'edit-stage__thumb' + (active ? ' edit-stage__thumb--active' : '')}
-              data-active={active ? 'true' : undefined}
-              aria-current={active ? 'true' : undefined}
-              aria-label={label}
-              title={label}
-              onClick={() => onJump(item)}
-            >
-              <TapeImage
-                src={tapeImageUrl(bid, bld, item, 'preview')}
-                imgClass="edit-stage__thumb-img"
-                missing={<span class="edit-stage__thumb-missing"><IconImageOff width={16} height={16} /></span>}
-              />
-              <span class="edit-stage__thumb-label">{item.kind === 'page' ? item.label : item.unitIndex + 1}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
