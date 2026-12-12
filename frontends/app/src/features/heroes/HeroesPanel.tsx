@@ -1,5 +1,6 @@
-// HeroesPanel — the «Heroes» tab of the editor (HERO_CARD.md §2): a grid of
-// hero cards; a tap opens the hero sheet in place of the grid.
+// HeroesPanel — the «Heroes» screen of the editor (HERO_CARD.md §2): a grid of
+// hero cards, or the sheet of the opened hero. Which hero is open is decided by
+// the host (features/editor/bookScreen).
 //
 // The panel owns no book data: heroes come from the editor's bookData and every
 // mutation ends with onChanged() (re-read GET /book). It replaces the former
@@ -12,7 +13,6 @@ import { t, tf } from '../../app/i18n';
 import type { StrKey } from '../../app/i18n';
 import { IconAdd, IconImage, IconVolumeUp } from '../../app/icons';
 import { Modal } from '../../lib/ui';
-import { openHeroId } from '../editor/editorPlace';
 import { HeroCard, Portrait, REF_STATUS_KEYS, errorText } from './HeroCard';
 import { createHero, deleteBrokenHeroFile, deleteHero } from './heroApi';
 import {
@@ -30,14 +30,14 @@ function Pips({ value, max }: { value: number; max: number }): JSX.Element {
   );
 }
 
-function HeroTile({ bookId, hero, onOpen }: { bookId: string; hero: Hero; onOpen: () => void }): JSX.Element {
+function HeroTile({ bookId, hero, onOpen }: { bookId: string; hero: Hero; onOpen: (from: HTMLElement) => void }): JSX.Element {
   const kind = heroKind(hero);
   const stats = heroStats(hero);
   const name = (hero.name ?? '').trim() || (isNarrator(hero) ? t('hero_kind_narrator') : hero.id);
   const role = isNarrator(hero) ? '' : (hero.role ?? '').trim();
   const auto = autoVoiceMark(hero.voice);
   return (
-    <button class={`hero-tile hero-tile--${kind}`} type="button" onClick={onOpen}>
+    <button class={`hero-tile hero-tile--${kind}`} type="button" data-entity-id={hero.id} onClick={(e) => onOpen(e.currentTarget)}>
       {auto && <span class={`hero-tile__auto hero-tile__auto--${auto}`} data-testid="hero-tile-auto"
         title={t(auto === 'review' ? 'hero_voice_auto_review' : 'hero_voice_auto')} />}
       <Portrait bookId={bookId} hero={hero} size="grid" />
@@ -59,10 +59,15 @@ function HeroTile({ bookId, hero, onOpen }: { bookId: string; hero: Hero; onOpen
   );
 }
 
-export function HeroesPanel({ bookId, heroes: rawHeroes, globals, issues: rawIssues, chapters, onNavigate, onChanged }: {
+export function HeroesPanel({ bookId, heroes: rawHeroes, globals, issues: rawIssues, chapters, openId, onOpen, onClose, onNavigate, onChanged }: {
   bookId: string;
   heroes: unknown;
   chapters?: LookChapter[] | null;
+  /** The opened hero; null — the grid. */
+  openId: string | null;
+  onOpen: (id: string, from?: HTMLElement) => void;
+  /** Leave the sheet. */
+  onClose: () => void;
   /** Open a chapter / scene in the editor (from «where the look is in effect»). */
   onNavigate?: (chapterId: string, sceneId: string | null) => void;
   globals: BehaviourGlobals | null;
@@ -72,17 +77,14 @@ export function HeroesPanel({ bookId, heroes: rawHeroes, globals, issues: rawIss
   const heroes = useMemo(() => orderHeroes(rawHeroes), [rawHeroes]);
   const broken = useMemo(() => blockingIssues(rawIssues), [rawIssues]);
   const issues = useMemo<HeroIssue[]>(() => (Array.isArray(rawIssues) ? rawIssues as HeroIssue[] : []), [rawIssues]);
-  const openId = openHeroId.value;
-  const setOpenId = (id: string | null): void => { openHeroId.value = id; };
   const [addOpen, setAddOpen] = useState(false);
   const [brokenTarget, setBrokenTarget] = useState<HeroIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const open = findHero(heroes, openId);
-  // The opened hero disappeared (deleted elsewhere / another book) → back to the
-  // grid; while the book is loading nothing is known about it.
-  useEffect(() => { if (openId && !open && rawHeroes) setOpenId(null); }, [openId, open, rawHeroes]);
+  // The opened hero disappeared (deleted elsewhere / another book) → back; while the book is loading nothing is known about it.
+  useEffect(() => { if (openId && !open && rawHeroes) onClose(); }, [openId, open, rawHeroes]);
 
   const removeBroken = useCallback(async () => {
     const target = brokenTarget ? brokenFileTarget(brokenTarget) : null;
@@ -107,15 +109,17 @@ export function HeroesPanel({ bookId, heroes: rawHeroes, globals, issues: rawIss
     return (
       <HeroCard bookId={bookId} hero={open} heroes={heroes} globals={globals} issues={issues}
         chapters={chapters ?? []} onNavigate={onNavigate ?? (() => {})}
-        onChanged={onChanged} onClose={() => setOpenId(null)} />
+        onChanged={onChanged} onClose={onClose} />
     );
   }
+
+  if (openId) return <></>; // closing
 
   return (
     <div class="hero-grid-wrap">
       {heroes.length === 0 && broken.length === 0 && <div class="edit-empty-inline">{t('heroes_empty')}</div>}
       <div class="hero-grid">
-        {heroes.map((h) => <HeroTile key={h.id} bookId={bookId} hero={h} onOpen={() => setOpenId(h.id)} />)}
+        {heroes.map((h) => <HeroTile key={h.id} bookId={bookId} hero={h} onOpen={(from) => onOpen(h.id, from)} />)}
         {broken.map((issue, i) => (
           <div class="hero-tile hero-tile--broken" key={`broken:${issue.file ?? i}`}>
             <span class="hero-tile__name">{issue.hero_id ?? issue.file ?? '?'}</span>
@@ -137,7 +141,7 @@ export function HeroesPanel({ bookId, heroes: rawHeroes, globals, issues: rawIss
       {addOpen && (
         <AddHeroDialog bookId={bookId} existingIds={heroes.map((h) => h.id)}
           onClose={() => setAddOpen(false)}
-          onCreated={async (id) => { setAddOpen(false); await onChanged(); setOpenId(id); }} />
+          onCreated={async (id) => { setAddOpen(false); await onChanged(); onOpen(id); }} />
       )}
 
       {brokenTarget && (
