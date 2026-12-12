@@ -487,6 +487,8 @@ export interface BookScene {
   style?: string | null;
   location?: SceneLocation | null;
   audio?: SceneAudio | null;
+  /** Computed by GET /book: audio.full_text says the same as the units. null — a dialogue scene; absent — an older backend. */
+  full_text_in_sync?: boolean | null;
   participants?: string[] | null;
   /** Look assigned to a hero in this scene: look id or "base" (VBOOK_FORMAT_V4.md §4a). */
   looks?: Record<string, string> | null;
