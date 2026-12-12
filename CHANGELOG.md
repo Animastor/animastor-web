@@ -3,6 +3,19 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-12 — полноэкранные «Книга», «Герои», «Локации» (ветка `feat/editor-book-screens`)
+
+- Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §3, §8, задача 5. Backend не менялся. Android — GAP до
+  задачи 11 (`architecture/ANDROID_WEB_PARITY.md`, E3, E5).
+- `app/historyLayers.ts` — слой поверх страницы со своей записью history (адрес тот же, слой описан в `state`);
+  `features/editor/bookScreen.ts` — какой экран открыт, `openHero(id)`, `openLocation(id)`; `BookScreenLayer.tsx` — шапка с
+  «‹ Назад», состоянием черновика и общей «Сохранить». Редактор под слоем не размонтируется.
+- Вкладки «Глобальные», «Герои», «Локации» открывают эти экраны; на панели страницы — три кнопки. Локации — список и
+  отдельная карточка. Своей строки «‹ К героям» у карточки героя больше нет.
+- `app/router.ts` `navigate` и тап в Навигаторе сначала закрывают слой.
+- Тесты: `pages/EditPage.bookScreens.test.tsx`, `app/historyLayers.test.ts`; снимки `EditPage.split.test.tsx` обновлены
+  только для этих вкладок и панели страницы.
+
 ## 2026-12-12 — `EditPage.tsx` разбит на части (ветка `refactor/editor-split`)
 
 - Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §12, задача 3 (карта файлов — §12.1). Поведение,
