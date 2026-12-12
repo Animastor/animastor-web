@@ -29,6 +29,8 @@ vi.mock('../api/client', () => ({
 }));
 
 import { EditPage } from './EditPage';
+import { installFakeHistory } from '../app/fakeHistory';
+import { bookScreen } from '../features/editor/bookScreen';
 import { deleteJson } from '../api/client';
 import { clearPosition, navigateTo, position } from '../state/positionStore';
 import { tapeBook } from '../features/editor/tapeFixture';
@@ -44,7 +46,9 @@ async function open() {
   const { container: c, unmount } = render(<EditPage />);
   await waitFor(() => expect(c.querySelector('.edit-tabs')).toBeTruthy());
   await settle();
-  const tab = (i: number) => act(async () => { fireEvent.click(c.querySelectorAll('.edit-tabs__item')[i]); });
+  const back = async () => { while (c.querySelector('.book-screen')) { await act(async () => { fireEvent.click(c.querySelector('.book-screen__back')!); }); await settle(); } };
+  const tab = async (i: number) => { await back(); await act(async () => { fireEvent.click(c.querySelectorAll('.edit-tabs__item')[i]); }); await settle(); };
+  const location = (id: string) => act(async () => { fireEvent.click(c.querySelector(`.location-row[data-entity-id="${id}"]`)!); });
   const field = (value: string) => [...c.querySelectorAll<HTMLInputElement>('input, textarea')].find((e) => e.value === value);
   const type = (from: string, to: string) => act(async () => {
     const el = field(from);
@@ -53,12 +57,13 @@ async function open() {
   });
   const save = async () => { await act(async () => { fireEvent.click(c.querySelector('.edit-save')!); }); await settle(); };
   const state = () => c.querySelector('.edit-header__state')!.textContent;
-  return { c, tab, type, save, state, field, unmount };
+  return { c, tab, location, type, save, state, field, unmount };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   h.gets = [];
+  installFakeHistory();
   activateDraft('b1'); clearDraft(); resetEditorPlace();
   const book = tapeBook();
   const ch = book.chapters!.find((x) => x.chapter_id === 'ch-0')!;
@@ -74,13 +79,13 @@ beforeEach(() => {
   document.documentElement.setAttribute('lang', 'ru');
   Element.prototype.scrollIntoView = () => {};
 });
-afterEach(() => { cleanup(); clearPosition(); });
+afterEach(() => { cleanup(); clearPosition(); vi.unstubAllGlobals(); });
 
 describe('EditPage — one Save for the whole draft', () => {
   it('one click sends every tab: a request per target, changed fields only, one GET /book after them', async () => {
     const e = await open();
     expect(e.state()).toBe('Сохранено');
-    await e.tab(LOCATIONS); await e.type('Аллеи', 'Пруд');
+    await e.tab(LOCATIONS); await e.location('park'); await e.type('Аллеи', 'Пруд');
     await e.tab(AUDIO); await e.type('Правка руками', 'Новый текст');
     await e.tab(SCENE); await e.type('Утро', 'Вечер'); await e.type('a hat', 'no hat');
     await e.tab(UNIT); await e.type('wide', 'close');
@@ -111,7 +116,7 @@ describe('EditPage — one Save for the whole draft', () => {
     await e.tab(LOCATIONS);
     e.unmount();
     const again = await open();
-    expect(editorTab.value).toBe(LOCATIONS);
+    expect(bookScreen.value).toEqual({ kind: 'locations' });
     await again.tab(UNIT);
     await again.type('close', 'wide');
     expect(again.state()).toBe('Сохранено');
@@ -135,7 +140,7 @@ describe('EditPage — one Save for the whole draft', () => {
   it('a tap on «Не сохранено: N» lists target → field and opens the place', async () => {
     const e = await open();
     await e.type('wide', 'close');
-    await e.tab(LOCATIONS); await e.type('Кафе', 'Чайная');
+    await e.tab(LOCATIONS); await e.location('cafe'); await e.type('Кафе', 'Чайная');
     await act(async () => { fireEvent.click(e.c.querySelector('.edit-header__state')!); });
     expect([...e.c.querySelectorAll('.draft-list__title')].map((x) => x.textContent)).toEqual(['Пролог · Утро · Модуль 2', 'Локация · Кафе']);
     await act(async () => { navigateTo({ chapterId: 'ch-1', sceneId: 'sc-2', unitIndex: 0 }); });
@@ -178,7 +183,7 @@ describe('EditPage — one Save for the whole draft', () => {
   it('deleting an element says that its edits go too, and drops them', async () => {
     const e = await open();
     await e.type('wide', 'close');
-    await e.tab(LOCATIONS); await e.type('Кафе', 'Чайная');
+    await e.tab(LOCATIONS); await e.location('cafe'); await e.type('Кафе', 'Чайная');
     await e.tab(UNIT);
     await act(async () => { fireEvent.click(e.c.querySelector('.edit-section__delete button')!); });
     const modal = document.querySelector('.modal')!;

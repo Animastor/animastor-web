@@ -73,6 +73,7 @@ vi.mock('../api/client', () => {
 });
 
 import { EditPage } from './EditPage';
+import { installFakeHistory } from '../app/fakeHistory';
 import { bookId as bookIdSignal } from '../state/generateStore';
 import type { BookData } from '../api/models';
 import { yura, narrator } from '../features/heroes/heroFixtures';
@@ -83,6 +84,8 @@ import { resetEditorPlace } from '../features/editor/editorPlace';
 
 const TABS = ['global', 'chapter', 'scene', 'audio', 'unit', 'heroes', 'locations'] as const;
 type Tab = typeof TABS[number];
+/** Their tabs open a full-screen view instead of the tab content. */
+const SCREENS: readonly Tab[] = ['global', 'heroes', 'locations'];
 
 /** Markup plus what the attributes do not show: the live value / disabled state. */
 function markup(el: Element, depth = 0): string {
@@ -146,7 +149,13 @@ async function open(chapterId: string | null = 'ch-0', sceneId: string | null = 
     return el;
   };
   const click = async (el: Element | string) => { await act(async () => { fireEvent.click(typeof el === 'string' ? q(el) : el); }); await settle(); };
-  const tab = (name: Tab) => click(c.querySelectorAll('.edit-tabs__item')[TABS.indexOf(name)]);
+  const layer = () => c.querySelector('.book-screen');
+  // «Глобальные», «Герои», «Локации» open over the editor: back first.
+  const tab = async (name: Tab) => {
+    while (layer()) await click('.book-screen__back');
+    await click(c.querySelectorAll('.edit-tabs__item')[TABS.indexOf(name)]);
+  };
+  const location = (id: string) => click(`.location-row[data-entity-id="${id}"]`);
   const at = (key: string) => q(`[data-draft-key="${key}"]`) as HTMLInputElement;
   const type = (el: Element, value: string) => act(async () => { fireEvent.input(el, { target: { value } }); });
   const press = async (text: string) => {
@@ -157,12 +166,13 @@ async function open(chapterId: string | null = 'ch-0', sceneId: string | null = 
   const save = () => click(h.desktop ? '.edit-header__save' : '.edit-save');
   const fails = (sel: string) => act(async () => { c.querySelectorAll(`${sel} img`).forEach((i) => fireEvent.error(i)); });
   const take = () => { const calls = h.calls; h.calls = []; return calls; };
-  return { c, q, click, tab, at, type, press, save, fails, take, unmount, html: (sel = '.edit-page') => `\n${markup(q(sel))}\n` };
+  return { c, q, click, tab, location, at, type, press, save, fails, take, unmount, html: (sel = '.edit-page') => `\n${markup(q(sel))}\n` };
 }
 
 beforeEach(() => {
   h.desktop = false; h.calls = []; h.prepared = []; h.player = []; h.fail = null; h.wave = null; h.holdBook = null;
   h.book = book();
+  installFakeHistory();
   bookIdSignal.value = 'b1';
   activateDraft('b1'); clearDraft(); resetEditorPlace(); promptLimit.value = undefined;
   document.documentElement.setAttribute('lang', 'ru');
@@ -181,7 +191,7 @@ describe.each([['mobile', false], ['desktop', true]] as const)('markup, %s', (_n
   it.each(TABS)('tab «%s»', async (name) => {
     const e = await open();
     await e.tab(name);
-    expect(e.html('.edit-inspector')).toMatchSnapshot();
+    expect(e.html(SCREENS.includes(name) ? '.book-screen' : '.edit-inspector')).toMatchSnapshot();
   });
 
   it.each(['pg-cover', 'pg-pro', 'pg-part', 'pg-epi'])('the whole screen on the page %s', async (id) => {
@@ -249,9 +259,9 @@ describe('markup, sparse data and states', () => {
     h.book = b;
     const e = await open();
     await e.tab('global');
-    expect(e.html('.edit-content')).toMatchSnapshot('global');
+    expect(e.html('.book-screen__body')).toMatchSnapshot('global');
     await e.tab('locations');
-    expect(e.html('.edit-content')).toMatchSnapshot('locations');
+    expect(e.html('.book-screen__body')).toMatchSnapshot('locations');
   });
 
   it('no book / an unsupported book / a load error', async () => {
@@ -343,7 +353,7 @@ describe('requests', () => {
       for (const f of ['text', 'audio.speaker', 'audio.text', 'image.shot', 'image.prompt', 'image.negative', 'video.action']) await e.type(e.at(`unit:ch-0/sc-1/iu0001|${f}`), `${f}!`);
     }],
     ['location', async (e) => {
-      await e.tab('locations');
+      await e.tab('locations'); await e.location('park');
       for (const f of ['name', 'description', 'environment.time', 'environment.mood']) await e.type(e.at(`location:park|${f}`), `${f}!`);
     }],
     ['hero', async (e) => {
@@ -390,7 +400,7 @@ describe('add and delete', () => {
   it.each(['chapter', 'scene', 'unit', 'locations'] as const)('the add dialog of «%s»', async (name) => {
     const e = await open();
     await e.tab(name);
-    await e.click('.edit-entity-table > button');
+    await e.click(name === 'locations' ? '.book-screen__add' : '.edit-entity-table > button');
     expect(e.html('.modal')).toMatchSnapshot('dialog');
     const inputs = [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly);
     for (const [i, el] of inputs.entries()) await e.type(el, i === 0 && name === 'locations' ? 'forest' : 'Новое');
@@ -418,13 +428,14 @@ describe('add and delete', () => {
 
   it.each([
     ['chapter', '.edit-card__head button'], ['scene', '.edit-card__head button'],
-    ['unit', '.edit-section__delete button'], ['locations', '.edit-card__head button'],
+    ['unit', '.edit-section__delete button'], ['locations', '.book-screen .edit-card__head button'],
   ] as const)('the delete dialog of «%s»', async (name, button) => {
     const e = await open();
     await e.type(e.at('unit:ch-0/sc-1/iu0001|image.shot'), 'close');
-    await e.tab('locations');
+    await e.tab('locations'); await e.location('park');
     await e.type(e.at('location:park|name'), 'Сад');
     await e.tab(name);
+    if (name === 'locations') await e.location('park');
     await e.click(button);
     expect(e.html('.modal')).toMatchSnapshot('dialog');
     const buttons = () => [...document.querySelectorAll('.modal button')];
@@ -527,8 +538,8 @@ describe('navigation and timeline', () => {
       const arrows = () => [...e.c.querySelectorAll('.edit-tabs__scroll')].map((b) => (b as HTMLButtonElement).disabled);
       scrolls.push(arrows());
       await e.click(e.c.querySelectorAll('.edit-tabs__scroll')[1]);
-      await e.tab('locations');
-      await e.tab('global');
+      await e.tab('audio');
+      await e.tab('chapter');
       expect(scrolls).toMatchSnapshot();
     } finally { [...spies, rect].forEach((s) => s.mockRestore()); }
   });
@@ -538,7 +549,7 @@ describe('fixes found before the split', () => {
   it('a failed re-read after adding a location is shown', async () => {
     const e = await open();
     await e.tab('locations');
-    await e.click('.edit-entity-table > button');
+    await e.click('.book-screen__add');
     for (const input of [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly)) await e.type(input, 'forest');
     h.fail = (m, p) => (m === 'GET' && p === '/book/b1' ? new Error('нет связи') : null);
     const buttons = [...document.querySelectorAll('.modal button')];

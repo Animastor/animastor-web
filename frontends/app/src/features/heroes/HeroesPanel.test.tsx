@@ -2,7 +2,8 @@
 // Heroes tab — grid + hero sheet against the v4 hero API (HERO_CARD.md §9).
 // The API layer is mocked: these tests fix WHAT the card sends and WHEN.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
+import { useState } from 'preact/hooks';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 
 vi.mock('./heroApi', async (orig) => {
   const real = await orig<typeof import('./heroApi')>();
@@ -47,16 +48,21 @@ import { HeroesPanel } from './HeroesPanel';
 import { chapters, globals, imageCandidatesFixture, narrator, shopWomen, yura, yuraWithPortraits } from './heroFixtures';
 import type { Hero } from './heroModel';
 import { activateDraft, clearDraft, entryOf } from '../editor/draftStore';
-import { resetEditorPlace } from '../editor/editorPlace';
 
 const mock = <K extends keyof typeof api>(name: K) => api[name] as unknown as ReturnType<typeof vi.fn>;
 
 function mount(heroes: Hero[] = [yura, narrator, shopWomen], issues: unknown[] = []) {
-  resetEditorPlace();
   const onChanged = vi.fn(async () => {});
   const onNavigate = vi.fn();
-  const view = render(<HeroesPanel bookId="b1" heroes={heroes} globals={globals} issues={issues} chapters={chapters} onNavigate={onNavigate} onChanged={onChanged} />);
-  return { ...view, onChanged, onNavigate };
+  // The host decides which hero is open (features/editor/bookScreen).
+  let close = () => {};
+  function Host() {
+    const [openId, setOpenId] = useState<string | null>(null);
+    close = () => setOpenId(null);
+    return <HeroesPanel openId={openId} onOpen={(id) => setOpenId(id)} onClose={close} bookId="b1" heroes={heroes} globals={globals} issues={issues} chapters={chapters} onNavigate={onNavigate} onChanged={onChanged} />;
+  }
+  const view = render(<Host />);
+  return { ...view, onChanged, onNavigate, back: () => act(() => close()) };
 }
 
 const tile = (c: Element, name: string): HTMLElement =>
@@ -186,11 +192,11 @@ describe('hero sheet', () => {
   });
 
   it('the fields live in the editor draft: no Save of its own, leaving the card asks nothing and loses nothing', async () => {
-    const { container } = await openYura();
+    const { container, back } = await openYura();
     expect(button(container, 'Сохранить')).toBeUndefined();
     fireEvent.input(fieldByLabel(container, 'имя'), { target: { value: 'Юрий Петрович' } });
     expect(entryOf('hero:yura', 'name')).toEqual({ value: 'Юрий Петрович', base: 'Юра' });
-    fireEvent.click(button(container, 'К героям'));
+    await back();
     expect(document.querySelector('.modal')).toBeNull();
     expect(container.querySelector('.hero-grid')).not.toBeNull();
     fireEvent.click(tile(container, 'Юра'));
