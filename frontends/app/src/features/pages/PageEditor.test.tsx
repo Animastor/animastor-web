@@ -66,6 +66,17 @@ describe('PageEditor', () => {
     expect(screen.getByText(/Устарело элементов: 1/)).toBeTruthy();
   });
 
+  it('a re-read of the same page keeps the typed text; a changed server copy wins', () => {
+    const ui = (page: BookPage) => <PageEditor bookId="b1" page={page} onChanged={() => {}} />;
+    const { container, rerender } = render(ui(COVER));
+    const area = () => container.querySelector('textarea') as HTMLTextAreaElement;
+    fireEvent.input(area(), { target: { value: 'Черновик' } });
+    rerender(ui(structuredClone(COVER)));
+    expect(area().value).toBe('Черновик');
+    rerender(ui({ ...COVER, text: 'С сервера' }));
+    expect(area().value).toBe('С сервера');
+  });
+
   it('a wrong duration is not sent', async () => {
     const { container } = render(<PageEditor bookId="b1" page={EPIGRAPH} onChanged={() => {}} />);
     const inputs = container.querySelectorAll('input[type=text]');

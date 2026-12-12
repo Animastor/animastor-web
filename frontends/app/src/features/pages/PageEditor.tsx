@@ -82,8 +82,10 @@ export function PageEditor(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // A new page or a fresh server copy resets the draft.
-  useEffect(() => { setD(draftOf(page)); setError(null); }, [page]);
+  // A new page or a CHANGED server copy resets the draft; re-reading the same
+  // book (a finished generation, a reload) must not eat what is being typed.
+  const version = JSON.stringify(page);
+  useEffect(() => { setD(draftOf(page)); setError(null); }, [version]);
 
   const set = (patch: Partial<Draft>) => { setD((x) => ({ ...x, ...patch })); setNotice(null); };
 
