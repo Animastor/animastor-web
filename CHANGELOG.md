@@ -3,6 +3,16 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-12 — `EditPage.tsx` разбит на части (ветка `refactor/editor-split`)
+
+- Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §12, задача 3 (карта файлов — §12.1). Поведение,
+  тексты, разметка и запросы не менялись; backend и Android не затронуты.
+- `pages/EditPage.tsx` (2015 → 326 строк) — только сборка экрана. Части — в `features/editor/`: `carousel/`, `fields/`,
+  `timeline/`, `hooks/`, `EditorDialogs.tsx`, `structureTarget.ts`, `editorTabs.ts` (вкладки, их удалит задача 7).
+- `@animastor/web-player` по-прежнему импортирует только `EditPage` (`player-contour.guard`): хуки получают его функции
+  параметрами.
+- Тесты: `pages/EditPage.split.test.tsx` — снимки разметки и тела запросов, сняты до переноса.
+
 ## 2026-12-12 — предложение пересобрать текст озвучки (ветка `feat/fulltext-protect`)
 
 - Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §6.6. Нужен backend с `@animastor/editor` 0.12.0; со
