@@ -191,6 +191,17 @@ describe('hero sheet', () => {
     expect(other.container.querySelector('[data-testid="hero-duplicate"]')).toBeNull();
   });
 
+  it('prompt_field_not_english is a yellow line on the card of its hero; the issue of the book (no hero_id) is not', async () => {
+    const issues = [
+      { code: 'prompt_field_not_english', hero_id: 'yura', fields: ['passport.appearance'], count: 1, blocking: false, message: '"yura": fields are not in English: passport.appearance' },
+      { code: 'prompt_field_not_english', fields: ['location.description'], count: 1, blocking: false, message: 'the book: fields are not in English' },
+    ];
+    const { container } = mount([yura, narrator, shopWomen], issues);
+    fireEvent.click(tile(container, 'Юра'));
+    await waitFor(() => expect(container.querySelector('.hero-sheet__warn')).not.toBeNull());
+    expect([...container.querySelectorAll('.hero-sheet__warn')].map((w) => w.textContent)).toEqual(['"yura": fields are not in English: passport.appearance']);
+  });
+
   it('save sends one PATCH with only the changed fields and the rev', async () => {
     const { container, onChanged } = await openYura();
     const save = button(container, 'Сохранить');
