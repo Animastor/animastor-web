@@ -4,8 +4,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, errorBodyCode, errorBodyMessage } from '../../api/client';
 import {
-  createHero, deleteBrokenHeroFile, deleteHero, deleteVoiceCandidate, listVoiceCandidates, patchHero,
-  pinVoiceReference, uploadVoiceCandidate, userClick,
+  clearImageReference, createHero, createImageCandidates, deleteBrokenHeroFile, deleteHero, deleteImageCandidate,
+  deleteVoiceCandidate, listImageCandidates, listVoiceCandidates, patchHero, pinImageReference, pinVoiceReference,
+  resetImageReference, uploadImageCandidate, uploadVoiceCandidate, userClick,
 } from './heroApi';
 
 type Call = { url: string; init: RequestInit };
@@ -20,6 +21,45 @@ function stubFetch(status: number, body: unknown): Call[] {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 const click = () => userClick(new MouseEvent('click'), 'hero_card.voice_upload');
+const imageClick = () => userClick(new MouseEvent('click'), 'hero_card.image_design');
+
+describe('heroApi — portrait references (stage 4)', () => {
+  it('GET candidates is no-store and carries the look', async () => {
+    const calls = stubFetch(200, { candidates: [], pending: false, series: { in_window: 0, per_day: 2 } });
+    await listImageCandidates('b1', 'yura', 'beard');
+    expect(calls[0].url).toMatch(/\/book\/b1\/heroes\/yura\/image-refs\/candidates\?look=beard$/);
+    expect(calls[0].init.cache).toBe('no-store');
+  });
+
+  it('a manual series sends look + client_action; upload sends file + look', async () => {
+    const calls = stubFetch(200, { look: 'base', command_id: 'c1' });
+    const action = imageClick();
+    await createImageCandidates('b1', 'yura', 'base', action);
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ look: 'base', client_action: action });
+    const file = new File([new Uint8Array([1])], 'me.png', { type: 'image/png' });
+    await uploadImageCandidate('b1', 'yura', file, 'beard');
+    const form = calls[1].init.body as FormData;
+    expect(calls[1].url).toMatch(/\/image-refs\/candidates\/upload$/);
+    expect(form.get('file')).toBeInstanceOf(File);
+    expect(form.get('look')).toBe('beard');
+  });
+
+  it('pin / override / unpin / auto-reset / delete', async () => {
+    const calls = stubFetch(200, { saved: true });
+    await pinImageReference('b1', 'yura', 'coat', 'm-1-1');
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ look: 'coat', candidate_id: 'm-1-1' });
+    await pinImageReference('b1', 'yura', 'coat', 'm-1-2', true);
+    expect(JSON.parse(String(calls[1].init.body))).toEqual({ look: 'coat', candidate_id: 'm-1-2', override: true });
+    await clearImageReference('b1', 'yura', 'coat');
+    expect(calls[2].init.method).toBe('DELETE');
+    expect(calls[2].url).toMatch(/\/image-refs\/reference\?look=coat$/);
+    await resetImageReference('b1', 'yura', 'beard');
+    expect(JSON.parse(String(calls[3].init.body))).toEqual({ look: 'beard' });
+    expect(calls[3].url).toMatch(/\/image-refs\/auto-reset$/);
+    await deleteImageCandidate('b1', 'yura', 'coat.m-1-2.png');
+    expect(calls[4].url).toMatch(/\/image-refs\/candidates\/coat\.m-1-2\.png$/);
+  });
+});
 
 describe('heroApi — the step-4 contract', () => {
   it('POST /heroes → 201 {hero_id, hero, rev} is a success', async () => {

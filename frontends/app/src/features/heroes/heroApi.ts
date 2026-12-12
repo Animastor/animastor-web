@@ -7,11 +7,48 @@
 //
 // Generation endpoints (designVoiceCandidates) carry `client_action` exactly
 // like POST /generate: they may be called from a click handler only.
-import { deleteJson, getJson, mediaUrl, patchJson, postForm, postJson } from '../../api/client';
-import type { DirtyScene, Hero, HeroRule, LookAssignment, LookFields, VoiceReference } from './heroModel';
+import { ApiError, deleteJson, getJson, mediaUrl, patchJson, postForm, postJson } from '../../api/client';
+import { t, tf } from '../../app/i18n';
+import { episodicKey } from './heroModel';
+import type { DirtyScene, Hero, HeroRule, ImageCandidatesResponse, LookAssignment, LookFields, VoiceReference } from './heroModel';
 
 const book = (bookId: string): string => `/book/${encodeURIComponent(bookId)}`;
 const hero = (bookId: string, heroId: string): string => `${book(bookId)}/heroes/${encodeURIComponent(heroId)}`;
+
+// ── Shared degradation / error text of the card blocks ──────────────────
+
+/** Endpoints that are not deployed yet answer 404/405/501 — the block degrades, the card keeps working. */
+export function isUnavailable(e: unknown): boolean {
+  if (!(e instanceof ApiError)) return false;
+  if (e.status === 404 || e.status === 405 || e.status === 501) return true;
+  const code = (e.body as { error?: string } | undefined)?.error ?? e.code;
+  return code === 'book_without_build' || code === 'book_not_v2' || code === 'orch_v2_disabled';
+}
+
+/**
+ * The text of a failed action. VBook 4 errors are `{error: <code>, message}`:
+ * the message is shown (ApiError.message), the code only picks a clearer text
+ * where the card knows one (HERO_CARD.md §7, §10 п.5).
+ */
+export function errorText(e: unknown): string {
+  if (e instanceof ApiError) {
+    const body = e.body as { error?: string; code?: string; reason?: string; series_per_day?: number } | undefined;
+    const code = body?.error ?? body?.code ?? e.code;
+    if (e.status === 409 && code === 'rev_conflict') return t('hero_rev_conflict');
+    if (e.status === 400 && code === 'invalid_character' && /look/i.test(e.message)) return t('hero_err_passport_has_looks');
+    // Portrait references (IMAGE_REFERENCES.md §6.4): machine 409 codes become human lines.
+    if (e.status === 409 && code === 'image_reference_episodic') return t(episodicKey(body?.reason));
+    if (e.status === 409 && code === 'image_reference_uses_base') return t('hero_err_image_uses_base');
+    if (e.status === 409 && code === 'reference_locked') return t('hero_err_image_locked');
+    if (e.status === 409 && code === 'image_reference_pending') return t('hero_err_image_pending');
+    if (e.status === 409 && code === 'image_reference_series_exhausted') return tf('hero_err_image_series_exhausted', body?.series_per_day ?? 2);
+    if (e.status === 409 && code === 'candidate_not_verified') return t('hero_err_image_not_verified');
+    // The app-wide hook already opens the sign-in window on 401 (api/client.ts).
+    if (e.status === 401 && code === 'login_required') return t('auth_login_required_write');
+    return e.message || `${e.status}`;
+  }
+  return (e as Error)?.message || 'unknown';
+}
 
 export interface CreateHeroBody {
   id?: string;
@@ -93,7 +130,7 @@ export function assignLook(bookId: string, heroId: string, lookId: string | null
 }
 
 /** Reference image of a look (the slot exists; generation is a future task). */
-export function lookImageUrl(bookId: string, heroId: string, lookId: string, sha?: string): string {
+export function lookImageUrl(bookId: string, heroId: string, lookId: string, sha?: string | null): string {
   return mediaUrl(`${hero(bookId, heroId)}/looks/${encodeURIComponent(lookId)}/image${sha ? `?v=${sha.slice(0, 12)}` : ''}`);
 }
 
@@ -277,8 +314,55 @@ export function deleteImageRef(bookId: string, heroId: string, index: number): P
 }
 
 /** `sha` busts the browser cache when the file behind the same index changes. */
-export function imageRefUrl(bookId: string, heroId: string, index: number, sha?: string): string {
+export function imageRefUrl(bookId: string, heroId: string, index: number, sha?: string | null): string {
   return mediaUrl(`${hero(bookId, heroId)}/image-refs/${index}/file${sha ? `?v=${sha.slice(0, 12)}` : ''}`);
+}
+
+// ── Portrait candidates of a look (IMAGE_REFERENCES.md §6.4) ────────────
+
+/** READ — opening the card never starts a command. */
+export function listImageCandidates(bookId: string, heroId: string, look: string): Promise<ImageCandidatesResponse> {
+  return getJson(`${hero(bookId, heroId)}/image-refs/candidates?look=${encodeURIComponent(look)}`, { cache: 'no-store' });
+}
+
+/** EXPLICIT command: one manual series of portrait candidates (m-<series>-1, then -2). */
+export function createImageCandidates(bookId: string, heroId: string, look: string, action: UserClick): Promise<unknown> {
+  return postJson(`${hero(bookId, heroId)}/image-refs/candidates`, { look, client_action: action });
+}
+
+/** An own portrait — the backend stores it without a face check (`verdict: review`). */
+export function uploadImageCandidate(bookId: string, heroId: string, file: File, look: string): Promise<unknown> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('look', look);
+  return postForm(`${hero(bookId, heroId)}/image-refs/candidates/upload`, form);
+}
+
+export function deleteImageCandidate(bookId: string, heroId: string, name: string): Promise<unknown> {
+  return deleteJson(`${hero(bookId, heroId)}/image-refs/candidates/${encodeURIComponent(name)}`);
+}
+
+/** Pin a candidate (`retry_needed` only with `override: true` — «Использовать всё равно»). */
+export function pinImageReference(bookId: string, heroId: string, look: string, candidateId: string, override?: boolean): Promise<unknown> {
+  return postJson(`${hero(bookId, heroId)}/image-refs/reference`, {
+    look,
+    candidate_id: candidateId,
+    ...(override === true ? { override: true } : {}),
+  });
+}
+
+export function clearImageReference(bookId: string, heroId: string, look: string): Promise<unknown> {
+  return deleteJson(`${hero(bookId, heroId)}/image-refs/reference?look=${encodeURIComponent(look)}`);
+}
+
+/** «Создать заново»: unpin a missing / mismatch portrait and reset the series count. */
+export function resetImageReference(bookId: string, heroId: string, look: string): Promise<{ saved?: boolean; unpinned?: boolean; reset_at?: string }> {
+  return postJson(`${hero(bookId, heroId)}/image-refs/auto-reset`, { look });
+}
+
+/** A candidate file (square face crop is done in CSS: object-position). */
+export function imageCandidateUrl(bookId: string, heroId: string, name: string, sha?: string | null): string {
+  return mediaUrl(`${hero(bookId, heroId)}/image-refs/file/${encodeURIComponent(name)}${sha ? `?v=${sha.slice(0, 12)}` : ''}`);
 }
 
 /** File name of a reference path ("voices/yura/ref_02.wav" → "ref_02.wav"). */

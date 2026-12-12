@@ -21,6 +21,13 @@ vi.mock('./heroApi', async (orig) => {
     deleteLook: vi.fn(async () => ({})),
     assignLook: vi.fn(async () => ({})),
     listVoiceCandidates: vi.fn(async () => ({ candidates: [] })),
+    listImageCandidates: vi.fn(async () => ({ candidates: [] })),
+    createImageCandidates: vi.fn(async () => ({})),
+    uploadImageCandidate: vi.fn(async () => ({})),
+    deleteImageCandidate: vi.fn(async () => ({})),
+    pinImageReference: vi.fn(async () => ({})),
+    clearImageReference: vi.fn(async () => ({})),
+    resetImageReference: vi.fn(async () => ({ saved: true })),
     designVoiceCandidates: vi.fn(async () => ({})),
     uploadVoiceCandidate: vi.fn(async () => ({})),
     pinVoiceReference: vi.fn(async () => ({})),
@@ -37,7 +44,7 @@ vi.mock('./heroApi', async (orig) => {
 import { ApiError } from '../../api/client';
 import * as api from './heroApi';
 import { HeroesPanel } from './HeroesPanel';
-import { chapters, globals, narrator, shopWomen, yura } from './heroFixtures';
+import { chapters, globals, imageCandidatesFixture, narrator, shopWomen, yura, yuraWithPortraits } from './heroFixtures';
 import type { Hero } from './heroModel';
 
 const mock = <K extends keyof typeof api>(name: K) => api[name] as unknown as ReturnType<typeof vi.fn>;
@@ -61,6 +68,7 @@ beforeEach(() => {
   document.documentElement.setAttribute('lang', 'ru');
   vi.clearAllMocks();
   mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [] }));
+  mock('listImageCandidates').mockImplementation(async () => ({ candidates: [] }));
   mock('voiceAffected').mockImplementation(async () => ({ count: 0, scenes: [], layers: ['audio'] }));
 });
 afterEach(cleanup);
@@ -131,7 +139,7 @@ describe('hero sheet', () => {
   it('opening a card only READS candidates — no generation, no writes', async () => {
     await openYura();
     for (const [name, fn] of Object.entries(api)) {
-      if (!vi.isMockFunction(fn) || name === 'listVoiceCandidates' || name === 'voiceAffected') continue;   // both are reads
+      if (!vi.isMockFunction(fn) || name === 'listVoiceCandidates' || name === 'listImageCandidates' || name === 'voiceAffected') continue;   // all three are reads
       expect(fn, name).not.toHaveBeenCalled();
     }
   });
@@ -274,9 +282,10 @@ describe('hero sheet', () => {
 
   it('with a pinned reference no command is offered (backend: 409 reference_locked) — unpin first', async () => {
     const { container } = await openYura();
-    expect(button(container, 'Создать кандидатов')).toBeUndefined();
-    expect(button(container, 'Загрузить свой')).toBeUndefined();
-    expect(container.textContent).toContain('Чтобы создать или загрузить другой, сначала открепите его.');
+    const voice = container.querySelector('[data-testid="hero-voice-reference"]') as HTMLElement;
+    expect(button(voice, 'Создать кандидатов')).toBeUndefined();
+    expect(button(voice, 'Загрузить свой')).toBeUndefined();
+    expect(voice.textContent).toContain('Чтобы создать или загрузить другой, сначала открепите его.');
   });
 
   it('pinning is explicit and only for ready + passed; the pinned one is not offered again', async () => {
@@ -524,6 +533,147 @@ describe('hero looks', () => {
     [...c.querySelectorAll<HTMLElement>('.hero-look-slot')].find((el) => el.textContent?.includes(name))!;
   const stat = (c: Element, field: string): HTMLElement => c.querySelector(`.hero-look-stat[data-field="${field}"]`)!;
 
+  it('shows a portrait for the base and every look, with state and «как базовый»', async () => {
+    const view = mount([yuraWithPortraits]);
+    fireEvent.click(tile(view.container, 'Юра'));
+    await waitFor(() => expect(view.container.querySelector('[data-testid="look-portraits"]')).not.toBeNull());
+    const cards = [...view.container.querySelectorAll('.hero-look-portrait')];
+    expect(cards.map((c) => c.getAttribute('data-look'))).toEqual(['base', 'coat', 'beard', 'scar']);
+    expect(cards[1].textContent).toContain('как базовый');      // Р10: coat uses the base portrait
+    expect(cards[2].textContent).toContain('готов');
+    expect(cards[3].textContent).toContain('внешность изменена');
+  });
+
+  it('candidates: human verdicts, the uploaded badge and one explicit generation command', async () => {
+    mock('listImageCandidates').mockImplementation(async () => ({ ...imageCandidatesFixture, reference: null, reference_state: null }));
+    const view = mount([yuraWithPortraits]);
+    fireEvent.click(tile(view.container, 'Юра'));
+    await waitFor(() => expect(view.container.querySelector('[data-testid="look-portraits"]')).not.toBeNull());
+    fireEvent.click(view.container.querySelector('.hero-look-portrait[data-look="beard"]') as HTMLElement);
+    await waitFor(() => expect(view.container.querySelector('[data-testid="image-candidates"]')).not.toBeNull());
+    await waitFor(() => expect(mock('listImageCandidates')).toHaveBeenCalledWith('b1', 'yura', 'beard'));
+    const block = view.container.querySelector('[data-testid="image-candidates"]') as HTMLElement;
+    expect(block.textContent).toContain('проверка пройдена');
+    expect(block.textContent).toContain('лицо слишком мелкое');
+    expect(block.textContent).toContain('загружено, без проверки');
+    expect(block.textContent).toContain('Использовать всё равно');
+    fireEvent.click(button(block, 'Создать портреты'));
+    await waitFor(() => expect(mock('createImageCandidates')).toHaveBeenCalledTimes(1));
+    const [bookId, heroId, look, action] = mock('createImageCandidates').mock.calls[0];
+    expect([bookId, heroId, look]).toEqual(['b1', 'yura', 'beard']);
+    expect(action).toMatchObject({ kind: 'user_click', source: 'hero_card.image_design' });
+  });
+
+  // ── portrait candidates: review of 12.12 against the routes of deploy-f91f64d ──
+  const look = async (heroData: Hero, lookId: string) => {
+    const view = mount([heroData]);
+    fireEvent.click(tile(view.container, 'Юра'));
+    await waitFor(() => expect(view.container.querySelector('[data-testid="look-portraits"]')).not.toBeNull());
+    fireEvent.click(view.container.querySelector(`.hero-look-portrait[data-look="${lookId}"]`) as HTMLElement);
+    const block = () => view.container.querySelector(`[data-testid="image-candidates"][data-look="${lookId}"]`) as HTMLElement;
+    await waitFor(() => expect(block()).not.toBeNull());
+    return { ...view, block };
+  };
+  const imageWrites = ['createImageCandidates', 'uploadImageCandidate', 'deleteImageCandidate', 'pinImageReference', 'clearImageReference', 'resetImageReference'] as const;
+
+  it('the pinned portrait shows the verdict of its candidate; opening sends no command', async () => {
+    mock('listImageCandidates').mockImplementation(async () => ({
+      ...imageCandidatesFixture, candidates: [{ ...imageCandidatesFixture.candidates[0], pinned: true }],
+    }));
+    const { block } = await look(yuraWithPortraits, 'beard');
+    await waitFor(() => expect(block().querySelector('[data-testid="hero-img-pinned-verdict"]')?.textContent).toBe('m-1-1 · проверка пройдена'));
+    expect(block().textContent).not.toContain('Кандидатов нет');
+    expect(button(block(), 'Создать портреты')).toBeUndefined(); // state ok → 409 reference_locked
+    expect(button(block(), 'Снять')).toBeDefined();
+    imageWrites.forEach((w) => expect(mock(w)).not.toHaveBeenCalled());
+  });
+
+  it('an outdated portrait does not lock the commands (the server locks only state ok)', async () => {
+    mock('listImageCandidates').mockImplementation(async () => ({ ...imageCandidatesFixture, reference_state: 'outdated' }));
+    const { block } = await look(yuraWithPortraits, 'scar');
+    await waitFor(() => expect(button(block(), 'Создать портреты')).toBeDefined());
+    expect(block().textContent).toContain('создайте портрет заново');
+  });
+
+  it('Р10: a look on the base appearance offers no series and no unpin — with or without a base portrait', async () => {
+    const base = yuraWithPortraits.image_refs![0];
+    mock('listImageCandidates').mockImplementation(async () => ({ candidates: [], pending: false, ref_look: 'base', reference: base, reference_state: 'ok' }));
+    const a = await look(yuraWithPortraits, 'coat');
+    await waitFor(() => expect(a.block().querySelector('img')).not.toBeNull());
+    expect(button(a.block(), 'Снять')).toBeUndefined();
+    expect(button(a.block(), 'Создать портреты')).toBeUndefined();
+    cleanup();
+    mock('listImageCandidates').mockImplementation(async () => ({ candidates: [], pending: false, ref_look: 'base', reference: null, reference_state: null }));
+    const b = await look({ ...yuraWithPortraits, image_refs: [] }, 'coat');
+    await waitFor(() => expect(b.block().textContent).toContain('использует портрет базового'));
+    expect(button(b.block(), 'Создать портреты')).toBeUndefined();
+  });
+
+  it('a review candidate says why (the reason is in warnings)', async () => {
+    const c = { ...imageCandidatesFixture.candidates[0], verdict: 'review', warnings: ['face_share_review'] };
+    mock('listImageCandidates').mockImplementation(async () => ({ ...imageCandidatesFixture, candidates: [c], reference: null, reference_state: null }));
+    const { block } = await look(yuraWithPortraits, 'beard');
+    await waitFor(() => expect(block().textContent).toContain('посмотрите: лицо мелковато'));
+  });
+
+  it('«Использовать всё равно» pins only after the confirmation, with override', async () => {
+    mock('listImageCandidates').mockImplementation(async () => ({ ...imageCandidatesFixture, reference: null, reference_state: null }));
+    const { block, container } = await look(yuraWithPortraits, 'beard');
+    await waitFor(() => expect(button(block(), 'Использовать всё равно')).toBeDefined());
+    fireEvent.click(button(block(), 'Использовать всё равно'));
+    const confirm = await waitFor(() => {
+      const el = (container.ownerDocument as Document).querySelector('[data-testid="hero-img-override-confirm"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(mock('pinImageReference')).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(mock('pinImageReference')).toHaveBeenCalledWith('b1', 'yura', 'beard', 'm-1-2', true));
+  });
+
+  it('polls every 3 s only while pending: survives a failed read, stops at the end and on close', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const list = mock('listImageCandidates');
+      const idle = { ...imageCandidatesFixture, reference: null, reference_state: null };
+      let answer: () => Promise<unknown> = async () => ({ ...idle, pending: true });
+      list.mockImplementation(() => answer());
+      const a = await look(yuraWithPortraits, 'beard');
+      await waitFor(() => expect(a.block().querySelector('[data-testid="hero-img-pending"]')).not.toBeNull());
+      const n = list.mock.calls.length;
+      answer = async () => { throw new Error('network'); };
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(list.mock.calls.length).toBe(n + 1);
+      answer = async () => ({ ...idle, pending: false });
+      await vi.advanceTimersByTimeAsync(3100);
+      expect(list.mock.calls.length).toBe(n + 2); // the failed read did not stop it
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(list.mock.calls.length).toBe(n + 2); // pending over → no more reads
+      cleanup();
+
+      answer = async () => ({ ...idle, pending: true });
+      const b = await look(yuraWithPortraits, 'beard');
+      await waitFor(() => expect(b.block().querySelector('[data-testid="hero-img-pending"]')).not.toBeNull());
+      cleanup();
+      const closed = list.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(10000);
+      expect(list.mock.calls.length).toBe(closed); // card closed → no more reads
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('a late answer of the previous look is not shown under the next one', async () => {
+    let late: (v: unknown) => void = () => {};
+    mock('listImageCandidates').mockImplementation((_b: string, _h: string, l: string) => (l === 'beard'
+      ? new Promise((res) => { late = res; })
+      : Promise.resolve({ candidates: [], pending: false, reference: null, reference_state: null })));
+    const { container } = await look(yuraWithPortraits, 'beard');
+    fireEvent.click(container.querySelector('.hero-look-portrait[data-look="base"]') as HTMLElement);
+    await waitFor(() => expect(container.querySelector('[data-testid="image-candidates"]')?.getAttribute('data-look')).toBe('base'));
+    late({ ...imageCandidatesFixture, reference: null, reference_state: null });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(container.querySelector('[data-candidate]')).toBeNull();
+  });
+
   it('slots: the base first, then the looks with where they are used', async () => {
     const { container } = await openYura();
     const slots = [...container.querySelectorAll('.hero-look-slot')].map((s) => s.textContent);
@@ -544,7 +694,8 @@ describe('hero looks', () => {
     expect([...container.querySelectorAll('.hero-look-stat--changed')].map((e) => e.getAttribute('data-field'))).toEqual(['clothes', 'video_tokens']);
     expect(stat(container, 'clothes').textContent).toContain('базовое: worn brown leather jacket');
     expect(stat(container, 'appearance').querySelector('textarea')!.getAttribute('placeholder')).toContain('short dark hair');
-    expect(container.querySelector('.hero-look__image')?.textContent).toContain('Место под референс облика');
+    // The selected look shows its pinned portrait (Р10: the base one for «В пальто»).
+    expect(container.querySelector('.hero-look__image img')).toBeTruthy();
   });
 
   it('«where in effect» goes to the chapter or scene', async () => {

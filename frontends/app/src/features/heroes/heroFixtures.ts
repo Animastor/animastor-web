@@ -1,6 +1,7 @@
 // Shared hero fixtures — the same objects as animastor-docs
 // architecture/schemas/examples/*.json (Android HeroModelTest uses them too).
-import type { BehaviourGlobals, Hero, LookChapter } from './heroModel';
+import { IMAGE_REF_ERROR_CODES } from './heroModel';
+import type { BehaviourGlobals, Hero, ImageCandidatesResponse, LookChapter } from './heroModel';
 
 export const yura: Hero = {
   schema: 'animastor.character/1',
@@ -66,6 +67,51 @@ export const shopWomen: Hero = {
   voice: { timbre: 'A middle-aged Russian female voice, sharp.', manner: 'Irritated, clipped phrases.' },
   rev: 'bbbbbbbbbbbbbbbb',
 };
+
+/**
+ * The same hero with pinned look portraits (IMAGE_REFERENCES.md, stage 4):
+ * base ok; «coat» changes only clothes (Р10 — base portrait, no own image);
+ * «beard» ok; «scar» outdated (its appearance changed after the portrait).
+ * Android HeroFixtures uses these exact states.
+ */
+export const yuraWithPortraits: Hero = {
+  ...yura,
+  image_refs: [
+    { file: 'refs/images/yura/portrait_01.png', sha256: 'b'.repeat(64), kind: 'portrait', source: 'generated', state: 'ok' },
+  ],
+  looks: [
+    { id: 'coat', label: 'В пальто', fields: { clothes: 'long dark grey wool coat', video_tokens: ['man', 'grey coat'] }, image_ref: null },
+    { id: 'beard', label: 'С бородой', fields: { appearance: 'man in his early thirties, thick dark beard' },
+      image_ref: { file: 'refs/images/yura/beard.m-1-1.png', sha256: 'e'.repeat(64), kind: 'portrait', source: 'generated', state: 'ok' } },
+    { id: 'scar', label: 'Со шрамом', fields: { appearance: 'man in his early thirties, short dark hair, a scar over the brow' },
+      image_ref: { file: 'refs/images/yura/scar.m-1-1.png', sha256: '1'.repeat(64), kind: 'portrait', source: 'generated', state: 'outdated' } },
+  ],
+};
+
+/** All portrait states of a look, as the server computes them. */
+export const portraitStates = ['ok', 'missing', 'mismatch', 'outdated'] as const;
+
+/** GET …/image-refs/candidates?look=beard (verdicts and problems of policy 1). */
+export const imageCandidatesFixture: ImageCandidatesResponse = {
+  candidates: [
+    { name: 'beard.m-1-1.png', candidate_id: 'm-1-1', look: 'beard', status: 'ready', source: 'generated',
+      sha256: 'e'.repeat(64), verdict: 'approved', problems: [], warnings: [], overridable: false, pinned: false, series: { series: 1, n: 1 } },
+    { name: 'beard.m-1-2.png', candidate_id: 'm-1-2', look: 'beard', status: 'ready', source: 'generated',
+      sha256: 'f'.repeat(64), verdict: 'retry_needed', problems: ['face_too_small'], warnings: [], overridable: true, pinned: false, series: { series: 1, n: 2 } },
+    { name: 'beard.u7f3k9q2x.png', candidate_id: 'u7f3k9q2x', look: 'beard', status: 'ready', source: 'uploaded',
+      sha256: '0'.repeat(64), verdict: 'review', problems: [], warnings: ['uploaded_not_checked'], overridable: false, pinned: false },
+  ],
+  pending: false,
+  episodic: null,
+  ref_look: 'beard',
+  reference: { file: 'refs/images/yura/beard.m-1-1.png', sha256: 'e'.repeat(64), kind: 'portrait', source: 'generated', locked: true, state: 'ok' },
+  reference_state: 'ok',
+  reference_broken: false,
+  series: { in_window: 1, per_day: 2 },
+};
+
+/** 409 codes of the manual series / pin — the same list on the Android side. */
+export const imageRefErrorCodes = [...IMAGE_REF_ERROR_CODES];
 
 export const globals: BehaviourGlobals = {
   schema: 'animastor.behaviour-globals/1',
