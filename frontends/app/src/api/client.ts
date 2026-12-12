@@ -201,6 +201,10 @@ const NO_STORE_GET_PATHS: readonly RegExp[] = [
   // voice reference candidates of a hero (HERO_CARD.md §6) — polled every 3 s
   // while a design / upload command runs
   /^\/book\/[^/?]+\/heroes\/[^/?]+\/voice\/candidates(?:[/?]|$)/,
+  // AI assistant history (reports/2026-12-12/assistant-chat-history-fix.md):
+  // a cached empty session list made the page open an empty chat and
+  // auto-create a session. The list and the messages must never be cached.
+  /^\/ai\/sessions(?:[/?]|$)/,
 ];
 
 /** `true` when a GET of `path` must bypass the browser HTTP cache (polls,
