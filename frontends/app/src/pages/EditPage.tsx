@@ -53,11 +53,11 @@ import { ChapterFields } from '../features/editor/fields/ChapterFields';
 import { GlobalFields } from '../features/editor/fields/GlobalFields';
 import type { FieldForm } from '../features/editor/fields/InputCard';
 import { LocationsFields } from '../features/editor/fields/LocationsFields';
+import { PagePanel } from '../features/editor/fields/PagePanel';
 import { SceneFields } from '../features/editor/fields/SceneFields';
 import { UnitFields } from '../features/editor/fields/UnitFields';
 import { structureTargets } from '../features/editor/structureTarget';
 import type { StructureDeleteTarget } from '../features/editor/structureTarget';
-import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
 import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
 import { useDesktopShell } from '../app/desktop';
@@ -1195,23 +1195,6 @@ export function EditPage(props: { path?: string }) {
     );
   };
 
-  // ── Page panel — stands where the property tabs are for a scene unit ──
-  const renderPagePanel = (): JSX.Element => {
-    if (!page) return loading ? <div class="progress"><div class="progress__bar" /></div> : <div class="edit-empty-inline">{t('navigate_no_position')}</div>;
-    const ownerChapterId = currentItem?.kind === 'page' ? currentItem.ownerChapterId : null;
-    return (
-      <>
-        <PageEditor key={page.page_id} page={page} />
-        {page.kind === 'cover' && (
-          <CoverControls bookId={bid} cover={page} defaultTitle={bookData?.book?.title ?? ''} defaultAuthor={bookData?.book?.author ?? ''} onChanged={reloadAfterPageChange} />
-        )}
-        {page.kind === 'chapter_title' && ownerChapterId && (
-          <RebuildTitleButton key={ownerChapterId} bookId={bid} chapterId={ownerChapterId} onChanged={reloadAfterPageChange} />
-        )}
-      </>
-    );
-  };
-
   // ── Carousel data — the neighbours of the current element on the tape ──
   const carousel = {
     prev: tapeIndex >= 0 ? tape[tapeIndex - 1] ?? null : null,
@@ -1370,7 +1353,12 @@ export function EditPage(props: { path?: string }) {
       </div>
 
       <div class="edit-inspector">
-      {pageId ? <div class="edit-content">{renderPagePanel()}</div> : (<>
+      {pageId ? (
+        <div class="edit-content">
+          <PagePanel bookId={bid} bookData={bookData} page={page} loading={loading}
+            ownerChapterId={currentItem?.kind === 'page' ? currentItem.ownerChapterId : null} onChanged={reloadAfterPageChange} />
+        </div>
+      ) : (<>
       {/* Property tabs with scroll indicators */}
       <div class="edit-tabs">
         <button class="edit-tabs__scroll" type="button" aria-label="Scroll left" disabled={!canScrollLeft} style={{ opacity: canScrollLeft ? 1 : 0.3 }} onClick={() => scrollTabs(-1)}>
