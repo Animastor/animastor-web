@@ -46,10 +46,13 @@ import * as api from './heroApi';
 import { HeroesPanel } from './HeroesPanel';
 import { chapters, globals, imageCandidatesFixture, narrator, shopWomen, yura, yuraWithPortraits } from './heroFixtures';
 import type { Hero } from './heroModel';
+import { activateDraft, clearDraft, entryOf } from '../editor/draftStore';
+import { resetEditorPlace } from '../editor/editorPlace';
 
 const mock = <K extends keyof typeof api>(name: K) => api[name] as unknown as ReturnType<typeof vi.fn>;
 
 function mount(heroes: Hero[] = [yura, narrator, shopWomen], issues: unknown[] = []) {
+  resetEditorPlace();
   const onChanged = vi.fn(async () => {});
   const onNavigate = vi.fn();
   const view = render(<HeroesPanel bookId="b1" heroes={heroes} globals={globals} issues={issues} chapters={chapters} onNavigate={onNavigate} onChanged={onChanged} />);
@@ -67,6 +70,8 @@ const button = (c: Element, text: string): HTMLButtonElement =>
 beforeEach(() => {
   document.documentElement.setAttribute('lang', 'ru');
   vi.clearAllMocks();
+  activateDraft('b1');
+  clearDraft();
   mock('listVoiceCandidates').mockImplementation(async () => ({ candidates: [] }));
   mock('listImageCandidates').mockImplementation(async () => ({ candidates: [] }));
   mock('voiceAffected').mockImplementation(async () => ({ count: 0, scenes: [], layers: ['audio'] }));
@@ -144,34 +149,12 @@ describe('hero sheet', () => {
     }
   });
 
-  it('an error shows the server message; rev_conflict gets the clear text', async () => {
-    mock('patchHero').mockRejectedValueOnce(new ApiError('alias equals the name', 400, 'alias_equals_name', { error: 'alias_equals_name', message: 'alias equals the name' }));
-    const { container } = await openYura();
-    fireEvent.input(fieldByLabel(container, 'заметки'), { target: { value: 'x' } });
-    fireEvent.click(button(container, 'Сохранить'));
-    await waitFor(() => expect(container.querySelector('.hero-sheet__error')?.textContent).toBe('alias equals the name'));
-    mock('patchHero').mockRejectedValueOnce(new ApiError('changed', 409, 'rev_conflict', { error: 'rev_conflict', message: 'changed', rev: 'r9' }));
-    fireEvent.click(button(container, 'Сохранить'));
-    await waitFor(() => expect(container.querySelector('.hero-sheet__error')?.textContent).toContain('Героя изменили в другом месте'));
-  });
-
-  it('dirty_scenes of the answer become one info line', async () => {
-    mock('patchHero').mockResolvedValueOnce({ rev: 'r2', dirty_scenes: [
-      { chapter_id: 'ch-000001', scene_id: 'sc-000011', reason: 'passport', dirty_layers: ['image', 'video'] },
-      { chapter_id: 'ch-000002', scene_id: 'sc-000021', reason: 'passport', dirty_layers: ['image'] },
-    ] });
-    const { container } = await openYura();
-    fireEvent.input(fieldByLabel(container, 'одежда'), { target: { value: 'a grey coat' } });
-    fireEvent.click(button(container, 'Сохранить'));
-    await waitFor(() => expect(container.querySelector('.hero-sheet__notice')?.textContent).toBe('Изменение затронуло сцен: 2 (image, video) — они будут пересозданы при следующей генерации.'));
-  });
-
   it('removing the appearance of a hero with looks is blocked with a hint (backend: 400 invalid_character)', async () => {
     const { container } = await openYura();
     const passport = [...container.querySelectorAll('.hero-section')].find((sec) => sec.querySelector('.hero-section__title')?.textContent === 'Внешность')!;
     fireEvent.click(button(passport as HTMLElement, 'Убрать'));
     expect(container.textContent).toContain('У героя есть облики — сначала удалите их');
-    expect(button(container, 'Сохранить').disabled).toBe(true);
+    expect(entryOf('hero:yura', 'hasPassport')).toEqual({ value: '', base: '1' });
     expect(mock('patchHero')).not.toHaveBeenCalled();
   });
 
@@ -202,44 +185,24 @@ describe('hero sheet', () => {
     expect([...container.querySelectorAll('.hero-sheet__warn')].map((w) => w.textContent)).toEqual(['"yura": fields are not in English: passport.appearance']);
   });
 
-  it('save sends one PATCH with only the changed fields and the rev', async () => {
-    const { container, onChanged } = await openYura();
-    const save = button(container, 'Сохранить');
-    expect(save.disabled).toBe(true); // nothing changed
-    fireEvent.input(fieldByLabel(container, 'одежда'), { target: { value: 'grey coat' } });
-    fireEvent.input(fieldByLabel(container, 'алиасы'), { target: { value: 'Юрий\nЮрка\nЮрочка' } });
-    expect(button(container, 'Сохранить').textContent).toContain('*');
-    fireEvent.click(button(container, 'Сохранить'));
-    await waitFor(() => expect(mock('patchHero')).toHaveBeenCalledTimes(1));
-    expect(mock('patchHero')).toHaveBeenCalledWith('b1', 'yura',
-      { 'passport.clothes': 'grey coat', aliases: ['Юрий', 'Юрка', 'Юрочка'] }, '0123456789abcdef');
-    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+  it('the fields live in the editor draft: no Save of its own, leaving the card asks nothing and loses nothing', async () => {
+    const { container } = await openYura();
+    expect(button(container, 'Сохранить')).toBeUndefined();
+    fireEvent.input(fieldByLabel(container, 'имя'), { target: { value: 'Юрий Петрович' } });
+    expect(entryOf('hero:yura', 'name')).toEqual({ value: 'Юрий Петрович', base: 'Юра' });
+    fireEvent.click(button(container, 'К героям'));
+    expect(document.querySelector('.modal')).toBeNull();
+    expect(container.querySelector('.hero-grid')).not.toBeNull();
+    fireEvent.click(tile(container, 'Юра'));
+    expect(fieldByLabel(container, 'имя').value).toBe('Юрий Петрович');
+    fireEvent.input(fieldByLabel(container, 'имя'), { target: { value: 'Юра' } });
+    expect(entryOf('hero:yura', 'name')).toBeNull();
   });
 
-  it('an invalid draft cannot be saved', async () => {
+  it('a broken rule of the card is shown while typing', async () => {
     const { container } = await openYura();
     fireEvent.input(fieldByLabel(container, 'видео-токены'), { target: { value: 'a, b, c, d, e' } });
     expect(container.textContent).toContain('Видео-токенов не больше 4.');
-    expect(button(container, 'Сохранить').disabled).toBe(true);
-  });
-
-  it('rev conflict is explained, the draft stays', async () => {
-    mock('patchHero').mockRejectedValueOnce(new ApiError('rev_conflict', 409, undefined, { error: 'rev_conflict' }));
-    const { container } = await openYura();
-    fireEvent.input(fieldByLabel(container, 'имя'), { target: { value: 'Юрий Петрович' } });
-    fireEvent.click(button(container, 'Сохранить'));
-    await waitFor(() => expect(container.querySelector('.hero-sheet__error')?.textContent).toContain('Героя изменили в другом месте'));
-    expect(fieldByLabel(container, 'имя').value).toBe('Юрий Петрович');
-  });
-
-  it('leaving a dirty card asks first', async () => {
-    const { container } = await openYura();
-    fireEvent.input(fieldByLabel(container, 'имя'), { target: { value: 'Юрий Петрович' } });
-    fireEvent.click(button(container, 'К героям'));
-    expect(document.querySelector('.modal')?.textContent).toContain('Несохранённые изменения');
-    expect(container.querySelector('.hero-sheet')).not.toBeNull();
-    fireEvent.click(button(document.body, 'Не сохранять'));
-    expect(container.querySelector('.hero-grid')).not.toBeNull();
   });
 
   it('a rule switch is an immediate PATCH of that rule', async () => {

@@ -9,7 +9,7 @@
 // like POST /generate: they may be called from a click handler only.
 import { ApiError, deleteJson, getJson, mediaUrl, patchJson, postForm, postJson } from '../../api/client';
 import { t, tf } from '../../app/i18n';
-import { episodicKey } from './heroModel';
+import { dirtySummary, episodicKey } from './heroModel';
 import type { DirtyScene, Hero, HeroRule, ImageCandidatesResponse, LookAssignment, LookFields, RefFreshness, VoiceReference } from './heroModel';
 
 const book = (bookId: string): string => `/book/${encodeURIComponent(bookId)}`;
@@ -48,6 +48,13 @@ export function errorText(e: unknown): string {
     return e.message || `${e.status}`;
   }
   return (e as Error)?.message || 'unknown';
+}
+
+/** «N scenes will be redrawn (image, video)» after a mutation — or null. */
+export function dirtyNotice(result: unknown): string | null {
+  const sum = dirtySummary((result as { dirty_scenes?: unknown } | null)?.dirty_scenes);
+  if (sum.scenes === 0) return null;
+  return tf('hero_dirty_scenes', sum.scenes, sum.layers.join(', ') || '—');
 }
 
 export interface CreateHeroBody {

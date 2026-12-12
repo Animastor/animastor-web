@@ -1,157 +1,63 @@
 // VBook 5 — editor of the book's pages (VBOOK_V5_API.md §3):
 //  - PageEditor: one page (cover, part title, epigraph, chapter title) — text,
 //    narration text, voice, style, image prompt, hold_seconds, «без озвучки»
-//    (audio: null) → PATCH /book/:id/pages/:pageId {fields};
+//    (audio: null); the fields live in the editor draft and are saved by its
+//    one «Сохранить» (features/editor/draftSave);
 //  - CoverControls: «Добавить обложку» (title, author) / «Удалить обложку»
 //    with a confirmation; an incomplete cleanup is reported;
 //  - RebuildTitleButton: «Пересобрать титул» of a chapter, with a confirmation
 //    (the title page is never rebuilt implicitly — решение of §3).
 // Thin client: what becomes stale, the labels and the page text after a
 // rebuild all come from the server; the client only sends fields.
-import type { MutableRef } from 'preact/hooks';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { BookPage } from '../../api/models';
-import type { PageFields } from '../../api/vbookApi';
-import { addCover, deleteCover, patchPage, rebuildTitlePage } from '../../api/vbookApi';
+import { addCover, deleteCover, rebuildTitlePage } from '../../api/vbookApi';
 import { t, tf } from '../../app/i18n';
+import { ConflictNote } from '../editor/DraftControls';
+import { pageToFields, targets } from '../editor/draftFields';
+import { countTargets, dropTargets, formOf, setField } from '../editor/draftStore';
+import { pageDraftOf, pageErrorText } from './pageFields';
+import type { PageDraft } from './pageFields';
 
-/** The human text of a failed request: the server's `message`, else the code. */
-function errorOf(e: unknown): string {
-  const err = e as { code?: string; message?: string; body?: { message?: string; field?: string } };
-  if (err?.code === 'invalid_page_field') return tf('page_invalid_field', err.body?.field ?? '', err.body?.message ?? err.message ?? '');
-  return err?.body?.message || err?.message || String(e);
-}
+export function PageEditor({ page }: { page: BookPage }) {
+  const target = targets.page(page.page_id);
+  const server = pageToFields(pageDraftOf(page));
+  const d = formOf(target, server);
+  const noAudio = d.noAudio === '1';
+  const set = (field: keyof PageDraft, value: string) => setField(target, field, value, server[field]);
 
-interface Draft {
-  text: string;
-  audioText: string;
-  voice: string;
-  style: string;
-  prompt: string;
-  hold: string;
-  noAudio: boolean;
-}
-
-function draftOf(p: BookPage): Draft {
-  return {
-    text: p.text ?? '',
-    audioText: p.audio?.text ?? '',
-    voice: p.audio?.voice ?? '',
-    style: p.style ?? '',
-    prompt: p.image?.prompt ?? '',
-    hold: p.hold_seconds == null ? '' : String(p.hold_seconds),
-    noAudio: p.audio == null,
-  };
-}
-
-/** Only the changed fields (the server re-derives what it must). Exported for tests. */
-export function pageFieldsDiff(before: BookPage, d: Draft): PageFields | { error: 'hold' } {
-  const was = draftOf(before);
-  const f: PageFields = {};
-  if (d.text !== was.text) f.text = d.text;
-  if (d.style !== was.style) f.style = d.style;
-  if (d.prompt !== was.prompt) f['image.prompt'] = d.prompt;
-  if (d.hold !== was.hold) {
-    const v = d.hold.trim();
-    if (v === '') f.hold_seconds = null;
-    else {
-      const n = Number(v.replace(',', '.'));
-      if (!Number.isFinite(n) || n <= 0 || n > 600) return { error: 'hold' };
-      f.hold_seconds = n;
-    }
-  }
-  if (d.noAudio && !was.noAudio) {
-    f.audio = null;
-  } else if (!d.noAudio) {
-    // «без озвучки» switched off: the narration text brings the audio back
-    if (was.noAudio || d.audioText !== was.audioText) f['audio.text'] = d.audioText;
-    if (d.voice !== was.voice && d.voice.trim() !== '') f['audio.voice'] = d.voice;
-  }
-  return f;
-}
-
-export function PageEditor(props: {
-  bookId: string; page: BookPage; onChanged: () => void;
-  /** Reports unsaved edits to the host (the editor asks before leaving them). */
-  onDirty?: (dirty: boolean) => void;
-  /** The host's handle on Save (Ctrl+S, «Сохранить и перейти»); resolves false when not saved. */
-  saveRef?: MutableRef<(() => Promise<boolean>) | null>;
-}) {
-  const { bookId, page, onChanged } = props;
-  const [d, setD] = useState<Draft>(() => draftOf(page));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  // A new page or a CHANGED server copy resets the draft; re-reading the same
-  // book (a finished generation, a reload) must not eat what is being typed.
-  const version = JSON.stringify(page);
-  useEffect(() => { setD(draftOf(page)); setError(null); }, [version]);
-
-  const set = (patch: Partial<Draft>) => { setD((x) => ({ ...x, ...patch })); setNotice(null); };
-
-  const { onDirty, saveRef } = props;
-  const dirty = Object.keys(pageFieldsDiff(page, d)).length > 0;
-  useEffect(() => { onDirty?.(dirty); }, [dirty, onDirty]);
-  useEffect(() => () => { onDirty?.(false); }, [onDirty]);
-
-  const save = async (): Promise<boolean> => {
-    const diff = pageFieldsDiff(page, d);
-    if ('error' in diff) { setError(t('page_hold_invalid')); return false; }
-    if (Object.keys(diff).length === 0) { setNotice(t('edit_saved')); return true; }
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await patchPage(bookId, page.page_id, diff);
-      setNotice(res.dirty_scenes > 0 ? tf('page_saved_dirty', res.dirty_scenes) : t('edit_saved'));
-      onChanged();
-      return true;
-    } catch (e) {
-      setError(errorOf(e));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  useEffect(() => {
-    if (!saveRef) return;
-    saveRef.current = save;
-    return () => { saveRef.current = null; };
-  });
-
-  const area = (label: string, value: string, on: (v: string) => void, rows = 3, disabled = false) => (
+  const area = (label: string, field: keyof PageDraft, rows = 3, disabled = false) => (
     <div class="edit-field">
       <label class="edit-field__label">{label}</label>
-      <textarea class="edit-field__input edit-field__input--area" rows={rows} value={value} disabled={disabled}
-        onInput={(e) => on((e.target as HTMLTextAreaElement).value)} />
+      <textarea class="edit-field__input edit-field__input--area" data-draft-key={`${target}|${field}`} rows={rows} value={d[field]} disabled={disabled}
+        onInput={(e) => set(field, (e.target as HTMLTextAreaElement).value)} />
+      <ConflictNote target={target} field={field} />
     </div>
   );
-  const input = (label: string, value: string, on: (v: string) => void, extra: Record<string, string> = {}, disabled = false) => (
+  const input = (label: string, field: keyof PageDraft, extra: Record<string, string> = {}, disabled = false) => (
     <div class="edit-field">
       <label class="edit-field__label">{label}</label>
-      <input class="edit-field__input" type="text" value={value} disabled={disabled} {...extra}
-        onInput={(e) => on((e.target as HTMLInputElement).value)} />
+      <input class="edit-field__input" type="text" data-draft-key={`${target}|${field}`} value={d[field]} disabled={disabled} {...extra}
+        onInput={(e) => set(field, (e.target as HTMLInputElement).value)} />
+      <ConflictNote target={target} field={field} />
     </div>
   );
 
   return (
     <div class="edit-card page-editor" data-page-id={page.page_id}>
       <div class="edit-card__head"><span class="edit-card__title">{page.display_label ?? page.page_id}</span></div>
-      {area(t('page_field_text'), d.text, (v) => set({ text: v }), 4)}
+      {area(t('page_field_text'), 'text', 4)}
       <label class="page-editor__check">
-        <input type="checkbox" checked={d.noAudio} onChange={(e) => set({ noAudio: (e.target as HTMLInputElement).checked })} />
+        <input type="checkbox" data-draft-key={`${target}|noAudio`} checked={noAudio} onChange={(e) => set('noAudio', (e.target as HTMLInputElement).checked ? '1' : '')} />
         {t('page_no_audio')}
       </label>
-      {area(t('page_field_audio_text'), d.audioText, (v) => set({ audioText: v }), 3, d.noAudio)}
-      {input(t('page_field_voice'), d.voice, (v) => set({ voice: v }), { placeholder: 'narrator' }, d.noAudio)}
-      {input(t('page_field_style'), d.style, (v) => set({ style: v }))}
-      {area(t('page_field_prompt'), d.prompt, (v) => set({ prompt: v }), 4)}
-      {input(t('page_field_hold'), d.hold, (v) => set({ hold: v }), { inputmode: 'decimal', placeholder: '5' })}
+      <ConflictNote target={target} field="noAudio" />
+      {area(t('page_field_audio_text'), 'audioText', 3, noAudio)}
+      {input(t('page_field_voice'), 'voice', { placeholder: 'narrator' }, noAudio)}
+      {input(t('page_field_style'), 'style')}
+      {area(t('page_field_prompt'), 'prompt', 4)}
+      {input(t('page_field_hold'), 'hold', { inputmode: 'decimal', placeholder: '5' })}
       <div class="page-editor__hint">{t('page_hold_hint')}</div>
-      {error && <div class="edit-error" role="alert">{error}</div>}
-      {notice && <div class="page-editor__notice" aria-live="polite">{notice}</div>}
-      <div class="page-editor__actions">
-        <button type="button" class="btn" disabled={busy} onClick={() => void save()}>{busy ? t('edit_saving') : t('edit_save')}</button>
-      </div>
     </div>
   );
 }
@@ -201,7 +107,7 @@ export function CoverControls(props: {
       onChanged();
       props.onOpenCover?.(res.page.page_id);
     } catch (e) {
-      setError((e as { code?: string }).code === 'cover_exists' ? t('cover_exists') : errorOf(e));
+      setError((e as { code?: string }).code === 'cover_exists' ? t('cover_exists') : pageErrorText(e));
     } finally { setBusy(false); }
   };
 
@@ -209,15 +115,17 @@ export function CoverControls(props: {
     setBusy(true); setError(null);
     try {
       const res = await deleteCover(bookId);
+      if (cover) dropTargets((key) => key === targets.page(cover.page_id));
       setConfirm(false);
       const failed = res.cleanup?.failed_steps ?? [];
       setCleanupNote(res.cleanup && !res.cleanup.complete ? tf('cover_cleanup_incomplete', failed.join(', ') || '—') : null);
       onChanged();
     } catch (e) {
-      setError(errorOf(e));
+      setError(pageErrorText(e));
     } finally { setBusy(false); }
   };
 
+  const unsaved = cover ? countTargets((key) => key === targets.page(cover.page_id)) : 0;
   return (
     <div class="edit-card cover-controls">
       {cover ? (
@@ -241,7 +149,7 @@ export function CoverControls(props: {
       {!confirm && error && <div class="edit-error" role="alert">{error}</div>}
       {cleanupNote && <div class="edit-error" role="status">{cleanupNote}</div>}
       {confirm && (
-        <ConfirmDialog title={t('cover_delete')} message={t('cover_delete_confirm')} confirmText={t('cover_delete')}
+        <ConfirmDialog title={t('cover_delete')} message={t('cover_delete_confirm') + (unsaved > 0 ? ` ${tf('draft_delete_warning', unsaved)}` : '')} confirmText={t('cover_delete')}
           busy={busy} error={error} onConfirm={() => void remove()} onClose={() => setConfirm(false)} />
       )}
     </div>
@@ -262,7 +170,7 @@ export function RebuildTitleButton(props: { bookId: string; chapterId: string; o
       setNotice(res.dirty_scenes > 0 ? tf('page_saved_dirty', res.dirty_scenes) : t('title_page_rebuilt'));
       props.onChanged();
     } catch (e) {
-      setError((e as { code?: string }).code === 'no_title_page' ? t('title_page_none') : errorOf(e));
+      setError((e as { code?: string }).code === 'no_title_page' ? t('title_page_none') : pageErrorText(e));
     } finally { setBusy(false); }
   };
   return (
