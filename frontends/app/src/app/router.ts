@@ -1,6 +1,8 @@
 // SPA router on top of preact-router. Keeps tab state because pages persist their
 // state in module-level stores (not in component state), exactly like Android
 // Fragment.hide/show preserves Fragment instances.
+import { leaveLayers } from './historyLayers';
+
 export type Route =
   | '/file' | '/generate' | '/play' | '/edit' | '/navigate'
   | '/settings' | '/ai' | '/library'
@@ -38,7 +40,11 @@ export function openMyBooks(): void {
 
 export function navigate(route: Route | LibraryUrl, opts: { replace?: boolean } = {}): void {
   const url = route;
-  if (opts.replace) history.replaceState(null, '', url);
-  else history.pushState(null, '', url);
-  dispatchEvent(new PopStateEvent('popstate'));
+  // An open full-screen layer is closed first: «Назад» from the new route must
+  // come to the page, not to the layer (EDITOR_LAYOUT_V2.md §8).
+  leaveLayers(() => {
+    if (opts.replace) history.replaceState(null, '', url);
+    else history.pushState(null, '', url);
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
 }
