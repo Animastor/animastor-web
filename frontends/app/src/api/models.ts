@@ -225,6 +225,8 @@ export interface ChatSessionApi {
   mode: string;
   topic_id: string;
   message_count: number;
+  /** First ~40 chars of the first user message (server list preview). */
+  preview?: string;
   created_at: number;
   updated_at: number;
 }

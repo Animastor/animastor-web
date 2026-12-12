@@ -29,6 +29,9 @@ const POLL_PATHS = [
   '/book/ba_1/',
   '/book/ba_1?x=1',
   '/book/ba%201',
+  // AI assistant history (2026-12-12, assistant-chat-history-fix)
+  '/ai/sessions?book_id=ba_1',
+  '/ai/sessions/ai-session-1/messages',
 ];
 const CACHEABLE_PATHS = [
   // removed 2026-11-28 (ORCHESTRATION_V2 §11.3) — no longer polling paths
@@ -49,6 +52,7 @@ const CACHEABLE_PATHS = [
   '/worker/counts-history',
   '/generated/x',
   '/book/X/generate-next',
+  '/ai/sessions-history',
 ];
 
 describe('isNoStorePath', () => {

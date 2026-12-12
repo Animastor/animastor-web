@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { isReasoningBudgetError, reasoningBudgetProvider, reasoningBudgetText } from '../features/ai/reasoning';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { getJson, postJson, deleteJson, postChatStream, mediaUrl, ApiError } from '../api/client';
+import { getJson, deleteJson, postChatStream, mediaUrl, ApiError } from '../api/client';
 import type { AiChatResponse, AiMessage, ChatSessionApi, SessionMessageApi, BookData } from '../api/models';
 import { formatPositionLabel, positionLabels, unitIndex } from '../api/models';
 import { t, tf, currentLang, type StrKey } from '../app/i18n';
@@ -74,6 +74,12 @@ function modeLabel(id: string): string {
   }
 }
 
+// The stored mode can be the server default 'chat' or an unknown value from
+// an old client — fall back to Conversation like the chip row does.
+function normalizeSessionMode(id: string | undefined): string {
+  return id && MODES.some((m) => m.id === id) ? id : 'conversation';
+}
+
 let nextId = 1;
 
 // embedded — desktop shell variant (plan §8): the assistant is a docked panel,
@@ -90,6 +96,8 @@ export function AiAssistantPage(props: { path?: string; embedded?: boolean; onCl
   const [sending, setSending] = useState(false);
   const [typing, setTyping] = useState(false);
   const [showSessions, setShowSessions] = useState(false);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [positionLabel, setPositionLabel] = useState(t('navigate_no_position'));
   const listRef = useRef<HTMLDivElement>(null);
@@ -176,22 +184,46 @@ export function AiAssistantPage(props: { path?: string; embedded?: boolean; onCl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bid]);
 
+  // The server returns only non-empty sessions, newest change first, so the
+  // first row is the chat to open (Android: loadSessionsFromBackend).
+  const fetchSessions = async (): Promise<ChatSessionApi[]> => {
+    const res = await getJson<{ sessions: ChatSessionApi[] }>(`/ai/sessions?book_id=${encodeURIComponent(bid)}`);
+    const list = res.sessions ?? [];
+    setSessions(list);
+    return list;
+  };
+
   const loadSessions = async () => {
     try {
-      const res = await getJson<{ sessions: ChatSessionApi[] }>(`/ai/sessions?book_id=${encodeURIComponent(bid)}`);
-      setSessions(res.sessions ?? []);
-      if (res.sessions?.length) {
-        await restoreSession(res.sessions[0]);
-      } else {
-        await startNewSession();
-      }
+      const list = await fetchSessions();
+      // No DB write here: the server creates the session with the first
+      // message (assistant-routes.cjs, branch without session_id).
+      if (list.length) await restoreSession(list[0]);
+      else startNewSession();
     } catch {
       setMessages([{ id: nextId++, text: tf('ai_error', 'sessions'), isUser: false }]);
     }
   };
 
+  // Re-read the list from the server every time the history dialog opens —
+  // the page copy can be stale (another tab, another device). Android does
+  // the same in showSessionListDialog.
+  const openSessions = async () => {
+    setShowSessions(true);
+    setSessionsLoading(true);
+    setSessionsError(null);
+    try {
+      await fetchSessions();
+    } catch (e) {
+      setSessionsError(tf('ai_error', (e as Error).message || 'sessions'));
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
   const restoreSession = async (s: ChatSessionApi) => {
     setSession(s.id);
+    setMode(normalizeSessionMode(s.mode));
     setMessages([]);
     apiMessagesRef.current = [];
     try {
@@ -203,21 +235,18 @@ export function AiAssistantPage(props: { path?: string; embedded?: boolean; onCl
       });
       setMessages(msgs);
       scrollToBottom();
-    } catch { /* keep empty */ }
+    } catch (e) {
+      // Never swallow: an empty screen must not look like an empty chat.
+      setMessages([{ id: nextId++, text: tf('ai_error', (e as Error).message || 'messages'), isUser: false, failed: true }]);
+    }
   };
 
-  const startNewSession = async () => {
+  const startNewSession = () => {
     setSession(null);
     setMessages([{ id: nextId++, text: t('ai_welcome'), isUser: false }]);
     apiMessagesRef.current = [];
-    if (!bid) return;
-    try {
-      const res = await postJson<{ session: ChatSessionApi }>('/ai/sessions', {
-        book_id: bid, title: t('ai_new_chat'), topic_id: 'book', mode,
-      });
-      setSession(res.session.id);
-      setSessions((s) => [res.session, ...s]);
-    } catch { /* session will be created server-side on first message */ }
+    // No POST /ai/sessions: the server creates the session on the first
+    // message and returns its id in the stream meta frame.
   };
 
   const switchMode = (m: AssistantModeDef) => {
@@ -450,7 +479,7 @@ export function AiAssistantPage(props: { path?: string; embedded?: boolean; onCl
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
         )}
-        <button class="toolbar__btn" aria-label={t('ai_session_list')} onClick={() => setShowSessions(true)}>
+        <button class="toolbar__btn" aria-label={t('ai_session_list')} onClick={() => void openSessions()}>
           <IconMenu />
         </button>
         <div class="ai-posbar">{positionLabel}</div>
@@ -515,7 +544,11 @@ export function AiAssistantPage(props: { path?: string; embedded?: boolean; onCl
       {showSessions && (
         <Modal title={t('ai_session_list')} onClose={() => setShowSessions(false)}
           footer={<button class="btn btn--outlined" onClick={() => setShowSessions(false)}>{t('param_cancel')}</button>}>
-          {sessions.length === 0 ? (
+          {sessionsLoading ? (
+            <p class="wf-empty">{t('ai_sessions_loading')}</p>
+          ) : sessionsError ? (
+            <p class="wf-empty">{sessionsError}</p>
+          ) : sessions.length === 0 ? (
             <p class="wf-empty">{t('ai_no_sessions')}</p>
           ) : (
             <div class="ai-session-list">
@@ -524,7 +557,7 @@ export function AiAssistantPage(props: { path?: string; embedded?: boolean; onCl
                   onClick={() => { void restoreSession(s); setShowSessions(false); }}>
                   <div class="ai-session__info">
                     <b>{formatDate(s.updated_at || s.created_at)}</b>
-                    <span>{modeLabel(s.mode)}</span>
+                    <span>{s.preview?.trim() || modeLabel(s.mode)}</span>
                   </div>
                   <button class="ai-session__del" aria-label={t('ai_session_delete')}
                     onClick={(e) => { e.stopPropagation(); void deleteSession(s); }}>

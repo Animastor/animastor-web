@@ -3,6 +3,21 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-12 — история чата ИИ-ассистента (ветка `fix/assistant-chat-history`)
+
+- Нормативно — `animastor-docs` `architecture/AI_ASSISTANT_HISTORY.md`, паритет —
+  `architecture/ANDROID_WEB_PARITY.md` (решение 2026-12-12). Backend — ветка `fix/assistant-chat-history`
+  (`@animastor/assistant` 0.7.0), android — та же ветка.
+- `api/client.ts`: `/ai/sessions` (список и сообщения) в `NO_STORE_GET_PATHS` — устаревший пустой список
+  больше не приходит из кэша.
+- `AiAssistantPage.tsx`: при входе и по «+» сессия в БД больше не создаётся (это делает сервер с первым
+  сообщением); открывается первая строка серверного списка (только непустые, `updated_at DESC`);
+  «История чатов» перечитывает список с сервера при каждом открытии (как Android) и показывает ошибку
+  загрузки; ошибка загрузки сообщений показывается в чате, а не проглатывается; строка списка — время
+  изменения + `preview` (первое сообщение), режим сессии применяется при открытии.
+- `api/models.ts` — `ChatSessionApi.preview`; i18n — `ai_sessions_loading`.
+- Тесты: `api/client.nostore.test.ts` (46/0). `tsc --noEmit` и `vite build` — OK.
+
 ## 2026-12-12 — редактор: страницы в карусели (ветка `feat/editor-pages-carousel`)
 
 - Нормативно — `animastor-docs` `05-frontend/VBOOK_V5_API.md` §8 «Лента редактора»; паритет —
