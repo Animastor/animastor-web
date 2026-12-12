@@ -32,7 +32,7 @@ import { BASE_LOOK, findLook, orderHeroes, resolveLook, unsupportedVbook } from 
 import { BookProblems, UnsupportedBook } from '../features/heroes/BookProblems';
 import type { UnsupportedVbook } from '../features/heroes/heroModel';
 import type {
-  AppConfig, BookChapter, BookData, BookScene, SceneTiming, WaveformData,
+  AppConfig, BookData, BookScene, SceneTiming, WaveformData,
 } from '../api/models';
 import { PAGES_CHAPTER, findPage, firstElementPosition, formatPositionLabel, positionLabels } from '../api/models';
 import { buildEditorTape, tapeIndexOf, tapeSection } from '../features/editor/editorTape';
@@ -49,9 +49,13 @@ import {
 } from '../features/editor/draftStore';
 import { editorTab, openHeroId } from '../features/editor/editorPlace';
 import { AUDIO_TAB, CHAPTER_TAB, GLOBAL_TAB, HEROES_TAB, LOCATIONS_TAB, SCENE_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
+import { AudioFields } from '../features/editor/fields/AudioFields';
+import { ChapterFields } from '../features/editor/fields/ChapterFields';
 import { InputCard, draftKey } from '../features/editor/fields/InputCard';
 import type { FieldForm } from '../features/editor/fields/InputCard';
 import { readonlyField, sectionLabel } from '../features/editor/fields/parts';
+import { structureTargets } from '../features/editor/structureTarget';
+import type { StructureDeleteTarget } from '../features/editor/structureTarget';
 import { FullTextNotice } from '../features/editor/FullTextNotice';
 import { SceneLookPatch } from '../features/editor/SceneLookPatch';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
@@ -108,12 +112,6 @@ export function EditPage(props: { path?: string }) {
   // Readonly id preview for the open add dialog (generated client-side, the
   // server keeps it when unique and otherwise regenerates it).
   const [structurePreviewId, setStructurePreviewId] = useState('');
-  interface StructureDeleteTarget {
-    kind: StructureKind;
-    chapterId: string;
-    sceneId: string | null;
-    id: string;
-  }
   const [structureDelete, setStructureDelete] = useState<StructureDeleteTarget | null>(null);
 
   // Timeline (waveform + timings + audio playback).
@@ -1061,18 +1059,6 @@ export function EditPage(props: { path?: string }) {
     }
   }, [structurePreviewId, bookData, applyFreshBook]);
 
-  // The draft targets that go together with a deleted chapter / scene / unit.
-  const structureTargets = (target: StructureDeleteTarget) => {
-    const titlePage = target.kind === 'chapter' ? chapters.find((c) => c.chapter_id === target.id)?.title_page?.page_id : null;
-    return (key: string): boolean => {
-      const p = parseTarget(key);
-      if (titlePage && key === targets.page(titlePage)) return true;
-      if (p.chapterId !== target.chapterId) return false;
-      if (target.kind === 'chapter') return true;
-      if (p.sceneId !== target.sceneId) return false;
-      return target.kind === 'scene' || p.unitId === target.id;
-    };
-  };
   const withDraftWarning = (message: string, match: (key: string) => boolean): string => {
     const n = countTargets(match);
     return n > 0 ? `${message} ${tf('draft_delete_warning', n)}` : message;
@@ -1092,7 +1078,7 @@ export function EditPage(props: { path?: string }) {
           ? `/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(target.chapterId)}/scenes/${encodeURIComponent(target.id)}`
           : `/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(target.chapterId)}/scenes/${encodeURIComponent(scId)}/units/${encodeURIComponent(target.id)}`;
       await deleteJson(path);
-      dropTargets(structureTargets(target));
+      dropTargets(structureTargets(chapters, target));
       setStructureDelete(null);
       // ── Cache invalidation (Local Cache Invalidation, §4-6) ──
       // Invalidate media cache + player queue for the deleted entity
@@ -1152,36 +1138,11 @@ export function EditPage(props: { path?: string }) {
 
   // ── Content builders ──
 
+  const askDeleteStructure = (target: StructureDeleteTarget): void => { setEntityError(null); setStructureDelete(target); };
   const form: FieldForm = { isDesktop, areaFields: areaFields.current };
   const inputCard = (target: string, field: string, server: string, opts: { maxLength?: number } = {}): JSX.Element => (
     <InputCard key={draftKey(target, field)} form={form} target={target} field={field} server={server} maxLength={opts.maxLength} />
   );
-
-  // Chapter tab — a dedicated chapter-level component. Currently shows the
-  // chapter id + title; future chapter-level data (passport overrides, other
-  // chapter parameters) belongs here, NOT in the Scene tab.
-  const buildChapterFields = (ch: BookChapter | undefined): JSX.Element[] => {
-    const out: JSX.Element[] = [];
-    const chId = ch?.chapter_id;
-    if (chId) {
-      out.push(
-        <div class="edit-card__head" key="chapter-head">
-          <EntityDeleteButton ports={editorPorts} onClick={() => { setEntityError(null); setStructureDelete({ kind: 'chapter', chapterId: chId, sceneId: null, id: chId }); }} />
-          <span class="edit-card__title">{chId}</span>
-        </div>
-      );
-    }
-    out.push(sectionLabel(t('edit_section_chapter_general')));
-    out.push(readonlyField('chapter_id', ch?.chapter_id ?? '—'));
-    // VBook 5: the chapter name is `title` (sent as `title`)
-    if (chId) out.push(inputCard(targets.chapter(chId), 'title', ch?.title ?? ''));
-    if (ch?.display_label) out.push(readonlyField(t('page_editor_title'), ch.display_label));
-    // The title page is rebuilt only by this explicit action (VBOOK_V5_API.md §3).
-    if (chId && ch?.title_page) {
-      out.push(<RebuildTitleButton key="rebuild-title" bookId={bookIdSignal.value} chapterId={chId} onChanged={reloadAfterPageChange} />);
-    }
-    return out;
-  };
 
   const buildSceneFields = (sc: BookScene): JSX.Element[] => {
     const out: JSX.Element[] = [];
@@ -1215,16 +1176,6 @@ export function EditPage(props: { path?: string }) {
       out.push(inputCard(target, key, readField(sc, key)));
     });
     return out;
-  };
-
-  const buildAudioFields = (sc: BookScene): JSX.Element[] => {
-    const chId = chapters[currentChIndex]?.chapter_id;
-    if (!chId || !sc.scene_id) return [];
-    const target = targets.scene(chId, sc.scene_id);
-    return [
-      ...['audio.voice', 'audio.full_text'].map((key) => inputCard(target, key, readField(sc, key))),
-      fullTextNotice(sc),
-    ];
   };
 
   const fullTextNotice = (sc: BookScene): JSX.Element => {
@@ -1426,14 +1377,18 @@ export function EditPage(props: { path?: string }) {
 
   // ── Tab content (rebuildContent) ──
   const renderContent = (): JSX.Element => {
-    if (tab === CHAPTER_TAB) return <>{buildChapterFields(chapters[currentChIndex])}</>;
+    if (tab === CHAPTER_TAB) return (
+      <ChapterFields form={form} bookId={bookIdSignal.value} chapter={chapters[currentChIndex]} onDelete={askDeleteStructure} onChanged={reloadAfterPageChange} />
+    );
     if (tab === HEROES_TAB) return buildHeroesPanel();
     if (tab === LOCATIONS_TAB) return <>{buildLocationsFields()}</>;
     if (tab === GLOBAL_TAB) return <>{buildGlobalFields()}</>;
     const sc = currentScene();
     if (!sc) return <div class="edit-empty-inline" />;
     if (tab === SCENE_TAB) return <>{buildSceneFields(sc)}</>;
-    if (tab === AUDIO_TAB) return <>{buildAudioFields(sc)}</>;
+    if (tab === AUDIO_TAB) return (
+      <AudioFields form={form} bookId={bookIdSignal.value} chapterId={chapters[currentChIndex]?.chapter_id} scene={sc} onChanged={reloadAfterPageChange} />
+    );
     return <>{buildUnitFields(sc)}</>;
   };
 
@@ -1757,7 +1712,7 @@ export function EditPage(props: { path?: string }) {
           title={t(structureDelete.kind === 'chapter' ? 'structure_delete_chapter' : structureDelete.kind === 'scene' ? 'structure_delete_scene' : 'structure_delete_unit')}
           message={withDraftWarning(
             t(structureDelete.kind === 'chapter' ? 'structure_delete_chapter_confirm' : structureDelete.kind === 'scene' ? 'structure_delete_scene_confirm' : 'structure_delete_unit_confirm'),
-            structureTargets(structureDelete),
+            structureTargets(chapters, structureDelete),
           )}
           busy={entityBusy}
           error={entityError}
