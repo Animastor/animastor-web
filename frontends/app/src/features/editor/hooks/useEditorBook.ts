@@ -44,6 +44,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
 
   // ── clearEditor ──
   const clearEditor = useCallback(() => {
+    setLoading(false);
     setBookData(null);
     setCurrentChIndex(0);
     setCurrentScIndex(0);
@@ -101,13 +102,18 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
     if (!bId) return;
     void getJson<BookData>(`/book/${encodeURIComponent(bId)}`).then((fresh) => {
       applyFreshBook(bId, fresh);
+      setErrorText(null);
       // The page under the position is gone (cover deleted) → the first element.
       const p = positionSignal.value;
       if (p.chapterId === PAGES_CHAPTER && p.sceneId && !findPage(fresh, p.sceneId)) {
         const first = firstElementPosition(fresh);
         if (first) navigateTo({ ...first, unitId: null, chunkId: null, unitIndex: 0 });
       }
-    }).catch(() => {});
+    }).catch(() => {
+      // The change went through, but the screen no longer shows the book:
+      // say so instead of leaving stale values on screen (bug 8).
+      setErrorText(t('edit_load_failed'));
+    });
   }, [applyFreshBook]);
 
   // Ref mirror for the resilient reload failure path: "is there already
@@ -151,6 +157,9 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
       onRetry: () => setUpdateNotice(true),
     });
     if (seq !== loadSeq.current) return; // a newer load is on its way
+    // The book was closed or replaced while the answer was on its way: the
+    // spinner belongs to the book that asked for it, not to the new one.
+    if (bookIdSignal.value !== bId) { setLoading(false); return; }
     if (wrongVersion) {
       setUpdateNotice(false);
       setBookData(null);
@@ -206,8 +215,11 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
 
   // ── Observe position (observePosition) — reload on every position change ──
   // The draft is not touched: it belongs to the book, not to the place (§6.5).
-  const lastPosKey = useRef<string | null>(null);
-  if (lastPosKey.current === null) {
+  // `undefined` — not initialised yet; `null` — a book is open with no position.
+  // Seeding the ref in the render on every `null` would hide the first position
+  // the auto-position effect puts on the tape, so the book never loads (bug 1).
+  const lastPosKey = useRef<string | null | undefined>(undefined);
+  if (lastPosKey.current === undefined) {
     const p = positionSignal.value;
     lastPosKey.current = p.chapterId && p.sceneId ? `${p.chapterId}|${p.sceneId}|${p.unitIndex}` : null;
   }
@@ -338,8 +350,14 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
   const refreshBook = useCallback(async () => {
     const bId = bookIdSignal.value;
     if (!bId) return;
-    const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`).catch(() => null);
-    if (fresh) applyFreshBook(bId, fresh);
+    try {
+      const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
+      applyFreshBook(bId, fresh);
+      setErrorText(null);
+    } catch {
+      // The write succeeded but the screen cannot show its result (bug 8).
+      setErrorText(t('edit_load_failed'));
+    }
   }, [applyFreshBook]);
 
   return {

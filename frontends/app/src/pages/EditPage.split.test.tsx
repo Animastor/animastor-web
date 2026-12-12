@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   desktop: false, book: null as unknown, calls: [] as string[], wave: null as unknown,
   prepared: [] as Array<(p: unknown) => void>, fail: null as null | ((method: string, path: string) => unknown),
   player: [] as unknown[],
+  holdBook: null as null | Promise<void>,
 }));
 
 vi.mock('../app/desktop', () => ({ useDesktopShell: () => h.desktop }));
@@ -62,7 +63,10 @@ vi.mock('../api/client', () => {
   const send = (method: string) => vi.fn(async (path: string, body?: unknown) => answer(method, path, body));
   return {
     mediaUrl: (p: string) => `/api/v1${p}`, ApiError: class extends Error {},
-    getJson: vi.fn(async (path: string) => answer('GET', path)),
+    getJson: vi.fn(async (path: string) => {
+      if (path === '/book/b1' && h.holdBook) { const gate = h.holdBook; h.holdBook = null; await gate; }
+      return answer('GET', path);
+    }),
     postJson: send('POST'), postJsonLong: send('POST'), patchJson: send('PATCH'), putJson: send('PUT'),
     deleteJson: send('DELETE'), deleteJsonBody: send('DELETE'), postForm: vi.fn(),
   };
@@ -157,7 +161,7 @@ async function open(chapterId: string | null = 'ch-0', sceneId: string | null = 
 }
 
 beforeEach(() => {
-  h.desktop = false; h.calls = []; h.prepared = []; h.player = []; h.fail = null; h.wave = null;
+  h.desktop = false; h.calls = []; h.prepared = []; h.player = []; h.fail = null; h.wave = null; h.holdBook = null;
   h.book = book();
   bookIdSignal.value = 'b1';
   activateDraft('b1'); clearDraft(); resetEditorPlace(); promptLimit.value = undefined;
@@ -313,6 +317,8 @@ describe('requests', () => {
   it('opening with no position goes to the first element', async () => {
     const e = await open(null);
     expect(position.value).toMatchObject({ chapterId: '_pages', sceneId: 'pg-cover' });
+    // The book of that first element must be loaded, not just the position set.
+    expect(e.q('.edit-content').textContent).not.toContain('Позиция не выбрана');
     expect(e.take()).toMatchSnapshot();
     expect(e.html('.edit-page')).toMatchSnapshot('screen');
   });
@@ -394,6 +400,20 @@ describe('add and delete', () => {
     expect(e.take()).toMatchSnapshot('requests');
     expect(position.value).toMatchSnapshot('position');
     expect(document.querySelector('.modal')).toBeNull();
+  });
+
+  it('the add module dialog has no name field: POST …/units takes only id', async () => {
+    const e = await open();
+    await e.tab('unit');
+    await e.click('.edit-entity-table > button');
+    expect(document.querySelector('#structure-title')).toBeNull();
+    const editable = [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly);
+    expect(editable).toHaveLength(0);
+    expect(e.html('.modal')).toMatchSnapshot('dialog');
+    const buttons = [...document.querySelectorAll('.modal button')];
+    e.take();
+    await e.click(buttons[buttons.length - 1]);
+    expect(e.take()).toMatchSnapshot('requests');
   });
 
   it.each([
@@ -511,6 +531,90 @@ describe('navigation and timeline', () => {
       await e.tab('global');
       expect(scrolls).toMatchSnapshot();
     } finally { [...spies, rect].forEach((s) => s.mockRestore()); }
+  });
+});
+
+describe('fixes found before the split', () => {
+  it('a failed re-read after adding a location is shown', async () => {
+    const e = await open();
+    await e.tab('locations');
+    await e.click('.edit-entity-table > button');
+    for (const input of [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly)) await e.type(input, 'forest');
+    h.fail = (m, p) => (m === 'GET' && p === '/book/b1' ? new Error('нет связи') : null);
+    const buttons = [...document.querySelectorAll('.modal button')];
+    await e.click(buttons[buttons.length - 1]);
+    expect(e.q('.edit-error').textContent).toBe('Не удалось загрузить данные книги');
+  });
+
+  it('a failed re-read after changing a look is shown', async () => {
+    const e = await open();
+    await e.tab('scene');
+    h.fail = (m, p) => (m === 'GET' && p === '/book/b1' ? new Error('нет связи') : null);
+    await act(async () => { fireEvent.change(e.q('.edit-scene-looks select'), { target: { value: 'beard' } }); });
+    await settle();
+    expect(e.q('.edit-error').textContent).toBe('Не удалось загрузить данные книги');
+  });
+
+  it('a failed re-read after deleting the cover is shown', async () => {
+    const e = await open('_pages', 'pg-cover', 0);
+    h.fail = (m, p) => (m === 'GET' && p === '/book/b1' ? new Error('нет связи') : null);
+    await e.click('.cover-controls button.btn--danger');
+    const buttons = [...document.querySelectorAll('.modal button')];
+    await e.click(buttons[buttons.length - 1]);
+    expect(e.q('.edit-error').textContent).toBe('Не удалось загрузить данные книги');
+  });
+
+  it('leaving the editor stops the sound', async () => {
+    const audios: Array<Record<string, unknown>> = [];
+    vi.stubGlobal('Audio', class {
+      readyState = 1; duration = 3; currentTime = 0; paused = true; onended: null | (() => void) = null;
+      constructor(public src: string) { audios.push(this as never); }
+      play() { this.paused = false; return Promise.resolve(); }
+      pause() { this.paused = true; }
+      load() {} removeAttribute() { this.src = ''; } addEventListener() {} removeEventListener() {}
+    });
+    const e = await open();
+    await e.click('.edit-timeline__btn');
+    expect(audios[0].paused).toBe(false);
+    e.unmount();
+    expect(audios[0].paused).toBe(true);
+    expect(audios[0].src).toBe('');
+  });
+
+  it('closing the book during a load clears the progress bar', async () => {
+    let release = () => {};
+    h.holdBook = new Promise<void>((r) => { release = r; });
+    navigateTo({ chapterId: 'ch-0', sceneId: 'sc-1', unitId: null, chunkId: null, unitIndex: 1 });
+    const { container } = render(<EditPage />);
+    await wait(20);
+    expect(container.querySelector('.edit-content .progress')).toBeTruthy();
+    act(() => { bookIdSignal.value = ''; });
+    release();
+    await settle();
+    expect(container.querySelector('.edit-content .progress')).toBeNull();
+  });
+
+  it('the tab scroll buttons have translated labels', async () => {
+    const e = await open();
+    const labels = () => [...e.c.querySelectorAll('.edit-tabs__scroll')].map((b) => b.getAttribute('aria-label'));
+    expect(labels()).toEqual(['Прокрутить вкладки влево', 'Прокрутить вкладки вправо']);
+    e.unmount();
+    document.documentElement.setAttribute('lang', 'en');
+    const en = await open();
+    const enLabels = [...en.c.querySelectorAll('.edit-tabs__scroll')].map((b) => b.getAttribute('aria-label'));
+    expect(enLabels).toEqual(['Scroll tabs left', 'Scroll tabs right']);
+  });
+
+  it('the delete warning agrees with the gender of chapter and scene', async () => {
+    const e = await open();
+    await e.type(e.at('unit:ch-0/sc-1/iu0001|image.shot'), 'close');
+    await e.tab('chapter');
+    await e.click('.edit-card__head button');
+    expect(document.querySelector('.modal')!.textContent).toContain('правки в ней');
+    await e.click([...document.querySelectorAll('.modal button')].find((b) => b.textContent!.trim() === 'Отмена')!);
+    await e.tab('scene');
+    await e.click('.edit-card__head button');
+    expect(document.querySelector('.modal')!.textContent).toContain('правки в ней');
   });
 });
 

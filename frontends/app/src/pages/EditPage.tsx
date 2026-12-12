@@ -249,7 +249,7 @@ export function EditPage(props: { path?: string }) {
       ) : (<>
       {/* Property tabs with scroll indicators */}
       <div class="edit-tabs">
-        <button class="edit-tabs__scroll" type="button" aria-label="Scroll left" disabled={!canScrollLeft} style={{ opacity: canScrollLeft ? 1 : 0.3 }} onClick={() => scrollTabs(-1)}>
+        <button class="edit-tabs__scroll" type="button" aria-label={t('edit_tabs_scroll_left')} disabled={!canScrollLeft} style={{ opacity: canScrollLeft ? 1 : 0.3 }} onClick={() => scrollTabs(-1)}>
           <IconChevronLeft width={20} height={20} />
         </button>
         <div class="edit-tabs__scroll-x" ref={tabsScrollRef} onScroll={updateTabScrollIndicators}>
@@ -264,7 +264,7 @@ export function EditPage(props: { path?: string }) {
             </button>
           ))}
         </div>
-        <button class="edit-tabs__scroll" type="button" aria-label="Scroll right" disabled={!canScrollRight} style={{ opacity: canScrollRight ? 1 : 0.3 }} onClick={() => scrollTabs(1)}>
+        <button class="edit-tabs__scroll" type="button" aria-label={t('edit_tabs_scroll_right')} disabled={!canScrollRight} style={{ opacity: canScrollRight ? 1 : 0.3 }} onClick={() => scrollTabs(1)}>
           <IconChevronRight width={20} height={20} />
         </button>
       </div>

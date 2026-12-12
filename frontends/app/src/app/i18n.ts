@@ -975,6 +975,8 @@ const dict = {
     edit_carousel_title: 'Карусель изображений',
     edit_waveform_title: 'Waveform редактор',
     edit_collapse: 'Свернуть',
+    edit_tabs_scroll_left: 'Прокрутить вкладки влево',
+    edit_tabs_scroll_right: 'Прокрутить вкладки вправо',
     edit_expand: 'Развернуть',
     edit_close: 'Закрыть',
     // Desktop editor header + draft protection (Phase 5, plan §5.2)
@@ -998,6 +1000,7 @@ const dict = {
     draft_prompt_too_long: 'слишком длинный текст: {0} из {1} символов',
     draft_look_patch_no_hero: 'укажите id персонажа',
     draft_delete_warning: 'Несохранённые правки в нём тоже пропадут: {0}.',
+    draft_delete_warning_f: 'Несохранённые правки в ней тоже пропадут: {0}.',
     draft_leave_title: 'Несохранённые правки',
     draft_leave_text: 'В открытой книге не сохранено полей: {0}. Сохранить перед тем, как продолжить?',
     draft_discard: 'Не сохранять',
@@ -2151,6 +2154,8 @@ const dict = {
     edit_carousel_title: 'Image Carousel',
     edit_waveform_title: 'Waveform Editor',
     edit_collapse: 'Collapse',
+    edit_tabs_scroll_left: 'Scroll tabs left',
+    edit_tabs_scroll_right: 'Scroll tabs right',
     edit_expand: 'Expand',
     edit_close: 'Close',
     // Desktop editor header + draft protection (Phase 5, plan §5.2)
@@ -2174,6 +2179,7 @@ const dict = {
     draft_prompt_too_long: 'the text is too long: {0} of {1} characters',
     draft_look_patch_no_hero: 'enter the character id',
     draft_delete_warning: 'Its unsaved edits will be lost too: {0}.',
+    draft_delete_warning_f: 'Its unsaved edits will be lost too: {0}.',
     draft_leave_title: 'Unsaved edits',
     draft_leave_text: 'The open book has unsaved fields: {0}. Save before going on?',
     draft_discard: 'Do not save',
