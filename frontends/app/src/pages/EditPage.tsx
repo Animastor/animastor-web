@@ -41,7 +41,7 @@ import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { tapeImageUrl, tapeItemLabel, unitId } from '../features/editor/carousel/tapeItem';
 import { DraftStatus, SaveResult } from '../features/editor/DraftControls';
-import { LOCATION_ENV_KEYS, bookLocations, findScene, parseTarget, targets } from '../features/editor/draftFields';
+import { findScene, parseTarget, targets } from '../features/editor/draftFields';
 import { bookWrites, saveDraft, saving } from '../features/editor/draftSave';
 import {
   countTargets, draftBook, draftCount, dropTargets, markBookStale, promptLimit, reconcileDraft,
@@ -50,11 +50,11 @@ import { editorTab, openHeroId } from '../features/editor/editorPlace';
 import { AUDIO_TAB, CHAPTER_TAB, GLOBAL_TAB, HEROES_TAB, LOCATIONS_TAB, SCENE_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
 import { AudioFields } from '../features/editor/fields/AudioFields';
 import { ChapterFields } from '../features/editor/fields/ChapterFields';
-import { InputCard, draftKey } from '../features/editor/fields/InputCard';
+import { GlobalFields } from '../features/editor/fields/GlobalFields';
 import type { FieldForm } from '../features/editor/fields/InputCard';
+import { LocationsFields } from '../features/editor/fields/LocationsFields';
 import { SceneFields } from '../features/editor/fields/SceneFields';
 import { UnitFields } from '../features/editor/fields/UnitFields';
-import { readonlyField, sectionLabel } from '../features/editor/fields/parts';
 import { structureTargets } from '../features/editor/structureTarget';
 import type { StructureDeleteTarget } from '../features/editor/structureTarget';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
@@ -68,7 +68,7 @@ import { navigateTo, position as positionSignal } from '../state/positionStore';
 import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
 import { bookResource, emitLocal, onResourceInvalidated } from '../state/resourceInvalidations';
 import { resilientReload, sharedRecovery } from '../state/resilientReloader';
-import { Waveform, DeleteConfirmDialog, ENTITY_SCHEMAS, EntityAddButton, EntityDeleteButton, EntityEditorDialog, StructureAddDialog, chapterId as genChapterId, sceneId as genSceneId, unitId as genUnitId } from '@animastor/web-editor';
+import { Waveform, DeleteConfirmDialog, ENTITY_SCHEMAS, EntityAddButton, EntityEditorDialog, StructureAddDialog, chapterId as genChapterId, sceneId as genSceneId, unitId as genUnitId } from '@animastor/web-editor';
 import type { EntityKind, StructureKind, StructureParentOption } from '@animastor/web-editor';
 import { editorPorts } from '../app/editorAdapters';
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconClose, IconImageOff, IconPlay, IconReset, IconSave, IconStop } from '../app/icons';
@@ -1133,10 +1133,6 @@ export function EditPage(props: { path?: string }) {
 
   const askDeleteStructure = (target: StructureDeleteTarget): void => { setEntityError(null); setStructureDelete(target); };
   const form: FieldForm = { isDesktop, areaFields: areaFields.current };
-  const inputCard = (target: string, field: string, server: string, opts: { maxLength?: number } = {}): JSX.Element => (
-    <InputCard key={draftKey(target, field)} form={form} target={target} field={field} server={server} maxLength={opts.maxLength} />
-  );
-
   // «Where the look is in effect» → open that chapter / scene on the Scene tab
   // (sceneId null — the first scene of the chapter). The position observer
   // reloads the editor onto it, exactly like a tap in the Navigator.
@@ -1171,83 +1167,19 @@ export function EditPage(props: { path?: string }) {
     />
   );
 
-  const buildLocationsFields = (): JSX.Element[] => {
-    const entries = Object.entries(bookLocations(bookData));
-    if (entries.length === 0) {
-      return [<div class="edit-empty-inline" key="empty">{t('edit_no_locations')}</div>];
-    }
-    return entries.map(([locId, loc]) => {
-      const target = targets.location(locId);
-      const env = loc?.environment;
-      const out: JSX.Element[] = [];
-      out.push(
-        <div class="edit-card" key={locId}>
-          <div class="edit-card__head">
-            <EntityDeleteButton ports={editorPorts} onClick={() => { setEntityError(null); setDeleteTarget({ kind: 'location', id: locId }); }} />
-            <span class="edit-card__title">{locId}</span>
-          </div>
-          {inputCard(target, 'name', loc?.name ?? '')}
-          {inputCard(target, 'description', loc?.description ?? '')}
-          <div class="edit-section">{t('field_environment')}</div>
-          {LOCATION_ENV_KEYS.map((k) => inputCard(target, `environment.${k}`, env?.[k] ?? ''))}
-        </div>
-      );
-      return <div key={locId}>{out}</div>;
-    });
-  };
-
-  const buildGlobalFields = (): JSX.Element[] => {
-    const manifest = bookData?.manifest;
-    const bookMeta = bookData?.book;
-    const bible = bookData?.bible;
-    const out: JSX.Element[] = [];
-    out.push(sectionLabel(t('field_book_id')));
-    if (manifest) {
-      out.push(readonlyField(t('field_book_id'), manifest.book_id ?? '—'));
-      out.push(readonlyField(t('field_vbook_version'), manifest.vbook_version ?? '—'));
-      out.push(readonlyField(t('field_created_at'), manifest.created_at ?? '—'));
-    } else {
-      out.push(readonlyField(t('field_book_id'), bookMeta?.book_id ?? '—'));
-    }
-    out.push(sectionLabel(t('edit_tabs_global_book')));
-    const bookValues: Record<string, string> = {
-      title: bookMeta?.title ?? '',
-      author: bookMeta?.author ?? '',
-      language: bookMeta?.language ?? '',
-    };
-    ['title', 'author', 'language'].forEach((key) => {
-      out.push(inputCard(targets.book, key, bookValues[key] ?? ''));
-    });
-    // VBook 5: the cover is a page — add (title, author) / delete with a confirmation
-    out.push(sectionLabel(t('cover_section')));
-    out.push(
-      <CoverControls key="cover-controls" bookId={bookIdSignal.value} cover={bookMeta?.cover ?? null}
-        defaultTitle={bookMeta?.title ?? ''} defaultAuthor={bookMeta?.author ?? ''}
-        onChanged={reloadAfterPageChange}
-        onOpenCover={(pageId) => navigateTo({ chapterId: PAGES_CHAPTER, sceneId: pageId, unitId: null, unitIndex: 0 })} />
-    );
-    out.push(sectionLabel(t('edit_tabs_global_world')));
-    [
-      ['country', bible?.country ?? ''],
-      ['epoch', bible?.epoch ?? ''],
-      ['render_style', bible?.render_rules?.style ?? ''],
-      ['lighting_default', bible?.render_rules?.lighting_default ?? ''],
-    ].forEach(([key, value]) => {
-      out.push(inputCard(targets.book, key, value));
-    });
-    out.push(sectionLabel(t('edit_section_audio')));
-    out.push(inputCard(targets.book, 'narration_voice', bookMeta?.defaults?.narration_voice ?? ''));
-    return out;
-  };
-
   // ── Tab content (rebuildContent) ──
   const renderContent = (): JSX.Element => {
     if (tab === CHAPTER_TAB) return (
       <ChapterFields form={form} bookId={bookIdSignal.value} chapter={chapters[currentChIndex]} onDelete={askDeleteStructure} onChanged={reloadAfterPageChange} />
     );
     if (tab === HEROES_TAB) return buildHeroesPanel();
-    if (tab === LOCATIONS_TAB) return <>{buildLocationsFields()}</>;
-    if (tab === GLOBAL_TAB) return <>{buildGlobalFields()}</>;
+    if (tab === LOCATIONS_TAB) return (
+      <LocationsFields form={form} bookData={bookData} onDelete={(id) => { setEntityError(null); setDeleteTarget({ kind: 'location', id }); }} />
+    );
+    if (tab === GLOBAL_TAB) return (
+      <GlobalFields form={form} bookId={bookIdSignal.value} bookData={bookData} onChanged={reloadAfterPageChange}
+        onOpenCover={(id) => navigateTo({ chapterId: PAGES_CHAPTER, sceneId: id, unitId: null, unitIndex: 0 })} />
+    );
     const sc = currentScene();
     if (!sc) return <div class="edit-empty-inline" />;
     if (tab === SCENE_TAB) return (
