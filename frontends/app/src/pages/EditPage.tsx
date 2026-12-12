@@ -28,8 +28,8 @@ import { useSignal } from '@preact/signals';
 import { deleteJson, getJson, mediaUrl, postJson, putJson } from '../api/client';
 import { HeroesPanel } from '../features/heroes/HeroesPanel';
 import { assignLook } from '../features/heroes/heroApi';
-import { BASE_LOOK, findLook, orderHeroes, resolveLook, unsupportedVbook } from '../features/heroes/heroModel';
-import { BookProblems, UnsupportedBook } from '../features/heroes/BookProblems';
+import { unsupportedVbook } from '../features/heroes/heroModel';
+import { UnsupportedBook } from '../features/heroes/BookProblems';
 import type { UnsupportedVbook } from '../features/heroes/heroModel';
 import type {
   AppConfig, BookData, BookScene, SceneTiming, WaveformData,
@@ -41,10 +41,10 @@ import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { tapeImageUrl, tapeItemLabel, unitId } from '../features/editor/carousel/tapeItem';
 import { DraftStatus, SaveResult } from '../features/editor/DraftControls';
-import { LOCATION_ENV_KEYS, bookLocations, findScene, parseTarget, readField, targets } from '../features/editor/draftFields';
+import { LOCATION_ENV_KEYS, bookLocations, findScene, parseTarget, targets } from '../features/editor/draftFields';
 import { bookWrites, saveDraft, saving } from '../features/editor/draftSave';
 import {
-  countTargets, draftBook, draftCount, dropTargets, fieldValue, markBookStale, promptLimit, reconcileDraft,
+  countTargets, draftBook, draftCount, dropTargets, markBookStale, promptLimit, reconcileDraft,
 } from '../features/editor/draftStore';
 import { editorTab, openHeroId } from '../features/editor/editorPlace';
 import { AUDIO_TAB, CHAPTER_TAB, GLOBAL_TAB, HEROES_TAB, LOCATIONS_TAB, SCENE_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
@@ -52,11 +52,11 @@ import { AudioFields } from '../features/editor/fields/AudioFields';
 import { ChapterFields } from '../features/editor/fields/ChapterFields';
 import { InputCard, draftKey } from '../features/editor/fields/InputCard';
 import type { FieldForm } from '../features/editor/fields/InputCard';
+import { SceneFields } from '../features/editor/fields/SceneFields';
 import { UnitFields } from '../features/editor/fields/UnitFields';
 import { readonlyField, sectionLabel } from '../features/editor/fields/parts';
 import { structureTargets } from '../features/editor/structureTarget';
 import type { StructureDeleteTarget } from '../features/editor/structureTarget';
-import { SceneLookPatch } from '../features/editor/SceneLookPatch';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
 import { t, tf } from '../app/i18n';
 import { navigate } from '../app/router';
@@ -783,12 +783,6 @@ export function EditPage(props: { path?: string }) {
     if (issues[0]) openPlaceRef.current(issues[0].key, issues[0].field);
   }, []);
 
-  // «Не более N — участники сцены» of the look blocks; null — no participants.
-  const lookPatchLimit = (sc: BookScene, target: string): number | null => {
-    const raw = fieldValue(target, 'participants', readField(sc, 'participants')).trim();
-    return raw ? raw.split(',').filter((x) => x.trim() !== '').length : null;
-  };
-
   // ── Ctrl/Cmd+S — desktop editor save (plan §5.2): the same explicit save
   //    path, triggered from the keyboard when a draft is dirty. Works on all
   //    desktop widths; harmless on touch where the shortcut rarely fires.
@@ -1143,50 +1137,9 @@ export function EditPage(props: { path?: string }) {
     <InputCard key={draftKey(target, field)} form={form} target={target} field={field} server={server} maxLength={opts.maxLength} />
   );
 
-  const buildSceneFields = (sc: BookScene): JSX.Element[] => {
-    const out: JSX.Element[] = [];
-    const scId = sc.scene_id;
-    const chId = chapters[currentChIndex]?.chapter_id;
-    if (scId && chId) {
-      out.push(
-        <div class="edit-card__head" key="scene-head">
-          <EntityDeleteButton ports={editorPorts} onClick={() => { setEntityError(null); setStructureDelete({ kind: 'scene', chapterId: chId, sceneId: scId, id: scId }); }} />
-          <span class="edit-card__title">{scId}</span>
-        </div>
-      );
-    }
-    // unknown_participant (owner 18.11): the book's problem list with links to its scenes
-    out.push(
-      <BookProblems key="book-problems" issues={bookData?.hero_issues} currentChapterId={chId} currentSceneId={scId}
-        sceneLabel={sceneLinkLabel} onOpenScene={(c, s) => goToSceneFromHero(c, s)} />
-    );
-    out.push(sectionLabel(t('edit_section_scene_general')));
-    out.push(readonlyField('scene_id', sc.scene_id ?? '—'));
-    if (!scId || !chId) return out;
-    const target = targets.scene(chId, scId);
-    ['scene_title', 'type', 'style'].forEach((key) => { out.push(inputCard(target, key, readField(sc, key))); });
-    out.push(sectionLabel(t('edit_section_scene_characters')));
-    out.push(inputCard(target, 'participants', readField(sc, 'participants')));
-    const sceneLooks = buildSceneLooks(sc);
-    if (sceneLooks) out.push(sceneLooks);
-    out.push(<SceneLookPatch key={`look-patch:${target}`} target={target} scene={sc} limit={lookPatchLimit(sc, target)} />);
-    out.push(sectionLabel(t('edit_section_scene_location')));
-    ['location.id', 'env.time', 'env.lighting', 'env.weather', 'env.mood', 'env.atmosphere', 'env.country', 'env.epoch'].forEach((key) => {
-      out.push(inputCard(target, key, readField(sc, key)));
-    });
-    return out;
-  };
-
   // «Where the look is in effect» → open that chapter / scene on the Scene tab
   // (sceneId null — the first scene of the chapter). The position observer
   // reloads the editor onto it, exactly like a tap in the Navigator.
-  const sceneLinkLabel = (chapterId: string, sceneId: string): string => {
-    const ch = chapters.find((c) => c.chapter_id === chapterId);
-    const sc = ch?.scenes?.find((s) => s.scene_id === sceneId);
-    const chName = ch?.display_label || ch?.title || chapterId;
-    return `${chName} · ${sc?.scene_title || sceneId}`;
-  };
-
   const goToSceneFromHero = (chapterId: string, sceneId: string | null): void => {
     const ch = chapters.find((c) => c.chapter_id === chapterId);
     const sc = sceneId ? ch?.scenes?.find((s) => s.scene_id === sceneId) : ch?.scenes?.[0];
@@ -1195,42 +1148,13 @@ export function EditPage(props: { path?: string }) {
     setTab(SCENE_TAB);
   };
 
-  // Scene tab — the look of every participant that has looks: «as in the
-  // chapter» / base / a named look. An immediate action (POST /looks/assign),
-  // not part of the scene draft.
-  const buildSceneLooks = (sc: BookScene): JSX.Element | null => {
-    const ch = chapters[currentChIndex];
-    const chId = ch?.chapter_id;
-    const scId = sc.scene_id;
-    const withLooks = orderHeroes(bookData?.heroes).filter((h) => (sc.participants ?? []).includes(h.id) && h.passport && (h.looks ?? []).length > 0);
-    if (!chId || !scId || withLooks.length === 0) return null;
-    return (
-      <div class="edit-scene-looks" key="scene-looks">
-        {withLooks.map((h) => {
-          const inherited = resolveLook(h, ch, null);
-          const inheritedName = inherited && inherited.look_id !== BASE_LOOK ? (findLook(h, inherited.look_id)?.label ?? inherited.look_id) : t('look_base');
-          return (
-            <label class="edit-field" key={h.id}>
-              <span class="edit-field__label">{tf('scene_look_label', h.name || h.id)}</span>
-              <select class="select" value={sc.looks?.[h.id] ?? ''} disabled={entityBusy}
-                onChange={(e) => {
-                  const value = (e.target as HTMLSelectElement).value;
-                  setEntityBusy(true);
-                  setErrorText(null);
-                  void assignLook(bid, h.id, value === '' ? null : value, { chapters: [], scenes: [{ chapter_id: chId, scene_id: scId }] })
-                    .then(() => refreshBook())
-                    .catch((err) => setErrorText((err as Error).message))
-                    .finally(() => setEntityBusy(false));
-                }}>
-                <option value="">{tf('scene_look_inherit', inheritedName)}</option>
-                <option value={BASE_LOOK}>{t('look_base')}</option>
-                {(h.looks ?? []).map((l) => <option key={l.id} value={l.id}>{l.label || l.id}</option>)}
-              </select>
-            </label>
-          );
-        })}
-      </div>
-    );
+  const assignSceneLook = (chapterId: string, sceneId: string, heroId: string, lookId: string | null): void => {
+    setEntityBusy(true);
+    setErrorText(null);
+    void assignLook(bid, heroId, lookId, { chapters: [], scenes: [{ chapter_id: chapterId, scene_id: sceneId }] })
+      .then(() => refreshBook())
+      .catch((err) => setErrorText((err as Error).message))
+      .finally(() => setEntityBusy(false));
   };
 
   // Heroes tab — grid of hero cards + the hero sheet (features/heroes). It
@@ -1326,7 +1250,10 @@ export function EditPage(props: { path?: string }) {
     if (tab === GLOBAL_TAB) return <>{buildGlobalFields()}</>;
     const sc = currentScene();
     if (!sc) return <div class="edit-empty-inline" />;
-    if (tab === SCENE_TAB) return <>{buildSceneFields(sc)}</>;
+    if (tab === SCENE_TAB) return (
+      <SceneFields form={form} bookData={bookData} chapter={chapters[currentChIndex]} scene={sc} looksBusy={entityBusy}
+        onAssignLook={assignSceneLook} onDelete={askDeleteStructure} onOpenScene={goToSceneFromHero} />
+    );
     if (tab === AUDIO_TAB) return (
       <AudioFields form={form} bookId={bookIdSignal.value} chapterId={chapters[currentChIndex]?.chapter_id} scene={sc} onChanged={reloadAfterPageChange} />
     );
