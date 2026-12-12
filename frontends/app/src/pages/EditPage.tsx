@@ -41,8 +41,7 @@ import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { tapeImageUrl, tapeItemLabel, unitId } from '../features/editor/carousel/tapeItem';
 import { DraftStatus, SaveResult } from '../features/editor/DraftControls';
-import { LOCATION_ENV_KEYS, bookLocations, findScene, parseTarget, readField, readUnitField, targets } from '../features/editor/draftFields';
-import { fieldLabel } from '../features/editor/draftLabels';
+import { LOCATION_ENV_KEYS, bookLocations, findScene, parseTarget, readField, targets } from '../features/editor/draftFields';
 import { bookWrites, saveDraft, saving } from '../features/editor/draftSave';
 import {
   countTargets, draftBook, draftCount, dropTargets, fieldValue, markBookStale, promptLimit, reconcileDraft,
@@ -53,10 +52,10 @@ import { AudioFields } from '../features/editor/fields/AudioFields';
 import { ChapterFields } from '../features/editor/fields/ChapterFields';
 import { InputCard, draftKey } from '../features/editor/fields/InputCard';
 import type { FieldForm } from '../features/editor/fields/InputCard';
+import { UnitFields } from '../features/editor/fields/UnitFields';
 import { readonlyField, sectionLabel } from '../features/editor/fields/parts';
 import { structureTargets } from '../features/editor/structureTarget';
 import type { StructureDeleteTarget } from '../features/editor/structureTarget';
-import { FullTextNotice } from '../features/editor/FullTextNotice';
 import { SceneLookPatch } from '../features/editor/SceneLookPatch';
 import { CoverControls, PageEditor, RebuildTitleButton } from '../features/pages/PageEditor';
 import { t, tf } from '../app/i18n';
@@ -72,7 +71,7 @@ import { resilientReload, sharedRecovery } from '../state/resilientReloader';
 import { Waveform, DeleteConfirmDialog, ENTITY_SCHEMAS, EntityAddButton, EntityDeleteButton, EntityEditorDialog, StructureAddDialog, chapterId as genChapterId, sceneId as genSceneId, unitId as genUnitId } from '@animastor/web-editor';
 import type { EntityKind, StructureKind, StructureParentOption } from '@animastor/web-editor';
 import { editorPorts } from '../app/editorAdapters';
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconClock, IconClose, IconImageOff, IconPlay, IconReset, IconSave, IconStop } from '../app/icons';
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconClose, IconImageOff, IconPlay, IconReset, IconSave, IconStop } from '../app/icons';
 
 export function EditPage(props: { path?: string }) {
   void props;
@@ -1178,64 +1177,6 @@ export function EditPage(props: { path?: string }) {
     return out;
   };
 
-  const fullTextNotice = (sc: BookScene): JSX.Element => {
-    const chId = chapters[currentChIndex]?.chapter_id ?? '';
-    return <FullTextNotice key={`full-text:${chId}/${sc.scene_id}`} bookId={bookIdSignal.value} chapterId={chId} scene={sc} onChanged={reloadAfterPageChange} />;
-  };
-
-  const buildUnitFields = (sc: BookScene): JSX.Element[] => {
-    const units = sc.units ?? [];
-    const idx = Math.max(0, Math.min(positionSignal.value.unitIndex, units.length - 1));
-    const u = units[idx];
-    if (!u) return [];
-    const out: JSX.Element[] = [];
-    // Counter on the left, duration on the right — balanced section header.
-    // Duration = the current unit's timing (end − start); this builder re-runs
-    // on every render, so it tracks waveform drags live.
-    const unitTiming = timingDataRef.current?.units?.[idx];
-    // Match the waveform labels exactly (they truncate tenths — formatMs uses
-    // Math.floor(ms % 1000 / 100)), so the header duration equals what the
-    // user reads as end − start on the waveform. Rounding here caused a 0.1 gap.
-    const durTenths = unitTiming
-      ? Math.max(0, Math.floor((unitTiming.end_ms ?? 0) / 100) - Math.floor((unitTiming.start_ms ?? 0) / 100))
-      : 0;
-    out.push(
-      <div class="edit-section edit-section--row">
-        <span class="edit-section__label">
-          <span class="edit-section__delete">
-            <EntityDeleteButton ports={editorPorts} onClick={() => {
-              setEntityError(null);
-              const chId = chapters[currentChIndex]?.chapter_id;
-              const scId = currentScene()?.scene_id;
-              if (chId && scId && u.id) setStructureDelete({ kind: 'unit', chapterId: chId, sceneId: scId, id: u.id });
-            }} />
-          </span>
-          {tf('edit_unit_label', idx + 1, units.length)}
-        </span>
-        <span class="edit-section__meta">
-          <IconClock width={14} height={14} />
-          {tf('edit_unit_duration', (durTenths / 10).toFixed(1))}
-        </span>
-      </div>
-    );
-    out.push(readonlyField('id', u.id ?? ''));
-    out.push(readonlyField(t('field_type'), u.type ?? ''));
-    const chId = chapters[currentChIndex]?.chapter_id;
-    // A unit without an id cannot be addressed: its fields would land in the scene.
-    const target = chId && sc.scene_id && u.id ? targets.unit(chId, sc.scene_id, u.id) : null;
-    const field = (key: string, maxLength?: number): JSX.Element => target
-      ? inputCard(target, key, readUnitField(u, key), { maxLength })
-      : readonlyField(fieldLabel('unit:', key), readUnitField(u, key));
-    out.push(field('text'), fullTextNotice(sc));
-    out.push(sectionLabel(t('edit_section_audio')));
-    out.push(field('audio.speaker'), field('audio.text'));
-    out.push(sectionLabel(t('edit_section_image')));
-    out.push(field('image.shot'), field('image.prompt', promptLimit.value), field('image.negative'));
-    out.push(sectionLabel(t('edit_section_video')));
-    out.push(field('video.action', promptLimit.value));
-    return out;
-  };
-
   // «Where the look is in effect» → open that chapter / scene on the Scene tab
   // (sceneId null — the first scene of the chapter). The position observer
   // reloads the editor onto it, exactly like a tap in the Navigator.
@@ -1389,7 +1330,10 @@ export function EditPage(props: { path?: string }) {
     if (tab === AUDIO_TAB) return (
       <AudioFields form={form} bookId={bookIdSignal.value} chapterId={chapters[currentChIndex]?.chapter_id} scene={sc} onChanged={reloadAfterPageChange} />
     );
-    return <>{buildUnitFields(sc)}</>;
+    return (
+      <UnitFields form={form} bookId={bookIdSignal.value} chapterId={chapters[currentChIndex]?.chapter_id} scene={sc}
+        unitIndex={positionSignal.value.unitIndex} timings={timingDataRef.current} onDelete={askDeleteStructure} onChanged={reloadAfterPageChange} />
+    );
   };
 
   // ── Page panel — stands where the property tabs are for a scene unit ──
