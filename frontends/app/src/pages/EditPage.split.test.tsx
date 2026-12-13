@@ -390,11 +390,16 @@ describe('requests', () => {
 });
 
 describe('add and delete', () => {
+  // Chapters — in «Глава» (П8), units and scenes — «⋮» of the current card (§5).
+  const choose = async (e: Awaited<ReturnType<typeof open>>, action: string) => {
+    if (action.endsWith('chapter')) await e.tab('chapter');
+    else { await e.close(); await e.click('.card-menu__button'); }
+    await e.click(`[data-action="${action}"]`);
+  };
+
   it.each(['chapter', 'scene', 'unit', 'locations'] as const)('the add dialog of «%s»', async (name) => {
-    h.desktop = true;
     const e = await open();
-    await e.tab(name);
-    await e.click(name === 'locations' ? '.book-screen__add' : '.edit-entity-table > button');
+    if (name === 'locations') { await e.tab(name); await e.click('.book-screen__add'); } else await choose(e, `add-${name}`);
     expect(e.html('.modal')).toMatchSnapshot('dialog');
     const inputs = [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly);
     for (const [i, el] of inputs.entries()) await type(el, i === 0 && name === 'locations' ? 'forest' : 'Новое');
@@ -407,10 +412,8 @@ describe('add and delete', () => {
   });
 
   it('the add module dialog has no name field: POST …/units takes only id', async () => {
-    h.desktop = true;
     const e = await open();
-    await e.tab('unit');
-    await e.click('.edit-entity-table > button');
+    await choose(e, 'add-unit');
     expect(document.querySelector('#structure-title')).toBeNull();
     const editable = [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly);
     expect(editable).toHaveLength(0);
@@ -421,15 +424,15 @@ describe('add and delete', () => {
     expect(e.take()).toMatchSnapshot('requests');
   });
 
-  it.each([
-    ['chapter', '.edit-card__head button'], ['scene', '.edit-card__head button'],
-    ['unit', '.edit-section__delete button'], ['locations', '.book-screen .edit-card__head button'],
-  ] as const)('the delete dialog of «%s»', async (name, button) => {
+  it.each(['chapter', 'scene', 'unit', 'locations'] as const)('the delete dialog of «%s»', async (name) => {
+    if (name === 'scene') {
+      const ch = (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!;
+      ch.scenes!.push({ scene_id: 'sc-9', units: [{ id: 'iu0000', text: 'ещё' }] } as never);
+    }
     const e = await open();
     await e.put(`${U}|image.shot`, 'close');
     await e.put('location:park|name', 'Сад');
-    if (name !== 'locations') await e.tab(name);
-    await e.click(button);
+    if (name === 'locations') await e.click('.book-screen .edit-card__head button'); else await choose(e, `delete-${name}`);
     expect(e.html('.modal')).toMatchSnapshot('dialog');
     const buttons = () => [...document.querySelectorAll('.modal button')];
     h.fail = (m) => (m === 'DELETE' ? Object.assign(new Error('отказ'), { status: 409 }) : null);
@@ -515,29 +518,6 @@ describe('navigation and timeline', () => {
     expect(negative.value).toBe('crowd');
     expect(e.take()).toMatchSnapshot();
   });
-
-  it('the tab strip: the arrows scroll, the selected tab is centred', async () => {
-    const scrolls: unknown[] = [];
-    Element.prototype.scrollBy = function (o: unknown) { scrolls.push(['by', o]); } as never;
-    Element.prototype.scrollTo = function (o: unknown) { scrolls.push(['to', o]); } as never;
-    const size = (name: string, of: (el: Element) => number) => vi.spyOn(HTMLElement.prototype, name as never, 'get').mockImplementation(function (this: Element) { return of(this); } as never);
-    const strip = (el: Element) => el.classList.contains('edit-tabs__scroll-x');
-    const spies = [size('clientWidth', (el) => (strip(el) ? 300 : 0)), size('scrollWidth', (el) => (strip(el) ? 700 : 0)), size('offsetWidth', () => 100)];
-    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      const i = [...(this.parentElement?.children ?? [])].indexOf(this);
-      return { left: this.classList.contains('edit-tabs__item') ? i * 100 : 0 } as DOMRect;
-    });
-    try {
-      h.desktop = true;
-      const e = await open();
-      const arrows = () => [...e.c.querySelectorAll('.edit-tabs__scroll')].map((b) => (b as HTMLButtonElement).disabled);
-      scrolls.push(arrows());
-      await e.click(e.c.querySelectorAll('.edit-tabs__scroll')[1]);
-      await e.tab('audio');
-      await e.tab('chapter');
-      expect(scrolls).toMatchSnapshot();
-    } finally { [...spies, rect].forEach((s) => s.mockRestore()); }
-  });
 });
 
 describe('fixed bugs', () => {
@@ -602,28 +582,31 @@ describe('fixed bugs', () => {
     expect(container.querySelector('.edit-quick .progress')).toBeNull();
   });
 
-  it('the tab scroll buttons have translated labels', async () => {
-    h.desktop = true;
-    const e = await open();
-    const labels = () => [...e.c.querySelectorAll('.edit-tabs__scroll')].map((b) => b.getAttribute('aria-label'));
-    expect(labels()).toEqual(['Прокрутить вкладки влево', 'Прокрутить вкладки вправо']);
-    e.unmount();
-    document.documentElement.setAttribute('lang', 'en');
-    const en = await open();
-    const enLabels = [...en.c.querySelectorAll('.edit-tabs__scroll')].map((b) => b.getAttribute('aria-label'));
-    expect(enLabels).toEqual(['Scroll tabs left', 'Scroll tabs right']);
-  });
-
   it('the delete warning agrees with the gender of chapter and scene', async () => {
+    (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes!.push({ scene_id: 'sc-9', units: [] } as never);
     const e = await open();
     await e.put(`${U}|image.shot`, 'close');
     await e.tab('chapter');
-    await e.click('.edit-card__head button');
+    await e.click('[data-action="delete-chapter"]');
     expect(document.querySelector('.modal')!.textContent).toContain('правки в ней');
-    await e.click([...document.querySelectorAll('.modal button')].find((b) => b.textContent!.trim() === 'Отмена')!);
-    await e.tab('scene');
-    await e.click('.edit-card__head button');
+    await e.press('Отмена');
+    await e.close();
+    await e.click('.card-menu__button');
+    await e.click('[data-action="delete-scene"]');
     expect(document.querySelector('.modal')!.textContent).toContain('правки в ней');
+  });
+
+  it('bug 7: the book re-read under the open dialog — the chapter is cleared with the scenes it has now', async () => {
+    const e = await open();
+    await e.tab('chapter');
+    await e.click('[data-action="delete-chapter"]');
+    (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes!.push({ scene_id: 'sc-9', units: [] } as never);
+    await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); });
+    await settle();
+    h.player = [];
+    const buttons = [...document.querySelectorAll('.modal button')];
+    await e.click(buttons[buttons.length - 1]);
+    expect(h.player).toContainEqual(['chapter', 'ch-0', ['sc-1', 'sc-9'], 'build_b1']);
   });
 });
 

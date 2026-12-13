@@ -48,7 +48,7 @@ export function InputCard({ form, target, field, server, maxLength, hideLabel, a
       {useTextarea ? (
         <textarea
           class="edit-field__input edit-field__input--area"
-          rows={isPromptEditor ? 8 : 4}
+          rows={4}
           maxLength={maxLength}
           data-draft-key={key}
           aria-label={ariaLabel}

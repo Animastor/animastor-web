@@ -17,10 +17,10 @@ import { getJson } from '../api/client';
 import type { BookData } from '../api/models';
 import { hasPlaybackElements } from '../api/models';
 import { useDesktopShell } from './desktop';
+import { useDesktopPanelPrefs } from './panelPrefs';
 import { navigatorPorts } from './navigatorAdapters';
 import { filePorts, OPEN_FILE_EVENT } from './fileAdapters';
 
-const DESKTOP_PANEL_PREFS_KEY = 'animastor_desktop_panels';
 
 // AI helper bubble (onboarding): shared by the mobile Toolbar and the desktop
 // header. Shown once after creating a blank book (editor opened); dismissed by
@@ -32,28 +32,6 @@ function aiBubbleDismissed(): boolean {
 function dismissAiBubble(): void {
   try { sessionStorage.setItem(AI_BUBBLE_DISMISSED, '1'); } catch { /* ignore */ }
   blankBookJustCreated.value = false;
-}
-
-interface DesktopPanelPrefs {
-  filePanelCollapsed: boolean;
-  navigatorPanelCollapsed: boolean;
-}
-
-function readDesktopPanelPrefs(): DesktopPanelPrefs {
-  const fallback: DesktopPanelPrefs = { filePanelCollapsed: false, navigatorPanelCollapsed: false };
-  try {
-    const value = JSON.parse(localStorage.getItem(DESKTOP_PANEL_PREFS_KEY) || '{}') as Partial<DesktopPanelPrefs>;
-    return {
-      filePanelCollapsed: value.filePanelCollapsed === true,
-      navigatorPanelCollapsed: value.navigatorPanelCollapsed === true,
-    };
-  } catch {
-    return fallback;
-  }
-}
-
-function writeDesktopPanelPrefs(prefs: DesktopPanelPrefs): void {
-  try { localStorage.setItem(DESKTOP_PANEL_PREFS_KEY, JSON.stringify(prefs)); } catch { /* storage may be unavailable */ }
 }
 
 export function AppShell({ children }: { children: JSX.Element }) {
@@ -92,9 +70,7 @@ export function AppShell({ children }: { children: JSX.Element }) {
 }
 
 function DesktopWorkspace({ path, isSecondary, children }: { path: string; isSecondary: boolean; children: JSX.Element }) {
-  const [panelPrefs, setPanelPrefs] = useState<DesktopPanelPrefs>(readDesktopPanelPrefs);
-  const { filePanelCollapsed, navigatorPanelCollapsed } = panelPrefs;
-  useEffect(() => { writeDesktopPanelPrefs(panelPrefs); }, [panelPrefs]);
+  const [{ filePanelCollapsed, navigatorPanelCollapsed }, setPanelPrefs] = useDesktopPanelPrefs(path);
   // Panel routes (/file, /navigate) are side wings in the desktop shell — the
   // central workspace must always be one of the three work screens (Генератор /
   // Плеер / Редактор), never a duplicate of a wing. When the route lands on a
@@ -233,7 +209,7 @@ function DesktopWorkspace({ path, isSecondary, children }: { path: string; isSec
               aria-label={filePanelCollapsed ? t('edit_expand') : t('edit_collapse')}
               title={filePanelCollapsed ? t('edit_expand') : t('edit_collapse')}
               aria-expanded={!filePanelCollapsed}
-              onClick={() => setPanelPrefs((prefs) => ({ ...prefs, filePanelCollapsed: !prefs.filePanelCollapsed }))}
+              onClick={() => setPanelPrefs({ filePanelCollapsed: !filePanelCollapsed })}
             >
               {filePanelCollapsed ? <IconChevronRight width={18} height={18} /> : <IconChevronLeft width={18} height={18} />}
             </button>
@@ -257,7 +233,7 @@ function DesktopWorkspace({ path, isSecondary, children }: { path: string; isSec
                 onOpenFile={() => {
                   // Show the File panel and let its always-mounted picker open
                   // (via FileOpenRequestPort — fileAdapters.ts OPEN_FILE_EVENT).
-                  setPanelPrefs((prefs) => ({ ...prefs, filePanelCollapsed: false }));
+                  setPanelPrefs({ filePanelCollapsed: false });
                   window.dispatchEvent(new CustomEvent(OPEN_FILE_EVENT));
                 }}
                 onCreateAI={() => setAssistantOpen(true)}
@@ -273,7 +249,7 @@ function DesktopWorkspace({ path, isSecondary, children }: { path: string; isSec
               aria-label={navigatorPanelCollapsed ? t('edit_expand') : t('edit_collapse')}
               title={navigatorPanelCollapsed ? t('edit_expand') : t('edit_collapse')}
               aria-expanded={!navigatorPanelCollapsed}
-              onClick={() => setPanelPrefs((prefs) => ({ ...prefs, navigatorPanelCollapsed: !prefs.navigatorPanelCollapsed }))}
+              onClick={() => setPanelPrefs({ navigatorPanelCollapsed: !navigatorPanelCollapsed })}
             >
               {navigatorPanelCollapsed ? <IconChevronLeft width={18} height={18} /> : <IconChevronRight width={18} height={18} />}
             </button>

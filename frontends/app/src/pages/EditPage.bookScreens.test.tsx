@@ -109,13 +109,14 @@ describe.each([['mobile', false], ['desktop', true]] as const)('ways in, %s', (_
       await e.click('.book-screen__back');
       expect(e.screen()).toBeNull();
       expect([hist.index, openFrame.value, position.value.unitIndex]).toEqual([1, null, 1]);
-      if (!desktop) expect(document.activeElement).toBe(e.rail(tab));
+      expect(document.activeElement).toBe(e.rail(tab));
     });
 
   it.each(['pg-cover', 'pg-pro', 'pg-part', 'pg-epi'])('the page %s has the three buttons', async (page) => {
     const e = await open('_pages', page, 0);
     for (const [label, kind] of [['Книга', 'book'], ['Герои', 'heroes'], ['Локации', 'locations']] as const) {
-      const b = desktop ? e.button(label, e.q('.book-buttons')) : e.rail(kind)!;
+      const b = e.rail(kind)!;
+      expect(b.textContent).toBe(label);
       await e.click(b);
       expect(e.screen()).toBe(kind);
       await e.click('.book-screen__back');

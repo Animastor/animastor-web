@@ -174,9 +174,9 @@ describe('EditPage desktop', () => {
   it('leaving a page with unsaved edits asks nothing; they wait in the draft and one Save sends them', async () => {
     h.desktop = true;
     const c = await open('_pages', 'pg-pro');
-    await waitFor(() => expect(c.querySelector('.page-editor')).toBeTruthy());
+    await waitFor(() => expect(c.querySelector('.quick-block--page')).toBeTruthy());
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    await act(async () => { fireEvent.input(c.querySelector('.page-editor textarea')!, { target: { value: 'Новый титул' } }); });
+    await act(async () => { fireEvent.input(c.querySelector('.quick-block--page textarea')!, { target: { value: 'Новый титул' } }); });
     expect(c.querySelector('.edit-header__state')!.textContent).toBe('Не сохранено: 1');
     await act(async () => { fireEvent.keyDown(window.document.body, { key: 'ArrowRight' }); });
     expect(position.value.sceneId).toBe('sc-1');

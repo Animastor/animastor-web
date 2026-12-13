@@ -178,8 +178,9 @@ describe('EditPage — one Save for the whole draft', () => {
     const e = await open();
     await e.put(`${UNIT}|image.shot`, 'close');
     await e.put('location:cafe|name', 'Чайная');
-    await e.press('unit');
-    await act(async () => { fireEvent.click(e.c.querySelector('.edit-section__delete button')!); });
+    await e.close();
+    await e.click(e.c.querySelector('.card-menu__button'));
+    await e.click(e.c.querySelector('[data-action="delete-unit"]'));
     const modal = document.querySelector('.modal')!;
     expect(modal.textContent).toContain('Несохранённые правки в нём тоже пропадут: 1.');
     await act(async () => { fireEvent.click([...modal.querySelectorAll('button')].pop()!); });

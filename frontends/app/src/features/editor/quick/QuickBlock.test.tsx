@@ -1,18 +1,16 @@
 // @vitest-environment happy-dom
-// Быстрый блок и чипы кадра (EDITOR_LAYOUT_V2.md §4, задача 6). No connection
-// to EditPage: the components are rendered side by side with the tab fields on
-// one draft store, which is how the shared keys are checked.
+// Быстрый блок и чипы кадра (EDITOR_LAYOUT_V2.md §4): the rows, what «Модуль»
+// does not repeat (П2), «Ещё» of a page, the unfolded form of the desktop.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import type { BookData, BookScene, BookPage } from '../../../api/models';
 import { narrator, yura } from '../../heroes/heroFixtures';
-import { PagePanel } from '../fields/PagePanel';
 import { UnitFields } from '../fields/UnitFields';
 import type { FieldForm } from '../fields/InputCard';
 import { activateDraft, clearDraft, entryOf, promptLimit } from '../draftStore';
 import { tapeBook } from '../tapeFixture';
 import { FrameChips } from './FrameChips';
-import { QuickBlock } from './QuickBlock';
+import { PageMore, QuickBlock } from './QuickBlock';
 import { frameHeroIds, shotOptions } from './quickModel';
 import { ShotPicker } from './ShotPicker';
 import { resetEditorPlace } from '../editorPlace';
@@ -52,24 +50,38 @@ describe('QuickBlock — модуль', () => {
     <>
       <QuickBlock form={form()} target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />
       <UnitFields form={form()} bookId="b1" chapterId="ch-0" scene={sceneOf(b)} unitIndex={0} timings={null}
-        onDelete={() => {}} onChanged={() => {}} />
+        onChanged={() => {}} />
     </>,
   );
 
   it('collapsed to one line; a tap opens the editor, «Готово» closes it', async () => {
     const b = book();
     const view = unitScreen(b);
-    expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(1); // the tab field only
+    expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(0);
     expect(head(view.container, 'image.prompt').getAttribute('aria-expanded')).toBe('false');
     expect(view.container.querySelector('.quick-field[data-field="image.prompt"] .quick-field__preview')!.textContent).toBe('Не задано');
 
     await act(async () => { fireEvent.click(head(view.container, 'image.prompt')); });
     expect(head(view.container, 'image.prompt').getAttribute('aria-expanded')).toBe('true');
-    expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(2);
+    expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(1);
 
     await act(async () => { fireEvent.click(view.container.querySelector('.quick-field[data-field="image.prompt"] .quick-field__done')!); });
     expect(head(view.container, 'image.prompt').getAttribute('aria-expanded')).toBe('false');
-    expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(1);
+    expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(0);
+  });
+
+  it('П2: «Модуль» does not repeat the fields of the quick block', () => {
+    const view = unitScreen(book());
+    expect([...view.container.querySelectorAll<HTMLElement>('[data-draft-key]')].map((e) => e.dataset.draftKey!.split('|')[1]))
+      .toEqual(['text', 'audio.speaker', 'audio.text', 'image.negative']);
+  });
+
+  it('expanded (desktop): every field is open at once, without buttons to fold it', async () => {
+    const b = book();
+    const view = render(<QuickBlock form={form()} expanded target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />);
+    expect([...view.container.querySelectorAll<HTMLElement>('[data-draft-key]')].map((e) => e.dataset.draftKey))
+      .toEqual([`${TARGET}|image.prompt`, `${TARGET}|video.action`, `${TARGET}|image.shot`]);
+    expect(view.container.querySelector('button.quick-field__head, .quick-field__done')).toBeNull();
   });
 
   it('a second tap on the row closes the editor too', async () => {
@@ -80,20 +92,16 @@ describe('QuickBlock — модуль', () => {
     expect(head(view.container, 'video.action').getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('an edit here is the same draft entry as the «Модуль» field', async () => {
-    const b = book();
-    const view = unitScreen(b);
+  it('an edit goes to the draft of the unit; the row shows it with a dot', async () => {
+    const view = unitScreen(book());
     await act(async () => { fireEvent.click(head(view.container, 'image.prompt')); });
-    const fields = view.container.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(`[data-draft-key="${TARGET}|image.prompt"]`);
-    expect(fields).toHaveLength(2);
-    await type(fields[0], 'Девушка у окна'); // the quick block comes first
-    expect(fields[1].value).toBe('Девушка у окна'); // the tab field reads the same key
+    await type(view.container.querySelector<HTMLTextAreaElement>(`[data-draft-key="${TARGET}|image.prompt"]`)!, 'Девушка у окна');
     expect(entryOf(TARGET, 'image.prompt')).toMatchObject({ value: 'Девушка у окна' });
     expect(head(view.container, 'image.prompt').querySelector('.quick-field__dot')).not.toBeNull();
     expect(head(view.container, 'image.prompt').querySelector('.quick-field__preview')!.textContent).toBe('Девушка у окна');
   });
 
-  it('the image.prompt counter uses the same limit as «Модуль»', async () => {
+  it('the image.prompt counter uses the limit of the server', async () => {
     promptLimit.value = 5;
     const b = book();
     sceneOf(b).units![0].image = { prompt: 'abc' };
@@ -121,10 +129,7 @@ describe('QuickBlock — модуль', () => {
 
 describe('QuickBlock — страница', () => {
   const pageScreen = (b: BookData) => render(
-    <>
-      <QuickBlock form={form()} target={{ kind: 'page', page: coverOf(b) }} />
-      <PagePanel bookId="b1" bookData={b} page={coverOf(b)} loading={false} ownerChapterId={null} onChanged={() => {}} />
-    </>,
+    <QuickBlock form={form()} target={{ kind: 'page', page: coverOf(b) }} more={<button type="button" class="command">команда</button>} />,
   );
 
   it('text, narration text and style are here; voice, «без озвучки», prompt and hold under «Ещё»', async () => {
@@ -140,14 +145,29 @@ describe('QuickBlock — страница', () => {
     expect(view.container.querySelector('[data-draft-key="page:pg-cover|noAudio"]')).not.toBeNull();
   });
 
-  it('an edit here is the same draft entry as the page panel field', async () => {
+  it('«Ещё» also holds the commands of the page; on desktop it is a part of its own (the inspector)', async () => {
+    const view = pageScreen(book());
+    expect(view.container.querySelector('.command')).toBeNull();
+    await act(async () => { fireEvent.click(view.container.querySelector('.quick-block__more')!); });
+    expect(view.container.querySelector('.quick-block__extra .command')).not.toBeNull();
+    cleanup();
+    const b = book();
+    const desktop = render(<>
+      <QuickBlock form={form()} expanded target={{ kind: 'page', page: coverOf(b) }} />
+      <PageMore form={form()} expanded page={coverOf(b)} />
+    </>);
+    expect(desktop.container.querySelector('.quick-block__more')).toBeNull();
+    expect([...desktop.container.querySelectorAll<HTMLElement>('[data-draft-key]')].map((e) => e.dataset.draftKey!.split('|')[1]))
+      .toEqual(['text', 'audioText', 'style', 'voice', 'noAudio', 'prompt', 'hold']);
+  });
+
+  it('the text of a page is multiline however short it is', async () => {
     const view = pageScreen(book());
     await act(async () => { fireEvent.click(head(view.container, 'text')); });
-    const fields = view.container.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(`[data-draft-key="${PAGE}|text"]`);
-    expect(fields.length).toBeGreaterThanOrEqual(2);
-    await type(fields[0], 'Новый текст обложки');
-    expect(fields[1].value).toBe('Новый текст обложки');
-    expect(entryOf(PAGE, 'text')).toMatchObject({ value: 'Новый текст обложки' });
+    const el = view.container.querySelector<HTMLTextAreaElement>(`[data-draft-key="${PAGE}|text"]`)!;
+    expect(el.tagName).toBe('TEXTAREA');
+    await type(el, 'Новый\nтекст');
+    expect(entryOf(PAGE, 'text')).toMatchObject({ value: 'Новый\nтекст' });
   });
 
   it('«без озвучки» disables the narration text and says where the switch is', async () => {

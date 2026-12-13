@@ -1,10 +1,10 @@
 // Adding and deleting the parts of the book: locations, chapters, scenes, units.
 // The state of the dialogs (EditorDialogs shows them) and the requests behind.
-import { useCallback, useMemo, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
 import { chapterId as genChapterId, sceneId as genSceneId, unitId as genUnitId } from '@animastor/web-editor';
 import type { EntityKind, StructureKind, StructureParentOption } from '@animastor/web-editor';
 import { deleteJson, getJson, postJson } from '../../../api/client';
-import type { BookChapter, BookData } from '../../../api/models';
+import type { BookChapter, BookData, BookUnit } from '../../../api/models';
 import { bookId as bookIdSignal, buildId as buildIdSignal } from '../../../state/generateStore';
 import { navigateTo, position as positionSignal } from '../../../state/positionStore';
 import { assignLook } from '../../heroes/heroApi';
@@ -12,6 +12,10 @@ import { targets } from '../draftFields';
 import { dropTargets } from '../draftStore';
 import { structureTargets } from '../structureTarget';
 import type { StructureDeleteTarget } from '../structureTarget';
+
+/** The unit a new one is added after: the position, clamped like the tape does. */
+const currentUnitId = (units: BookUnit[] | null | undefined): string | null =>
+  units?.[Math.min(positionSignal.value.unitIndex, units.length - 1)]?.id ?? null;
 
 export function useEntityDialogs({ bookData, chapters, refreshBook, applyFreshBook, setErrorText, invalidateDeletedScene, invalidateDeletedChapter }: {
   bookData: BookData | null;
@@ -23,6 +27,11 @@ export function useEntityDialogs({ bookData, chapters, refreshBook, applyFreshBo
   invalidateDeletedScene: (chapterId: string, sceneId: string, buildId: string) => void;
   invalidateDeletedChapter: (chapterId: string, sceneIds: string[], buildId: string) => void;
 }) {
+  // The book as it is now, for what runs after an await or a re-read that came
+  // while a dialog was open.
+  const book = useRef({ bookData, chapters });
+  book.current = { bookData, chapters };
+
   // Entity Add/Delete (Characters / Locations / Voices tables) — one reusable
   // schema-driven pattern; both dialogs share the busy/error state since only
   // one is open at a time.
@@ -141,6 +150,7 @@ export function useEntityDialogs({ bookData, chapters, refreshBook, applyFreshBo
     setEntityBusy(true);
     setEntityError(null);
     try {
+      const here = positionSignal.value;
       let position: { chapterId: string; sceneId: string; unitId: string; unitIndex: number } | null = null;
       if (kind === 'chapter') {
         const res = await postJson<{ chapter_id: string; scene_id: string; unit_id: string }>(`/book/${encodeURIComponent(bId)}/chapters`, {
@@ -153,13 +163,17 @@ export function useEntityDialogs({ bookData, chapters, refreshBook, applyFreshBo
         const res = await postJson<{ scene_id: string; unit_id: string }>(`/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(values.chapterId ?? '')}/scenes`, {
           id: structurePreviewId,
           title: values.title,
+          // Right after the current scene (§5); in another chapter — at the end.
+          ...(values.chapterId === here.chapterId && here.sceneId ? { after_scene_id: here.sceneId } : {}),
         });
         position = { chapterId: values.chapterId ?? '', sceneId: res.scene_id, unitId: res.unit_id, unitIndex: 0 };
       } else {
-        const chosenChapter = (bookData?.chapters ?? []).find((c) =>
-          (c.scenes ?? []).some((s) => s.scene_id === values.sceneId))?.chapter_id ?? positionSignal.value.chapterId ?? '';
+        const owner = (bookData?.chapters ?? []).find((c) => (c.scenes ?? []).some((s) => s.scene_id === values.sceneId));
+        const chosenChapter = owner?.chapter_id ?? here.chapterId ?? '';
+        const after = values.sceneId === here.sceneId ? currentUnitId(owner?.scenes?.find((s) => s.scene_id === values.sceneId)?.units) : null;
         const res = await postJson<{ unit_id: string; unit_index: number }>(`/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(chosenChapter)}/scenes/${encodeURIComponent(values.sceneId ?? '')}/units`, {
           id: structurePreviewId,
+          ...(after ? { after_unit_id: after } : {}),
         });
         position = { chapterId: chosenChapter, sceneId: values.sceneId ?? '', unitId: res.unit_id, unitIndex: res.unit_index };
       }
@@ -196,7 +210,9 @@ export function useEntityDialogs({ bookData, chapters, refreshBook, applyFreshBo
           ? `/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(target.chapterId)}/scenes/${encodeURIComponent(target.id)}`
           : `/book/${encodeURIComponent(bId)}/chapters/${encodeURIComponent(target.chapterId)}/scenes/${encodeURIComponent(scId)}/units/${encodeURIComponent(target.id)}`;
       await deleteJson(path);
-      dropTargets(structureTargets(chapters, target));
+      // What the book holds NOW: the dialog may have been open for long (bug 7).
+      const before = book.current;
+      dropTargets(structureTargets(before.chapters, target));
       setStructureDelete(null);
       // ── Cache invalidation (Local Cache Invalidation, §4-6) ──
       // Invalidate media cache + player queue for the deleted entity
@@ -206,8 +222,7 @@ export function useEntityDialogs({ bookData, chapters, refreshBook, applyFreshBo
       if (target.kind === 'chapter') {
         // Collect all scene IDs in this chapter from the CURRENT book data
         // (before the fresh fetch replaces it)
-        const currentBook = bookData;
-        const ch = currentBook?.chapters?.find((c) => c.chapter_id === target.id);
+        const ch = before.chapters.find((c) => c.chapter_id === target.id);
         const sceneIds = (ch?.scenes ?? []).map((s) => s.scene_id ?? '').filter(Boolean);
         invalidateDeletedChapter(target.id, sceneIds, bld);
       } else if (target.kind === 'scene') {
@@ -219,22 +234,21 @@ export function useEntityDialogs({ bookData, chapters, refreshBook, applyFreshBo
       }
       const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
       applyFreshBook(bId, fresh);
-      // Re-anchor the position to a valid chapter+scene+unit. The current
-      // chapter/scene are kept when they still exist (the scene index clamps to
-      // a neighbour); the deleted element shifts indexes down. When the current
-      // chapter was deleted, fall back to the first remaining chapter.
+      // Re-anchor the position to the neighbour: what now stands where the deleted
+      // element stood, or the last one.
       const chs = fresh.chapters ?? [];
       if (chs.length > 0) {
-        const curChId = positionSignal.value.chapterId;
-        let chIdx = chs.findIndex((c) => c.chapter_id === curChId);
-        if (chIdx < 0) chIdx = 0;
-        const ch = chs[chIdx];
-        const curScId = positionSignal.value.sceneId;
-        let scIdx = (ch.scenes ?? []).findIndex((s) => s.scene_id === curScId);
-        if (scIdx < 0) scIdx = 0;
-        const sc = ch.scenes?.[scIdx];
+        const here = positionSignal.value;
+        const near = <T,>(list: T[], idOf: (item: T) => string | undefined, id: string | null, old: T[]): number => {
+          const at = list.findIndex((x) => idOf(x) === id);
+          return at >= 0 ? at : Math.max(0, Math.min(old.findIndex((x) => idOf(x) === id), list.length - 1));
+        };
+        const ch = chs[near(chs, (c) => c.chapter_id ?? undefined, here.chapterId, before.chapters)];
+        const sameChapter = ch.chapter_id === here.chapterId;
+        const oldScenes = sameChapter ? before.chapters.find((c) => c.chapter_id === ch.chapter_id)?.scenes ?? [] : [];
+        const sc = ch.scenes?.[near(ch.scenes ?? [], (s) => s.scene_id ?? undefined, here.sceneId, oldScenes)];
         const units = sc?.units ?? [];
-        const unitIndex = Math.max(0, Math.min(positionSignal.value.unitIndex, units.length - 1));
+        const unitIndex = sc?.scene_id === here.sceneId ? Math.max(0, Math.min(here.unitIndex, units.length - 1)) : 0;
         navigateTo({
           chapterId: ch.chapter_id ?? null,
           sceneId: sc?.scene_id ?? null,

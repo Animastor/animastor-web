@@ -95,7 +95,6 @@ export function useTapeNavigation({ bookData, chapters, loading, isDesktop, pend
       const index = findScene(bookData, p.chapterId, p.sceneId)?.units?.findIndex((u) => u.id === p.unitId) ?? -1;
       const item = tape.find((i) => i.kind === 'unit' && i.chapterId === p.chapterId && i.sceneId === p.sceneId && i.unitIndex === index);
       if (item && item.key !== currentItem?.key) goToTapeItem(item);
-      if (isDesktop) openFrame.value = 'unit'; // until the desktop has the quick block
     } else if (p.kind === 'scene') {
       if (before.chapterId !== p.chapterId || before.sceneId !== p.sceneId) go(unitOf(p.chapterId, p.sceneId), p.chapterId, p.sceneId);
     } else if (p.kind === 'chapter') {

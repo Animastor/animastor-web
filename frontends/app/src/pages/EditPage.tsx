@@ -21,14 +21,14 @@
 import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
-import { EntityAddButton } from '@animastor/web-editor';
 import { PAGES_CHAPTER } from '../api/models';
 import { useDesktopShell } from '../app/desktop';
-import { editorPorts } from '../app/editorAdapters';
 import { t } from '../app/i18n';
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconSave } from '../app/icons';
 import { BookScreenLayer } from '../features/editor/BookScreenLayer';
-import { bookScreen, closeBookScreens, openBookScreen, openHero, openLocation, returnFocus, sheetOpen } from '../features/editor/bookScreen';
+import { bookScreen, closeBookScreens, openHero, openLocation, returnFocus, sheetOpen } from '../features/editor/bookScreen';
+import { CardMenu } from '../features/editor/carousel/CardMenu';
+import type { CardMenuItem } from '../features/editor/carousel/CardMenu';
 import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { ZoomDialog } from '../features/editor/carousel/ZoomDialog';
@@ -39,9 +39,7 @@ import { EditorDialogs } from '../features/editor/EditorDialogs';
 import { findChapter, findScene } from '../features/editor/draftFields';
 import { openFrame } from '../features/editor/editorPlace';
 import { EditorRail, FRAME_LABELS, framesOf } from '../features/editor/EditorRail';
-import { FRAME_OF_TAB, SCREEN_OF_TAB, TABS } from '../features/editor/editorTabs';
 import type { FieldForm } from '../features/editor/fields/InputCard';
-import { PagePanel } from '../features/editor/fields/PagePanel';
 import { FramePanel } from '../features/editor/FramePanel';
 import type { FrameId } from '../features/editor/frames';
 import { useDraftSave } from '../features/editor/hooks/useDraftSave';
@@ -50,10 +48,9 @@ import { useEntityDialogs } from '../features/editor/hooks/useEntityDialogs';
 import { useImageZoom } from '../features/editor/hooks/useImageZoom';
 import { useKeyboardOpen } from '../features/editor/hooks/useKeyboard';
 import { usePanels } from '../features/editor/hooks/usePanels';
-import { useTabStrip } from '../features/editor/hooks/useTabStrip';
 import { useTapeNavigation } from '../features/editor/hooks/useTapeNavigation';
 import { useTimeline } from '../features/editor/hooks/useTimeline';
-import { QuickBlock } from '../features/editor/quick/QuickBlock';
+import { PageMore, QuickBlock } from '../features/editor/quick/QuickBlock';
 import { TimelinePanel } from '../features/editor/timeline/TimelinePanel';
 import { BottomSheet } from '../features/editor/ui/BottomSheet';
 import { CoverControls, RebuildTitleButton } from '../features/pages/PageEditor';
@@ -101,8 +98,6 @@ export function EditPage(props: { path?: string }) {
   const timeline = useTimeline({ bookData, chapters, currentChIndex, currentScIndex, pageId, page, timelineEpoch });
   resetTimeline.current = timeline.resetTimeline;
   const save = useDraftSave(openPlace);
-  const tab = FRAME_OF_TAB.indexOf(openFrame.value ?? 'unit');
-  const { tabsScrollRef, canScrollLeft, canScrollRight, scrollTabs, updateTabScrollIndicators } = useTabStrip(tab);
 
   const dialogs = useEntityDialogs({
     bookData, chapters, refreshBook, applyFreshBook, setErrorText, invalidateDeletedScene, invalidateDeletedChapter,
@@ -119,6 +114,8 @@ export function EditPage(props: { path?: string }) {
   // A chosen button the unit does not have (a scene without units) → the first one.
   const frameOf = (id: FrameId): FrameId => (frames.includes(id) ? id : frames[0] ?? id);
   const frame = openFrame.value && frameOf(openFrame.value);
+  const inspected = frameOf(frame ?? 'unit');
+  const inspectorTitle = t(unitItem ? FRAME_LABELS[inspected] : 'quick_more');
   const sheetWanted = !isDesktop && !screen && frame !== null && scene !== null;
   const sheet = sheetOpen.value;
   const keyboard = useKeyboardOpen(!isDesktop);
@@ -130,6 +127,20 @@ export function EditPage(props: { path?: string }) {
       onChanged={reloadAfterPageChange} onOpenScene={goToScene} />
   ) : <div class="edit-empty-inline" />;
 
+  // ── «⋮» of the current card (§5) — a page has its commands under «Ещё» ──
+  const menuItems = (item: NonNullable<typeof unitItem>): CardMenuItem[] => {
+    const { chapterId, sceneId, unit } = item;
+    const ask = (kind: 'scene' | 'unit', id: string) => () => dialogs.askDeleteStructure({ kind, chapterId, sceneId, id });
+    return [
+      { id: 'add-unit', label: t('structure_add_unit'), onSelect: () => dialogs.openStructureAdd('unit') },
+      { id: 'delete-unit', label: t('structure_remove_unit'), danger: true, disabled: !unit?.id, onSelect: ask('unit', unit?.id ?? '') },
+      { id: 'add-scene', label: t('structure_add_scene'), onSelect: () => dialogs.openStructureAdd('scene') },
+      // The only scene of a chapter: the server answers 400.
+      { id: 'delete-scene', label: t('structure_remove_scene'), danger: true, disabled: (chapter?.scenes ?? []).length < 2, onSelect: ask('scene', sceneId) },
+    ];
+  };
+  const cardMenu = unitItem && scene && <CardMenu key={unitItem.key} items={menuItems(unitItem)} />;
+
   // ── The quick block (§4) ──
   const pageCommands = page?.kind === 'cover' ? (
     <CoverControls bookId={bid} cover={page} defaultTitle={bookData?.book?.title ?? ''} defaultAuthor={bookData?.book?.author ?? ''}
@@ -139,10 +150,16 @@ export function EditPage(props: { path?: string }) {
   ) : null;
   const quick = (): JSX.Element | null => {
     if (!bookData) return loading ? <div class="progress"><div class="progress__bar" /></div> : null;
-    if (page) return <QuickBlock form={form} target={{ kind: 'page', page }} more={pageCommands} />;
+    if (page) return <QuickBlock form={form} target={{ kind: 'page', page }} more={pageCommands} expanded={isDesktop} />;
     if (unitItem?.unit && scene) return (
-      <QuickBlock form={form} target={{ kind: 'unit', bookId: bid, chapterId: unitItem.chapterId, scene, unit: unitItem.unit }}
+      <QuickBlock form={form} target={{ kind: 'unit', bookId: bid, chapterId: unitItem.chapterId, scene, unit: unitItem.unit }} expanded={isDesktop}
         chips={{ book: bookData, onOpenHero: openHero, onOpenLocation: openLocation, onOpenProblem: () => { openFrame.value = 'scene'; } }} />
+    );
+    if (unitItem && scene) return (
+      <div class="quick-empty">
+        <span>{t('quick_no_units')}</span>
+        <button type="button" class="btn btn--outlined" onClick={() => dialogs.openStructureAdd('unit')}>{t('structure_add_unit')}</button>
+      </div>
     );
     return currentItem || loading ? null : <div class="edit-empty-inline">{t('navigate_no_position')}</div>;
   };
@@ -205,6 +222,8 @@ export function EditPage(props: { path?: string }) {
         </div>
       )}
 
+      {isDesktop && bookData && <EditorRail orientation="vertical" frames={frames} active={unitItem && inspected} at={draftAt} />}
+
       {/* Desktop editor columns: the preview column (carousel + timeline) and
           the inspector column (tabs + fields) each fill the workspace height
           on desktop (grid rows minmax(0,1fr)), so neither starves the other.
@@ -240,6 +259,7 @@ export function EditPage(props: { path?: string }) {
              scrollable rail of its tape section (the scene's units and the
              pages right before them); selecting a rail thumb jumps through the
              shared position. */
+          <>
           <DesktopStage
             bid={bid}
             bld={bld}
@@ -248,10 +268,15 @@ export function EditPage(props: { path?: string }) {
             onZoom={() => openZoom(currentItem)}
             onJump={jumpToTapeItem}
           />
+          {cardMenu}
+          </>
         ) : (
           <div class="edit-carousel">
             <CarouselCard kind="prev" bid={bid} bld={bld} item={carousel.prev} onClick={() => carousel.prev && navigateUnit(-1)} />
-            <CarouselCard kind="current" bid={bid} bld={bld} item={carousel.current} onClick={() => openZoom(carousel.current)} />
+            <div class="edit-carousel__current">
+              <CarouselCard kind="current" bid={bid} bld={bld} item={carousel.current} onClick={() => openZoom(carousel.current)} />
+              {cardMenu}
+            </div>
             <CarouselCard kind="next" bid={bid} bld={bld} item={carousel.next} onClick={() => carousel.next && navigateUnit(1)} />
           </div>
         )}
@@ -261,57 +286,18 @@ export function EditPage(props: { path?: string }) {
         <TimelinePanel timeline={timeline} fixed={!!pageId} collapsed={timelineCollapsed} onCollapse={setTimelineCollapsed} />
       )}
 
-      {!isDesktop && <div class="edit-quick">{quick()}</div>}
+      <div class="edit-quick">{quick()}</div>
       </div>
 
-      {isDesktop && (
-      <div class="edit-inspector">
-      {pageId ? (
-        <div class="edit-content">
-          <PagePanel bookId={bid} bookData={bookData} page={page} loading={loading}
-            ownerChapterId={currentItem?.kind === 'page' ? currentItem.ownerChapterId : null} onChanged={reloadAfterPageChange} />
-        </div>
-      ) : (<>
-      {/* Property tabs with scroll indicators */}
-      <div class="edit-tabs">
-        <button class="edit-tabs__scroll" type="button" aria-label={t('edit_tabs_scroll_left')} disabled={!canScrollLeft} style={{ opacity: canScrollLeft ? 1 : 0.3 }} onClick={() => scrollTabs(-1)}>
-          <IconChevronLeft width={20} height={20} />
-        </button>
-        <div class="edit-tabs__scroll-x" ref={tabsScrollRef} onScroll={updateTabScrollIndicators}>
-          {TABS.map((key, i) => (
-            <button
-              key={key}
-              type="button"
-              class={'edit-tabs__item' + (i === tab ? ' edit-tabs__item--active' : '')}
-              onClick={(e) => {
-                const kind = SCREEN_OF_TAB[i];
-                if (kind) openBookScreen({ kind }, e.currentTarget);
-                else openFrame.value = FRAME_OF_TAB[i]!;
-              }}
-            >
-              {t(key)}
-            </button>
-          ))}
-        </div>
-        <button class="edit-tabs__scroll" type="button" aria-label={t('edit_tabs_scroll_right')} disabled={!canScrollRight} style={{ opacity: canScrollRight ? 1 : 0.3 }} onClick={() => scrollTabs(1)}>
-          <IconChevronRight width={20} height={20} />
-        </button>
-      </div>
-
-      {/* Content area — the structure tabs (chapter/scene/unit) get the floating "+" overlay in the
-          top-right corner (zero layout space). */}
-      <div class="edit-content">
-        {loading ? <div class="progress"><div class="progress__bar" /></div> : (
-          ['chapter', 'scene', 'unit'].includes(frame ?? 'unit') ? (
-            <div class="edit-entity-table">
-              <EntityAddButton ports={editorPorts} onClick={() => dialogs.openStructureAdd((frame ?? 'unit') as 'chapter' | 'scene' | 'unit')} />
-              {panel(frame ?? 'unit')}
-            </div>
-          ) : panel(frame ?? 'unit')
-        )}
-      </div>
-      </>)}
-      </div>
+      {/* The inspector of the desktop: what the chosen button opens, «Модуль» by
+          default; on a page — its «Ещё» (§7.2). */}
+      {isDesktop && bookData && currentItem && (
+        <section class="edit-inspector" aria-label={inspectorTitle}>
+          <h2 class="edit-inspector__title">{inspectorTitle}</h2>
+          <div class="edit-content">
+            {unitItem ? panel(inspected) : page && <PageMore key={page.page_id} form={form} page={page} expanded>{pageCommands}</PageMore>}
+          </div>
+        </section>
       )}
 
       {!screen && !sheet && saveResult}

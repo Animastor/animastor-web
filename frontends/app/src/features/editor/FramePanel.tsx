@@ -26,18 +26,19 @@ export function FramePanel({ frame, form, bookId, bookData, chapter, scene, unit
 }): JSX.Element {
   switch (frame) {
     case 'chapter': return (
-      <ChapterFields form={form} bookId={bookId} chapter={chapter} onDelete={dialogs.askDeleteStructure} onChanged={onChanged} />
+      <ChapterFields form={form} bookId={bookId} chapter={chapter} onlyChapter={(bookData?.chapters ?? []).length < 2}
+        onAdd={() => dialogs.openStructureAdd('chapter')} onDelete={dialogs.askDeleteStructure} onChanged={onChanged} />
     );
     case 'scene': return (
       <SceneFields form={form} bookData={bookData} chapter={chapter} scene={scene} looksBusy={dialogs.entityBusy}
-        onAssignLook={dialogs.assignSceneLook} onDelete={dialogs.askDeleteStructure} onOpenScene={onOpenScene} />
+        onAssignLook={dialogs.assignSceneLook} onOpenScene={onOpenScene} />
     );
     case 'audio': return (
       <AudioFields form={form} bookId={bookId} chapterId={chapter.chapter_id} scene={scene} onChanged={onChanged} />
     );
     default: return (
       <UnitFields form={form} bookId={bookId} chapterId={chapter.chapter_id} scene={scene}
-        unitIndex={unitIndex} timings={timings} onDelete={dialogs.askDeleteStructure} onChanged={onChanged} />
+        unitIndex={unitIndex} timings={timings} onChanged={onChanged} />
     );
   }
 }

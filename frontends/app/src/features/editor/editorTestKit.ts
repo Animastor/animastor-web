@@ -25,8 +25,7 @@ export function editorPlaces(c: Element, settle: () => Promise<void> = pause) {
   };
   const press = async (id: Button): Promise<void> => {
     await close();
-    const tabs = ['book', 'chapter', 'scene', 'audio', 'unit', 'heroes', 'locations'];
-    await click(rail(id) ?? c.querySelectorAll('.edit-tabs__item')[tabs.indexOf(id)]);
+    await click(rail(id));
   };
   const find = (key: string) => [...c.querySelectorAll<HTMLElement>('[data-draft-key]')].find((el) => el.dataset.draftKey === key);
 

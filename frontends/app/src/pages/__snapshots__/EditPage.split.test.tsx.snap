@@ -168,7 +168,7 @@ exports[`add and delete > the add dialog of «scene» > position 1`] = `
 
 exports[`add and delete > the add dialog of «scene» > requests 1`] = `
 [
-  "POST /book/b1/chapters/ch-0/scenes {"id":"sc-new","title":"Новое"}",
+  "POST /book/b1/chapters/ch-0/scenes {"id":"sc-new","title":"Новое","after_scene_id":"sc-1"}",
   "GET /book/b1",
   "GET /book/b1",
   "POST /book/b1/snapshot",
@@ -222,7 +222,7 @@ exports[`add and delete > the add dialog of «unit» > position 1`] = `
 
 exports[`add and delete > the add dialog of «unit» > requests 1`] = `
 [
-  "POST /book/b1/chapters/ch-0/scenes/sc-1/units {"id":"iu-new"}",
+  "POST /book/b1/chapters/ch-0/scenes/sc-1/units {"id":"iu-new","after_unit_id":"iu0001"}",
   "GET /book/b1",
 ]
 `;
@@ -262,7 +262,7 @@ exports[`add and delete > the add module dialog has no name field: POST …/unit
 
 exports[`add and delete > the add module dialog has no name field: POST …/units takes only id > requests 1`] = `
 [
-  "POST /book/b1/chapters/ch-0/scenes/sc-1/units {"id":"iu-new"}",
+  "POST /book/b1/chapters/ch-0/scenes/sc-1/units {"id":"iu-new","after_unit_id":"iu0001"}",
   "GET /book/b1",
 ]
 `;
@@ -471,12 +471,6 @@ exports[`fields > typed participants change the limit of the look blocks at once
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
   <div class="bottom-sheet__body">
-    <div class="edit-card__head">
-      <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13H5v-2h14v2z">
-      <span class="edit-card__title">
-        "sc-1"
     <div class="edit-section">
       "Общие"
     <div class="edit-field">
@@ -581,29 +575,9 @@ exports[`fields > typed participants change the limit of the look blocks at once
 
 exports[`markup, desktop > button «audio» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item" type="button">
-        "Глава"
-      <button class="edit-tabs__item" type="button">
-        "Сцена"
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Аудио"
-      <button class="edit-tabs__item" type="button">
-        "Модуль"
-      <button class="edit-tabs__item" type="button">
-        "Герои"
-      <button class="edit-tabs__item" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
+<section aria-label="Аудио" class="edit-inspector">
+  <h2 class="edit-inspector__title">
+    "Аудио"
   <div class="edit-content">
     <div class="edit-field">
       <label class="edit-field__label">
@@ -707,57 +681,32 @@ exports[`markup, desktop > button «book» 1`] = `
 
 exports[`markup, desktop > button «chapter» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Глава"
-      <button class="edit-tabs__item" type="button">
-        "Сцена"
-      <button class="edit-tabs__item" type="button">
-        "Аудио"
-      <button class="edit-tabs__item" type="button">
-        "Модуль"
-      <button class="edit-tabs__item" type="button">
-        "Герои"
-      <button class="edit-tabs__item" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
+<section aria-label="Глава" class="edit-inspector">
+  <h2 class="edit-inspector__title">
+    "Глава"
   <div class="edit-content">
-    <div class="edit-entity-table">
-      <button aria-label="Добавить" class="entity-add-btn" title="Добавить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
-      <div class="edit-card__head">
-        <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-            <path d="M19 13H5v-2h14v2z">
-        <span class="edit-card__title">
-          "ch-0"
-      <div class="edit-section">
-        "Общие параметры главы"
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "chapter_id"
-        <input class="edit-field__input" readonly="" type="text" :value="ch-0">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "название главы"
-        <input class="edit-field__input" data-draft-key="chapter:ch-0|title" type="text" :value="Пролог">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "Страница"
-        <input class="edit-field__input" readonly="" type="text" :value="Пролог">
-      <div class="rebuild-title">
-        <button class="btn btn--outlined" type="button">
-          "Пересобрать титул"
+    <div class="edit-section">
+      "Общие параметры главы"
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "chapter_id"
+      <input class="edit-field__input" readonly="" type="text" :value="ch-0">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "название главы"
+      <input class="edit-field__input" data-draft-key="chapter:ch-0|title" type="text" :value="Пролог">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "Страница"
+      <input class="edit-field__input" readonly="" type="text" :value="Пролог">
+    <div class="rebuild-title">
+      <button class="btn btn--outlined" type="button">
+        "Пересобрать титул"
+    <div class="edit-structure">
+      <button class="btn btn--outlined" data-action="add-chapter" type="button">
+        "Добавить главу"
+      <button class="btn btn--outlined btn--danger" data-action="delete-chapter" type="button">
+        "Удалить главу"
 "
 `;
 
@@ -888,248 +837,168 @@ exports[`markup, desktop > button «locations» 1`] = `
 
 exports[`markup, desktop > button «scene» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item" type="button">
-        "Глава"
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Сцена"
-      <button class="edit-tabs__item" type="button">
-        "Аудио"
-      <button class="edit-tabs__item" type="button">
-        "Модуль"
-      <button class="edit-tabs__item" type="button">
-        "Герои"
-      <button class="edit-tabs__item" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
+<section aria-label="Сцена" class="edit-inspector">
+  <h2 class="edit-inspector__title">
+    "Сцена"
   <div class="edit-content">
-    <div class="edit-entity-table">
-      <button aria-label="Добавить" class="entity-add-btn" title="Добавить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
-      <div class="edit-card__head">
-        <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-            <path d="M19 13H5v-2h14v2z">
-        <span class="edit-card__title">
-          "sc-1"
-      <div class="edit-section">
-        "Общие"
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "scene_id"
-        <input class="edit-field__input" readonly="" type="text" :value="sc-1">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "название сцены"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|scene_title" type="text" :value="Утро">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "тип"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|type" type="text" :value="narration">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "стиль"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|style" type="text" :value="oil">
-      <div class="edit-section">
-        "Персонажи"
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "участники"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|participants" type="text" :value="yura, anna">
-      <div class="edit-scene-looks">
-        <label class="edit-field">
-          <span class="edit-field__label">
-            "облик: Юра"
-          <select class="select" :value="coat">
-            <option value="">
-              "как в главе (Базовый)"
-            <option value="base">
-              "Базовый"
-            <option value="coat">
-              "В пальто"
-            <option value="beard">
-              "С бородой"
-      <div class="edit-overrides">
-        <div class="edit-overrides__hint">
-          "Не более 2 — участники сцены"
-        <div class="edit-card edit-card--override">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "id персонажа"
-            <input class="edit-field__input" type="text" :value="anna">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "внешность"
-            <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.anna.appearance" rows="3" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "одежда"
-            <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.anna.clothes" rows="3" :value="a hat">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "видео-токены"
-            <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.anna.video_tokens" rows="3" :value="">
-        <div class="edit-card edit-card--override">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "id персонажа"
-            <input class="edit-field__input" type="text" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "внешность"
-            <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.?1.appearance" rows="3" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "одежда"
-            <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.?1.clothes" rows="3" :value="">
-          <div class="edit-field">
-            <label class="edit-field__label">
-              "видео-токены"
-            <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.?1.video_tokens" rows="3" :value="">
-      <div class="edit-section">
-        "Локация"
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "location.id"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|location.id" type="text" :value="park">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "время"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.time" type="text" :value="day">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "освещение"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.lighting" type="text" :value="">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "погода"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.weather" type="text" :value="">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "настроение"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.mood" type="text" :value="calm">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "атмосфера"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.atmosphere" type="text" :value="">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "страна"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.country" type="text" :value="">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "эпоха"
-        <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.epoch" type="text" :value="">
+    <div class="edit-section">
+      "Общие"
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "scene_id"
+      <input class="edit-field__input" readonly="" type="text" :value="sc-1">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "название сцены"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|scene_title" type="text" :value="Утро">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "тип"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|type" type="text" :value="narration">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "стиль"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|style" type="text" :value="oil">
+    <div class="edit-section">
+      "Персонажи"
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "участники"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|participants" type="text" :value="yura, anna">
+    <div class="edit-scene-looks">
+      <label class="edit-field">
+        <span class="edit-field__label">
+          "облик: Юра"
+        <select class="select" :value="coat">
+          <option value="">
+            "как в главе (Базовый)"
+          <option value="base">
+            "Базовый"
+          <option value="coat">
+            "В пальто"
+          <option value="beard">
+            "С бородой"
+    <div class="edit-overrides">
+      <div class="edit-overrides__hint">
+        "Не более 2 — участники сцены"
+      <div class="edit-card edit-card--override">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "id персонажа"
+          <input class="edit-field__input" type="text" :value="anna">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "внешность"
+          <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.anna.appearance" rows="3" :value="">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "одежда"
+          <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.anna.clothes" rows="3" :value="a hat">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "видео-токены"
+          <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.anna.video_tokens" rows="3" :value="">
+      <div class="edit-card edit-card--override">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "id персонажа"
+          <input class="edit-field__input" type="text" :value="">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "внешность"
+          <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.?1.appearance" rows="3" :value="">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "одежда"
+          <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.?1.clothes" rows="3" :value="">
+        <div class="edit-field">
+          <label class="edit-field__label">
+            "видео-токены"
+          <textarea class="edit-field__input edit-field__input--area" data-draft-key="scene:ch-0/sc-1|look_patch.?1.video_tokens" rows="3" :value="">
+    <div class="edit-section">
+      "Локация"
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "location.id"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|location.id" type="text" :value="park">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "время"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.time" type="text" :value="day">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "освещение"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.lighting" type="text" :value="">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "погода"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.weather" type="text" :value="">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "настроение"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.mood" type="text" :value="calm">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "атмосфера"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.atmosphere" type="text" :value="">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "страна"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.country" type="text" :value="">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "эпоха"
+      <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.epoch" type="text" :value="">
 "
 `;
 
 exports[`markup, desktop > button «unit» 1`] = `
 "
-<div class="edit-inspector">
-  <div class="edit-tabs">
-    <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-    <div class="edit-tabs__scroll-x">
-      <button class="edit-tabs__item" type="button">
-        "Глобальные"
-      <button class="edit-tabs__item" type="button">
-        "Глава"
-      <button class="edit-tabs__item" type="button">
-        "Сцена"
-      <button class="edit-tabs__item" type="button">
-        "Аудио"
-      <button class="edit-tabs__item edit-tabs__item--active" type="button">
-        "Модуль"
-      <button class="edit-tabs__item" type="button">
-        "Герои"
-      <button class="edit-tabs__item" type="button">
-        "Локации"
-    <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
+<section aria-label="Модуль" class="edit-inspector">
+  <h2 class="edit-inspector__title">
+    "Модуль"
   <div class="edit-content">
-    <div class="edit-entity-table">
-      <button aria-label="Добавить" class="entity-add-btn" title="Добавить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
-      <div class="edit-section edit-section--row">
-        <span class="edit-section__label">
-          <span class="edit-section__delete">
-            <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-              <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-                <path d="M19 13H5v-2h14v2z">
-          "Модуль 2/2"
-        <span class="edit-section__meta">
-          <svg aria-hidden="true" fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
-            <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zM12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z">
-          "2.0 с"
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "id"
-        <input class="edit-field__input" readonly="" type="text" :value="iu0001">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "тип"
-        <input class="edit-field__input" readonly="" type="text" :value="narration">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "текст"
-        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|text" type="text" :value="text 1">
-      <div class="full-text-notice" role="note">
-        <div>
-          "Текст озвучки правился вручную и отличается от текста модулей."
-        <div class="full-text-notice__row">
-          <button class="btn btn--outlined" type="button">
-            "Пересобрать из модулей"
-      <div class="edit-section">
-        "Аудио"
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "говорящий"
-        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.speaker" type="text" :value="narrator">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "текст аудио"
-        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.text" type="text" :value="Он вышел в сад.">
-      <div class="edit-section">
-        "Изображение"
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "план"
-        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.shot" type="text" :value="wide">
-      <div class="edit-field edit-field--prompt">
-        <label class="edit-field__label">
-          "промпт"
-        <textarea class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|image.prompt" maxlength="500" rows="8" :value="a park">
-        <div class="edit-field__counter">
-          "6"
-          "/"
-          "500"
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "негатив"
-        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
-      <div class="edit-section">
-        "Видео"
-      <div class="edit-field edit-field--prompt">
-        <label class="edit-field__label">
-          "действие"
-        <textarea class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|video.action" maxlength="500" rows="8" :value="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
-        <div class="edit-field__counter">
-          "90"
-          "/"
-          "500"
+    <div class="edit-section edit-section--row">
+      <span class="edit-section__label">
+        "Модуль 2/2"
+      <span class="edit-section__meta">
+        <svg aria-hidden="true" fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
+          <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zM12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z">
+        "2.0 с"
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "id"
+      <input class="edit-field__input" readonly="" type="text" :value="iu0001">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "тип"
+      <input class="edit-field__input" readonly="" type="text" :value="narration">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "текст"
+      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|text" type="text" :value="text 1">
+    <div class="full-text-notice" role="note">
+      <div>
+        "Текст озвучки правился вручную и отличается от текста модулей."
+      <div class="full-text-notice__row">
+        <button class="btn btn--outlined" type="button">
+          "Пересобрать из модулей"
+    <div class="edit-section">
+      "Аудио"
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "говорящий"
+      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.speaker" type="text" :value="narrator">
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "текст аудио"
+      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.text" type="text" :value="Он вышел в сад.">
+    <div class="edit-section">
+      "Изображение"
+    <div class="edit-field">
+      <label class="edit-field__label">
+        "негатив"
+      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
 "
 `;
 
@@ -1170,6 +1039,10 @@ exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] =
           <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
           <span class="edit-stage__thumb-label">
             "2"
+    <div class="card-menu">
+      <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+          <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
   <div class="edit-panel edit-panel--timeline edit-panel--collapsed">
     <button aria-expanded="false" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
@@ -1189,6 +1062,67 @@ exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] =
       <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
         <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
           <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
+  <div class="edit-quick">
+    <div class="quick-block">
+      <div class="quick-field quick-field--open" data-field="image.prompt">
+        <div class="quick-field__head quick-field__head--static">
+          <span class="quick-field__label">
+            "промпт"
+        <div class="quick-field__body">
+          <div class="edit-field edit-field--prompt">
+            <textarea aria-label="промпт" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|image.prompt" maxlength="500" rows="4" :value="a park">
+            <div class="edit-field__counter">
+              "6"
+              "/"
+              "500"
+      <div class="quick-field quick-field--open" data-field="video.action">
+        <div class="quick-field__head quick-field__head--static">
+          <span class="quick-field__label">
+            "действие"
+        <div class="quick-field__body">
+          <div class="edit-field edit-field--prompt">
+            <textarea aria-label="действие" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|video.action" maxlength="500" rows="4" :value="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+            <div class="edit-field__counter">
+              "90"
+              "/"
+              "500"
+      <div class="quick-field quick-field--open" data-field="image.shot">
+        <div class="quick-field__head quick-field__head--static">
+          <span class="quick-field__label">
+            "план"
+        <div class="quick-field__body">
+          <div aria-label="план" class="shot-picker" data-draft-key="unit:ch-0/sc-1/iu0001|image.shot" role="group" tabindex="-1">
+            <button aria-pressed="false" class="shot-option" data-shot="" type="button">
+              "Не задан"
+            <button aria-pressed="true" class="shot-option shot-option--on" data-shot="wide" type="button">
+              "Общий"
+            <button aria-pressed="false" class="shot-option" data-shot="medium" type="button">
+              "Средний"
+            <button aria-pressed="false" class="shot-option" data-shot="close" type="button">
+              "Крупный"
+            <button aria-pressed="false" class="shot-option" data-shot="detail" type="button">
+              "Деталь"
+            <button aria-pressed="false" class="shot-option" data-shot="environment" type="button">
+              "Обстановка"
+            <button aria-pressed="false" class="shot-option" data-shot="reaction" type="button">
+              "Реакция"
+      <div class="frame-chips">
+        <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+          <button class="frame-chip" data-hero="yura" type="button">
+            <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+              <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+            <span class="frame-chip__name">
+              "Юра"
+          <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+            <span aria-hidden="true" class="frame-chip__mono">
+              "AN"
+            <span class="frame-chip__name">
+              "anna"
+        <button class="frame-chip frame-chip--place" data-location="park" type="button">
+          <span aria-hidden="true" class="frame-chip__icon">
+            "◎"
+          <span class="frame-chip__name">
+            "Парк"
 "
 `;
 
@@ -1229,6 +1163,10 @@ exports[`markup, desktop > collapsed panels and expanded again > expanded 1`] = 
           <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
           <span class="edit-stage__thumb-label">
             "2"
+    <div class="card-menu">
+      <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+          <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
   <div class="edit-panel edit-panel--timeline">
     <button aria-expanded="true" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
@@ -1248,6 +1186,67 @@ exports[`markup, desktop > collapsed panels and expanded again > expanded 1`] = 
       <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
         <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
           <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
+  <div class="edit-quick">
+    <div class="quick-block">
+      <div class="quick-field quick-field--open" data-field="image.prompt">
+        <div class="quick-field__head quick-field__head--static">
+          <span class="quick-field__label">
+            "промпт"
+        <div class="quick-field__body">
+          <div class="edit-field edit-field--prompt">
+            <textarea aria-label="промпт" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|image.prompt" maxlength="500" rows="4" :value="a park">
+            <div class="edit-field__counter">
+              "6"
+              "/"
+              "500"
+      <div class="quick-field quick-field--open" data-field="video.action">
+        <div class="quick-field__head quick-field__head--static">
+          <span class="quick-field__label">
+            "действие"
+        <div class="quick-field__body">
+          <div class="edit-field edit-field--prompt">
+            <textarea aria-label="действие" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|video.action" maxlength="500" rows="4" :value="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+            <div class="edit-field__counter">
+              "90"
+              "/"
+              "500"
+      <div class="quick-field quick-field--open" data-field="image.shot">
+        <div class="quick-field__head quick-field__head--static">
+          <span class="quick-field__label">
+            "план"
+        <div class="quick-field__body">
+          <div aria-label="план" class="shot-picker" data-draft-key="unit:ch-0/sc-1/iu0001|image.shot" role="group" tabindex="-1">
+            <button aria-pressed="false" class="shot-option" data-shot="" type="button">
+              "Не задан"
+            <button aria-pressed="true" class="shot-option shot-option--on" data-shot="wide" type="button">
+              "Общий"
+            <button aria-pressed="false" class="shot-option" data-shot="medium" type="button">
+              "Средний"
+            <button aria-pressed="false" class="shot-option" data-shot="close" type="button">
+              "Крупный"
+            <button aria-pressed="false" class="shot-option" data-shot="detail" type="button">
+              "Деталь"
+            <button aria-pressed="false" class="shot-option" data-shot="environment" type="button">
+              "Обстановка"
+            <button aria-pressed="false" class="shot-option" data-shot="reaction" type="button">
+              "Реакция"
+      <div class="frame-chips">
+        <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+          <button class="frame-chip" data-hero="yura" type="button">
+            <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+              <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+            <span class="frame-chip__name">
+              "Юра"
+          <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+            <span aria-hidden="true" class="frame-chip__mono">
+              "AN"
+            <span class="frame-chip__name">
+              "anna"
+        <button class="frame-chip frame-chip--place" data-location="park" type="button">
+          <span aria-hidden="true" class="frame-chip__icon">
+            "◎"
+          <span class="frame-chip__name">
+            "Парк"
 "
 `;
 
@@ -1275,6 +1274,10 @@ exports[`markup, desktop > the ends of the tape 1`] = `
         <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-2/sc-4/iu0000?build_id=build_b1">
         <span class="edit-stage__thumb-label">
           "1"
+  <div class="card-menu">
+    <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+        <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
 "
 `;
 
@@ -1381,6 +1384,10 @@ exports[`markup, desktop > the pictures are missing: paper, icon, status > sc-1 
             <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
         <span class="edit-stage__thumb-label">
           "2"
+  <div class="card-menu">
+    <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+        <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
 "
 `;
 
@@ -1415,6 +1422,10 @@ exports[`markup, desktop > the pictures are missing: paper, icon, status > sc-3 
             <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
         <span class="edit-stage__thumb-label">
           "1"
+  <div class="card-menu">
+    <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+        <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
 "
 `;
 
@@ -1439,6 +1450,61 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
       <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
         <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
       "Сохранить"
+  <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
+    <div class="action-rail__part">
+      <div aria-label="Кадр" class="action-rail__group" role="group">
+        <button aria-label="Модуль" aria-pressed="true" class="action-rail__btn action-rail__btn--active" data-rail="unit" tabindex="0" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z">
+          <span class="action-rail__label">
+            "Модуль"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Сцена" aria-pressed="false" class="action-rail__btn" data-rail="scene" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z">
+          <span class="action-rail__label">
+            "Сцена"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Аудио" aria-pressed="false" class="action-rail__btn" data-rail="audio" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z">
+          <span class="action-rail__label">
+            "Аудио"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Глава" aria-pressed="false" class="action-rail__btn" data-rail="chapter" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z">
+          <span class="action-rail__label">
+            "Глава"
+          <span aria-hidden="true" class="action-rail__mark">
+    <div class="action-rail__part">
+      <span aria-hidden="true" class="action-rail__separator">
+      <div aria-label="Книга" class="action-rail__group" role="group">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
+          <span class="action-rail__label">
+            "Герои"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
+          <span class="action-rail__label">
+            "Локации"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
+          <span class="action-rail__label">
+            "Книга"
+          <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
@@ -1474,6 +1540,10 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
             <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
             <span class="edit-stage__thumb-label">
               "2"
+      <div class="card-menu">
+        <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+            <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
@@ -1493,101 +1563,112 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
         <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
           <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
             <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
-  <div class="edit-inspector">
-    <div class="edit-tabs">
-      <button aria-label="Прокрутить вкладки влево" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z">
-      <div class="edit-tabs__scroll-x">
-        <button class="edit-tabs__item" type="button">
-          "Глобальные"
-        <button class="edit-tabs__item" type="button">
-          "Глава"
-        <button class="edit-tabs__item" type="button">
-          "Сцена"
-        <button class="edit-tabs__item" type="button">
-          "Аудио"
-        <button class="edit-tabs__item edit-tabs__item--active" type="button">
-          "Модуль"
-        <button class="edit-tabs__item" type="button">
-          "Герои"
-        <button class="edit-tabs__item" type="button">
-          "Локации"
-      <button aria-label="Прокрутить вкладки вправо" class="edit-tabs__scroll" disabled="" style="opacity: 0.3;" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
+    <div class="edit-quick">
+      <div class="quick-block">
+        <div class="quick-field quick-field--open" data-field="image.prompt">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "промпт"
+          <div class="quick-field__body">
+            <div class="edit-field edit-field--prompt">
+              <textarea aria-label="промпт" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|image.prompt" maxlength="500" rows="4" :value="a park">
+              <div class="edit-field__counter">
+                "6"
+                "/"
+                "500"
+        <div class="quick-field quick-field--open" data-field="video.action">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "действие"
+          <div class="quick-field__body">
+            <div class="edit-field edit-field--prompt">
+              <textarea aria-label="действие" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|video.action" maxlength="500" rows="4" :value="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+              <div class="edit-field__counter">
+                "90"
+                "/"
+                "500"
+        <div class="quick-field quick-field--open" data-field="image.shot">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "план"
+          <div class="quick-field__body">
+            <div aria-label="план" class="shot-picker" data-draft-key="unit:ch-0/sc-1/iu0001|image.shot" role="group" tabindex="-1">
+              <button aria-pressed="false" class="shot-option" data-shot="" type="button">
+                "Не задан"
+              <button aria-pressed="true" class="shot-option shot-option--on" data-shot="wide" type="button">
+                "Общий"
+              <button aria-pressed="false" class="shot-option" data-shot="medium" type="button">
+                "Средний"
+              <button aria-pressed="false" class="shot-option" data-shot="close" type="button">
+                "Крупный"
+              <button aria-pressed="false" class="shot-option" data-shot="detail" type="button">
+                "Деталь"
+              <button aria-pressed="false" class="shot-option" data-shot="environment" type="button">
+                "Обстановка"
+              <button aria-pressed="false" class="shot-option" data-shot="reaction" type="button">
+                "Реакция"
+        <div class="frame-chips">
+          <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+            <button class="frame-chip" data-hero="yura" type="button">
+              <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+                <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+              <span class="frame-chip__name">
+                "Юра"
+            <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+              <span aria-hidden="true" class="frame-chip__mono">
+                "AN"
+              <span class="frame-chip__name">
+                "anna"
+          <button class="frame-chip frame-chip--place" data-location="park" type="button">
+            <span aria-hidden="true" class="frame-chip__icon">
+              "◎"
+            <span class="frame-chip__name">
+              "Парк"
+  <section aria-label="Модуль" class="edit-inspector">
+    <h2 class="edit-inspector__title">
+      "Модуль"
     <div class="edit-content">
-      <div class="edit-entity-table">
-        <button aria-label="Добавить" class="entity-add-btn" title="Добавить" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
-        <div class="edit-section edit-section--row">
-          <span class="edit-section__label">
-            <span class="edit-section__delete">
-              <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-                <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-                  <path d="M19 13H5v-2h14v2z">
-            "Модуль 2/2"
-          <span class="edit-section__meta">
-            <svg aria-hidden="true" fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
-              <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zM12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z">
-            "2.0 с"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "id"
-          <input class="edit-field__input" readonly="" type="text" :value="iu0001">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "тип"
-          <input class="edit-field__input" readonly="" type="text" :value="narration">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "текст"
-          <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|text" type="text" :value="text 1">
-        <div class="full-text-notice" role="note">
-          <div>
-            "Текст озвучки правился вручную и отличается от текста модулей."
-          <div class="full-text-notice__row">
-            <button class="btn btn--outlined" type="button">
-              "Пересобрать из модулей"
-        <div class="edit-section">
-          "Аудио"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "говорящий"
-          <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.speaker" type="text" :value="narrator">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "текст аудио"
-          <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.text" type="text" :value="Он вышел в сад.">
-        <div class="edit-section">
-          "Изображение"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "план"
-          <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.shot" type="text" :value="wide">
-        <div class="edit-field edit-field--prompt">
-          <label class="edit-field__label">
-            "промпт"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|image.prompt" maxlength="500" rows="8" :value="a park">
-          <div class="edit-field__counter">
-            "6"
-            "/"
-            "500"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "негатив"
-          <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
-        <div class="edit-section">
-          "Видео"
-        <div class="edit-field edit-field--prompt">
-          <label class="edit-field__label">
-            "действие"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|video.action" maxlength="500" rows="8" :value="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
-          <div class="edit-field__counter">
-            "90"
-            "/"
-            "500"
+      <div class="edit-section edit-section--row">
+        <span class="edit-section__label">
+          "Модуль 2/2"
+        <span class="edit-section__meta">
+          <svg aria-hidden="true" fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
+            <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zM12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z">
+          "2.0 с"
+      <div class="edit-field">
+        <label class="edit-field__label">
+          "id"
+        <input class="edit-field__input" readonly="" type="text" :value="iu0001">
+      <div class="edit-field">
+        <label class="edit-field__label">
+          "тип"
+        <input class="edit-field__input" readonly="" type="text" :value="narration">
+      <div class="edit-field">
+        <label class="edit-field__label">
+          "текст"
+        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|text" type="text" :value="text 1">
+      <div class="full-text-notice" role="note">
+        <div>
+          "Текст озвучки правился вручную и отличается от текста модулей."
+        <div class="full-text-notice__row">
+          <button class="btn btn--outlined" type="button">
+            "Пересобрать из модулей"
+      <div class="edit-section">
+        "Аудио"
+      <div class="edit-field">
+        <label class="edit-field__label">
+          "говорящий"
+        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.speaker" type="text" :value="narrator">
+      <div class="edit-field">
+        <label class="edit-field__label">
+          "текст аудио"
+        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.text" type="text" :value="Он вышел в сад.">
+      <div class="edit-section">
+        "Изображение"
+      <div class="edit-field">
+        <label class="edit-field__label">
+          "негатив"
+        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
 "
 `;
 
@@ -1610,6 +1691,30 @@ exports[`markup, desktop > the whole screen on the page pg-cover 1`] = `
       <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
         <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
       "Сохранить"
+  <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
+    <div class="action-rail__part">
+      <div aria-label="Книга" class="action-rail__group" role="group">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
+          <span class="action-rail__label">
+            "Герои"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
+          <span class="action-rail__label">
+            "Локации"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
+          <span class="action-rail__label">
+            "Книга"
+          <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
@@ -1661,52 +1766,64 @@ exports[`markup, desktop > the whole screen on the page pg-cover 1`] = `
             <path d="M8 5v14l11-7z">
         <div class="edit-timeline__wave">
           <i data-wave="3000|1|none|fixed">
-  <div class="edit-inspector">
+    <div class="edit-quick">
+      <div class="quick-block quick-block--page" data-page-id="pg-cover">
+        <div class="quick-field quick-field--open" data-field="text">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Текст на странице"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Текст на странице" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-cover|text" rows="4" :value="Повесть\\nИван Петров">
+        <div class="quick-field quick-field--open" data-field="audioText">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Текст для озвучки"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Текст для озвучки" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-cover|audioText" rows="4" :value="Обложка">
+        <div class="quick-field quick-field--open" data-field="style">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Стиль"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Стиль" class="edit-field__input" data-draft-key="page:pg-cover|style" type="text" :value="s">
+  <section aria-label="Ещё" class="edit-inspector">
+    <h2 class="edit-inspector__title">
+      "Ещё"
     <div class="edit-content">
-      <div class="book-buttons">
-        <button class="btn btn--outlined" type="button">
-          "Книга"
-        <button class="btn btn--outlined" type="button">
-          "Герои"
-        <button class="btn btn--outlined" type="button">
-          "Локации"
-      <div class="edit-card page-editor" data-page-id="pg-cover">
-        <div class="edit-card__head">
-          <span class="edit-card__title">
-            "Обложка"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Текст на странице"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-cover|text" rows="4" :value="Повесть\\nИван Петров">
-        <label class="page-editor__check">
+      <div class="quick-block__extra">
+        <div class="quick-field quick-field--open" data-field="voice">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Голос"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Голос" class="edit-field__input" data-draft-key="page:pg-cover|voice" placeholder="narrator" type="text" :value="narrator">
+        <label class="quick-field quick-field--flag">
           <input data-draft-key="page:pg-cover|noAudio" type="checkbox" :value="on">
           "Без озвучки"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Текст для озвучки"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-cover|audioText" rows="3" :value="Обложка">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Голос"
-          <input class="edit-field__input" data-draft-key="page:pg-cover|voice" placeholder="narrator" type="text" :value="narrator">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Стиль"
-          <input class="edit-field__input" data-draft-key="page:pg-cover|style" type="text" :value="s">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Промпт картинки"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-cover|prompt" rows="4" :value="p">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Показывать без озвучки, секунд"
-          <input class="edit-field__input" data-draft-key="page:pg-cover|hold" inputmode="decimal" placeholder="5" type="text" :value="">
-        <div class="page-editor__hint">
+        <div class="quick-field quick-field--open" data-field="prompt">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Промпт картинки"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Промпт картинки" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-cover|prompt" rows="4" :value="p">
+        <div class="quick-field quick-field--open" data-field="hold">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Показывать без озвучки, секунд"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Показывать без озвучки, секунд" class="edit-field__input" data-draft-key="page:pg-cover|hold" inputmode="decimal" placeholder="5" type="text" :value="">
+        <div class="quick-field__hint">
           "Пусто — по умолчанию (5 с). Число от 0 до 600."
-      <div class="edit-card cover-controls">
-        <div class="cover-controls__row">
-          <button class="btn btn--outlined btn--danger" type="button">
-            "Удалить обложку"
+        <div class="edit-card cover-controls">
+          <div class="cover-controls__row">
+            <button class="btn btn--outlined btn--danger" type="button">
+              "Удалить обложку"
 "
 `;
 
@@ -1729,6 +1846,30 @@ exports[`markup, desktop > the whole screen on the page pg-epi 1`] = `
       <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
         <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
       "Сохранить"
+  <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
+    <div class="action-rail__part">
+      <div aria-label="Книга" class="action-rail__group" role="group">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
+          <span class="action-rail__label">
+            "Герои"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
+          <span class="action-rail__label">
+            "Локации"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
+          <span class="action-rail__label">
+            "Книга"
+          <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
@@ -1768,47 +1909,55 @@ exports[`markup, desktop > the whole screen on the page pg-epi 1`] = `
             <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-1/sc-2/iu0001?build_id=build_b1">
             <span class="edit-stage__thumb-label">
               "2"
-  <div class="edit-inspector">
+    <div class="edit-quick">
+      <div class="quick-block quick-block--page" data-page-id="pg-epi">
+        <div class="quick-field quick-field--open" data-field="text">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Текст на странице"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Текст на странице" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-epi|text" rows="4" :value="Эпиграф: ЧАСТЬ ПЕРВАЯ">
+        <div class="quick-field quick-field--off" data-field="audioText">
+          <span class="quick-field__hint">
+            "Без озвучки: включите под «Ещё»"
+        <div class="quick-field quick-field--open" data-field="style">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Стиль"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Стиль" class="edit-field__input" data-draft-key="page:pg-epi|style" type="text" :value="s">
+  <section aria-label="Ещё" class="edit-inspector">
+    <h2 class="edit-inspector__title">
+      "Ещё"
     <div class="edit-content">
-      <div class="book-buttons">
-        <button class="btn btn--outlined" type="button">
-          "Книга"
-        <button class="btn btn--outlined" type="button">
-          "Герои"
-        <button class="btn btn--outlined" type="button">
-          "Локации"
-      <div class="edit-card page-editor" data-page-id="pg-epi">
-        <div class="edit-card__head">
-          <span class="edit-card__title">
-            "Эпиграф: ЧАСТЬ ПЕРВАЯ"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Текст на странице"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-epi|text" rows="4" :value="Эпиграф: ЧАСТЬ ПЕРВАЯ">
-        <label class="page-editor__check">
+      <div class="quick-block__extra">
+        <div class="quick-field quick-field--open" data-field="voice">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Голос"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Голос" class="edit-field__input" data-draft-key="page:pg-epi|voice" disabled="" placeholder="narrator" type="text" :value="" :disabled>
+        <label class="quick-field quick-field--flag">
           <input data-draft-key="page:pg-epi|noAudio" type="checkbox" :value="on">
           "Без озвучки"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Текст для озвучки"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-epi|audioText" disabled="" rows="3" :value="" :disabled>
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Голос"
-          <input class="edit-field__input" data-draft-key="page:pg-epi|voice" disabled="" placeholder="narrator" type="text" :value="" :disabled>
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Стиль"
-          <input class="edit-field__input" data-draft-key="page:pg-epi|style" type="text" :value="s">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Промпт картинки"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-epi|prompt" rows="4" :value="p">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Показывать без озвучки, секунд"
-          <input class="edit-field__input" data-draft-key="page:pg-epi|hold" inputmode="decimal" placeholder="5" type="text" :value="">
-        <div class="page-editor__hint">
+        <div class="quick-field quick-field--open" data-field="prompt">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Промпт картинки"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Промпт картинки" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-epi|prompt" rows="4" :value="p">
+        <div class="quick-field quick-field--open" data-field="hold">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Показывать без озвучки, секунд"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Показывать без озвучки, секунд" class="edit-field__input" data-draft-key="page:pg-epi|hold" inputmode="decimal" placeholder="5" type="text" :value="">
+        <div class="quick-field__hint">
           "Пусто — по умолчанию (5 с). Число от 0 до 600."
 "
 `;
@@ -1832,6 +1981,30 @@ exports[`markup, desktop > the whole screen on the page pg-part 1`] = `
       <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
         <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
       "Сохранить"
+  <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
+    <div class="action-rail__part">
+      <div aria-label="Книга" class="action-rail__group" role="group">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
+          <span class="action-rail__label">
+            "Герои"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
+          <span class="action-rail__label">
+            "Локации"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
+          <span class="action-rail__label">
+            "Книга"
+          <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
@@ -1887,47 +2060,59 @@ exports[`markup, desktop > the whole screen on the page pg-part 1`] = `
             <path d="M8 5v14l11-7z">
         <div class="edit-timeline__wave">
           <i data-wave="3000|1|none|fixed">
-  <div class="edit-inspector">
+    <div class="edit-quick">
+      <div class="quick-block quick-block--page" data-page-id="pg-part">
+        <div class="quick-field quick-field--open" data-field="text">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Текст на странице"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Текст на странице" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-part|text" rows="4" :value="Титул: ЧАСТЬ ПЕРВАЯ">
+        <div class="quick-field quick-field--open" data-field="audioText">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Текст для озвучки"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Текст для озвучки" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-part|audioText" rows="4" :value="Титул: ЧАСТЬ ПЕРВАЯ">
+        <div class="quick-field quick-field--open" data-field="style">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Стиль"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Стиль" class="edit-field__input" data-draft-key="page:pg-part|style" type="text" :value="s">
+  <section aria-label="Ещё" class="edit-inspector">
+    <h2 class="edit-inspector__title">
+      "Ещё"
     <div class="edit-content">
-      <div class="book-buttons">
-        <button class="btn btn--outlined" type="button">
-          "Книга"
-        <button class="btn btn--outlined" type="button">
-          "Герои"
-        <button class="btn btn--outlined" type="button">
-          "Локации"
-      <div class="edit-card page-editor" data-page-id="pg-part">
-        <div class="edit-card__head">
-          <span class="edit-card__title">
-            "Титул: ЧАСТЬ ПЕРВАЯ"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Текст на странице"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-part|text" rows="4" :value="Титул: ЧАСТЬ ПЕРВАЯ">
-        <label class="page-editor__check">
+      <div class="quick-block__extra">
+        <div class="quick-field quick-field--open" data-field="voice">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Голос"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Голос" class="edit-field__input" data-draft-key="page:pg-part|voice" placeholder="narrator" type="text" :value="narrator">
+        <label class="quick-field quick-field--flag">
           <input data-draft-key="page:pg-part|noAudio" type="checkbox" :value="on">
           "Без озвучки"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Текст для озвучки"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-part|audioText" rows="3" :value="Титул: ЧАСТЬ ПЕРВАЯ">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Голос"
-          <input class="edit-field__input" data-draft-key="page:pg-part|voice" placeholder="narrator" type="text" :value="narrator">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Стиль"
-          <input class="edit-field__input" data-draft-key="page:pg-part|style" type="text" :value="s">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Промпт картинки"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-part|prompt" rows="4" :value="p">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Показывать без озвучки, секунд"
-          <input class="edit-field__input" data-draft-key="page:pg-part|hold" inputmode="decimal" placeholder="5" type="text" :value="">
-        <div class="page-editor__hint">
+        <div class="quick-field quick-field--open" data-field="prompt">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Промпт картинки"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Промпт картинки" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-part|prompt" rows="4" :value="p">
+        <div class="quick-field quick-field--open" data-field="hold">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Показывать без озвучки, секунд"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Показывать без озвучки, секунд" class="edit-field__input" data-draft-key="page:pg-part|hold" inputmode="decimal" placeholder="5" type="text" :value="">
+        <div class="quick-field__hint">
           "Пусто — по умолчанию (5 с). Число от 0 до 600."
 "
 `;
@@ -1951,6 +2136,30 @@ exports[`markup, desktop > the whole screen on the page pg-pro 1`] = `
       <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
         <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
       "Сохранить"
+  <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
+    <div class="action-rail__part">
+      <div aria-label="Книга" class="action-rail__group" role="group">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
+          <span class="action-rail__label">
+            "Герои"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
+          <span class="action-rail__label">
+            "Локации"
+          <span aria-hidden="true" class="action-rail__mark">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+          <span aria-hidden="true" class="action-rail__icon">
+            <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
+              <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
+          <span class="action-rail__label">
+            "Книга"
+          <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
@@ -2002,51 +2211,63 @@ exports[`markup, desktop > the whole screen on the page pg-pro 1`] = `
             <path d="M8 5v14l11-7z">
         <div class="edit-timeline__wave">
           <i data-wave="3000|1|none|fixed">
-  <div class="edit-inspector">
+    <div class="edit-quick">
+      <div class="quick-block quick-block--page" data-page-id="pg-pro">
+        <div class="quick-field quick-field--open" data-field="text">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Текст на странице"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Текст на странице" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-pro|text" rows="4" :value="Титул: Пролог">
+        <div class="quick-field quick-field--open" data-field="audioText">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Текст для озвучки"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Текст для озвучки" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-pro|audioText" rows="4" :value="Титул: Пролог">
+        <div class="quick-field quick-field--open" data-field="style">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Стиль"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Стиль" class="edit-field__input" data-draft-key="page:pg-pro|style" type="text" :value="s">
+  <section aria-label="Ещё" class="edit-inspector">
+    <h2 class="edit-inspector__title">
+      "Ещё"
     <div class="edit-content">
-      <div class="book-buttons">
-        <button class="btn btn--outlined" type="button">
-          "Книга"
-        <button class="btn btn--outlined" type="button">
-          "Герои"
-        <button class="btn btn--outlined" type="button">
-          "Локации"
-      <div class="edit-card page-editor" data-page-id="pg-pro">
-        <div class="edit-card__head">
-          <span class="edit-card__title">
-            "Титул: Пролог"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Текст на странице"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-pro|text" rows="4" :value="Титул: Пролог">
-        <label class="page-editor__check">
+      <div class="quick-block__extra">
+        <div class="quick-field quick-field--open" data-field="voice">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Голос"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Голос" class="edit-field__input" data-draft-key="page:pg-pro|voice" placeholder="narrator" type="text" :value="narrator">
+        <label class="quick-field quick-field--flag">
           <input data-draft-key="page:pg-pro|noAudio" type="checkbox" :value="on">
           "Без озвучки"
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Текст для озвучки"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-pro|audioText" rows="3" :value="Титул: Пролог">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Голос"
-          <input class="edit-field__input" data-draft-key="page:pg-pro|voice" placeholder="narrator" type="text" :value="narrator">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Стиль"
-          <input class="edit-field__input" data-draft-key="page:pg-pro|style" type="text" :value="s">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Промпт картинки"
-          <textarea class="edit-field__input edit-field__input--area" data-draft-key="page:pg-pro|prompt" rows="4" :value="p">
-        <div class="edit-field">
-          <label class="edit-field__label">
-            "Показывать без озвучки, секунд"
-          <input class="edit-field__input" data-draft-key="page:pg-pro|hold" inputmode="decimal" placeholder="5" type="text" :value="">
-        <div class="page-editor__hint">
+        <div class="quick-field quick-field--open" data-field="prompt">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Промпт картинки"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="Промпт картинки" class="edit-field__input edit-field__input--area" data-draft-key="page:pg-pro|prompt" rows="4" :value="p">
+        <div class="quick-field quick-field--open" data-field="hold">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "Показывать без озвучки, секунд"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <input aria-label="Показывать без озвучки, секунд" class="edit-field__input" data-draft-key="page:pg-pro|hold" inputmode="decimal" placeholder="5" type="text" :value="">
+        <div class="quick-field__hint">
           "Пусто — по умолчанию (5 с). Число от 0 до 600."
-      <div class="rebuild-title">
-        <button class="btn btn--outlined" type="button">
-          "Пересобрать титул"
+        <div class="rebuild-title">
+          <button class="btn btn--outlined" type="button">
+            "Пересобрать титул"
 "
 `;
 
@@ -2212,12 +2433,6 @@ exports[`markup, mobile > button «chapter» 1`] = `
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
   <div class="bottom-sheet__body">
-    <div class="edit-card__head">
-      <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13H5v-2h14v2z">
-      <span class="edit-card__title">
-        "ch-0"
     <div class="edit-section">
       "Общие параметры главы"
     <div class="edit-field">
@@ -2235,6 +2450,11 @@ exports[`markup, mobile > button «chapter» 1`] = `
     <div class="rebuild-title">
       <button class="btn btn--outlined" type="button">
         "Пересобрать титул"
+    <div class="edit-structure">
+      <button class="btn btn--outlined" data-action="add-chapter" type="button">
+        "Добавить главу"
+      <button class="btn btn--outlined btn--danger" data-action="delete-chapter" type="button">
+        "Удалить главу"
   <div class="bottom-sheet__foot">
     <div class="edit-bottom">
       <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
@@ -2383,12 +2603,6 @@ exports[`markup, mobile > button «scene» 1`] = `
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
   <div class="bottom-sheet__body">
-    <div class="edit-card__head">
-      <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13H5v-2h14v2z">
-      <span class="edit-card__title">
-        "sc-1"
     <div class="edit-section">
       "Общие"
     <div class="edit-field">
@@ -2522,10 +2736,6 @@ exports[`markup, mobile > button «unit» 1`] = `
   <div class="bottom-sheet__body">
     <div class="edit-section edit-section--row">
       <span class="edit-section__label">
-        <span class="edit-section__delete">
-          <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-            <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-              <path d="M19 13H5v-2h14v2z">
         "Модуль 2/2"
       <span class="edit-section__meta">
         <svg aria-hidden="true" fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
@@ -2563,30 +2773,8 @@ exports[`markup, mobile > button «unit» 1`] = `
       "Изображение"
     <div class="edit-field">
       <label class="edit-field__label">
-        "план"
-      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.shot" type="text" :value="wide">
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "промпт"
-      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.prompt" maxlength="500" type="text" :value="a park">
-      <div class="edit-field__counter">
-        "6"
-        "/"
-        "500"
-    <div class="edit-field">
-      <label class="edit-field__label">
         "негатив"
       <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
-    <div class="edit-section">
-      "Видео"
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "действие"
-      <textarea class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|video.action" maxlength="500" rows="4" :value="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
-      <div class="edit-field__counter">
-        "90"
-        "/"
-        "500"
   <div class="bottom-sheet__foot">
     <div class="edit-bottom">
       <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
@@ -2619,10 +2807,15 @@ exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = 
     <div class="edit-carousel">
       <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
         <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-      <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
-        <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-        <span class="edit-unit-card__label">
-          "Модуль 2"
+      <div class="edit-carousel__current">
+        <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
+          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+          <span class="edit-unit-card__label">
+            "Модуль 2"
+        <div class="card-menu">
+          <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+              <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
       <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-part" role="button" tabindex="0">
         <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
         <span class="edit-unit-card__kind" data-page-kind="part_title">
@@ -2711,10 +2904,15 @@ exports[`markup, mobile > collapsed panels and expanded again > expanded 1`] = `
     <div class="edit-carousel">
       <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
         <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-      <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
-        <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-        <span class="edit-unit-card__label">
-          "Модуль 2"
+      <div class="edit-carousel__current">
+        <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
+          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+          <span class="edit-unit-card__label">
+            "Модуль 2"
+        <div class="card-menu">
+          <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+              <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
       <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-part" role="button" tabindex="0">
         <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
         <span class="edit-unit-card__kind" data-page-kind="part_title">
@@ -2801,10 +2999,15 @@ exports[`markup, mobile > the ends of the tape 1`] = `
           <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
       <span class="edit-unit-card__label">
         "Не сгенерировано"
-    <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-2:sc-4:0" role="button" tabindex="0">
-      <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-2/sc-4/iu0000?build_id=build_b1">
-      <span class="edit-unit-card__label">
-        "Модуль 1"
+    <div class="edit-carousel__current">
+      <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-2:sc-4:0" role="button" tabindex="0">
+        <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-2/sc-4/iu0000?build_id=build_b1">
+        <span class="edit-unit-card__label">
+          "Модуль 1"
+      <div class="card-menu">
+        <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+            <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
     <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
 "
 `;
@@ -2823,16 +3026,17 @@ exports[`markup, mobile > the pictures are missing: paper, icon, status > pg-cov
       <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
   <div class="edit-carousel">
     <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-    <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
-      <div aria-hidden="true" class="edit-unit-card__paper edit-unit-card__paper--cover">
-        <span class="edit-unit-card__paper-first">
-          "Повесть"
-        <span class="edit-unit-card__paper-text">
-          "Иван Петров"
-      <span class="edit-unit-card__label">
-        "Не сгенерировано"
-      <span class="edit-unit-card__kind" data-page-kind="cover">
-        "Обложка"
+    <div class="edit-carousel__current">
+      <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
+        <div aria-hidden="true" class="edit-unit-card__paper edit-unit-card__paper--cover">
+          <span class="edit-unit-card__paper-first">
+            "Повесть"
+          <span class="edit-unit-card__paper-text">
+            "Иван Петров"
+        <span class="edit-unit-card__label">
+          "Не сгенерировано"
+        <span class="edit-unit-card__kind" data-page-kind="cover">
+          "Обложка"
     <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
       <div aria-hidden="true" class="edit-unit-card__paper">
         <span class="edit-unit-card__paper-text">
@@ -2865,12 +3069,17 @@ exports[`markup, mobile > the pictures are missing: paper, icon, status > sc-1 1
         "Не сгенерировано"
       <span class="edit-unit-card__kind" data-page-kind="chapter_title">
         "Титул главы"
-    <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
-      <div aria-hidden="true" class="edit-unit-card__paper edit-unit-card__paper--unit">
-        <span class="edit-unit-card__paper-text">
-          "text 0"
-      <span class="edit-unit-card__label">
-        "Не сгенерировано"
+    <div class="edit-carousel__current">
+      <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
+        <div aria-hidden="true" class="edit-unit-card__paper edit-unit-card__paper--unit">
+          <span class="edit-unit-card__paper-text">
+            "text 0"
+        <span class="edit-unit-card__label">
+          "Не сгенерировано"
+      <div class="card-menu">
+        <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+            <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
     <div class="edit-unit-card edit-unit-card--next" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
       <div aria-hidden="true" class="edit-unit-card__paper edit-unit-card__paper--unit">
         <span class="edit-unit-card__paper-text">
@@ -2899,12 +3108,17 @@ exports[`markup, mobile > the pictures are missing: paper, icon, status > sc-3 1
           "text 1"
       <span class="edit-unit-card__label">
         "Не сгенерировано"
-    <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-1:sc-3:0" role="button" tabindex="0">
-      <span class="edit-unit-card__icon">
-        <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
-          <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
-      <span class="edit-unit-card__label">
-        "Не сгенерировано"
+    <div class="edit-carousel__current">
+      <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-1:sc-3:0" role="button" tabindex="0">
+        <span class="edit-unit-card__icon">
+          <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
+            <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
+        <span class="edit-unit-card__label">
+          "Не сгенерировано"
+      <div class="card-menu">
+        <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+            <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
     <div class="edit-unit-card edit-unit-card--next" data-tape-key="ch-2:sc-4:0" role="button" tabindex="0">
       <div aria-hidden="true" class="edit-unit-card__paper edit-unit-card__paper--unit">
         <span class="edit-unit-card__paper-text">
@@ -2936,10 +3150,15 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
       <div class="edit-carousel">
         <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-        <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-          <span class="edit-unit-card__label">
-            "Модуль 2"
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+            <span class="edit-unit-card__label">
+              "Модуль 2"
+          <div class="card-menu">
+            <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+              <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+                <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
         <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-part" role="button" tabindex="0">
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
           <span class="edit-unit-card__kind" data-page-kind="part_title">
@@ -3088,12 +3307,13 @@ exports[`markup, mobile > the whole screen on the page pg-cover 1`] = `
           <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
       <div class="edit-carousel">
         <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-          <span class="edit-unit-card__label">
-            "Обложка"
-          <span class="edit-unit-card__kind" data-page-kind="cover">
-            "Обложка"
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+            <span class="edit-unit-card__label">
+              "Обложка"
+            <span class="edit-unit-card__kind" data-page-kind="cover">
+              "Обложка"
         <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
           <span class="edit-unit-card__kind" data-page-kind="chapter_title">
@@ -3192,12 +3412,13 @@ exports[`markup, mobile > the whole screen on the page pg-epi 1`] = `
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
           <span class="edit-unit-card__kind" data-page-kind="part_title">
             "Титул части"
-        <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-epi" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
-          <span class="edit-unit-card__label">
-            "Эпиграф: ЧАСТЬ ПЕРВАЯ"
-          <span class="edit-unit-card__kind" data-page-kind="epigraph">
-            "Эпиграф"
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-epi" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
+            <span class="edit-unit-card__label">
+              "Эпиграф: ЧАСТЬ ПЕРВАЯ"
+            <span class="edit-unit-card__kind" data-page-kind="epigraph">
+              "Эпиграф"
         <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-ch1" role="button" tabindex="0">
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-ch1/image?build_id=build_b1">
           <span class="edit-unit-card__kind" data-page-kind="chapter_title">
@@ -3275,12 +3496,13 @@ exports[`markup, mobile > the whole screen on the page pg-part 1`] = `
       <div class="edit-carousel">
         <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-        <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-part" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
-          <span class="edit-unit-card__label">
-            "Титул: ЧАСТЬ ПЕРВАЯ"
-          <span class="edit-unit-card__kind" data-page-kind="part_title">
-            "Титул части"
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-part" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
+            <span class="edit-unit-card__label">
+              "Титул: ЧАСТЬ ПЕРВАЯ"
+            <span class="edit-unit-card__kind" data-page-kind="part_title">
+              "Титул части"
         <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-epi" role="button" tabindex="0">
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
           <span class="edit-unit-card__kind" data-page-kind="epigraph">
@@ -3379,12 +3601,13 @@ exports[`markup, mobile > the whole screen on the page pg-pro 1`] = `
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
           <span class="edit-unit-card__kind" data-page-kind="cover">
             "Обложка"
-        <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-          <span class="edit-unit-card__label">
-            "Титул: Пролог"
-          <span class="edit-unit-card__kind" data-page-kind="chapter_title">
-            "Титул главы"
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+            <span class="edit-unit-card__label">
+              "Титул: Пролог"
+            <span class="edit-unit-card__kind" data-page-kind="chapter_title">
+              "Титул главы"
         <div class="edit-unit-card edit-unit-card--next" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
     <div class="edit-panel edit-panel--timeline">
@@ -3532,12 +3755,6 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
   <div class="bottom-sheet__body">
-    <div class="edit-card__head">
-      <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13H5v-2h14v2z">
-      <span class="edit-card__title">
-        "ch-2"
     <div class="edit-section">
       "Общие параметры главы"
     <div class="edit-field">
@@ -3552,6 +3769,11 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
       <label class="edit-field__label">
         "Страница"
       <input class="edit-field__input" readonly="" type="text" :value="Глава вторая">
+    <div class="edit-structure">
+      <button class="btn btn--outlined" data-action="add-chapter" type="button">
+        "Добавить главу"
+      <button class="btn btn--outlined btn--danger" data-action="delete-chapter" type="button">
+        "Удалить главу"
   <div class="bottom-sheet__foot">
     <div class="edit-bottom">
       <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
@@ -3566,6 +3788,11 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
 exports[`markup, sparse data and states > a scene without units, looks, participants and timeline; a chapter without a title page > quick block 1`] = `
 "
 <div class="edit-quick">
+  <div class="quick-empty">
+    <span>
+      "В сцене нет модулей"
+    <button class="btn btn--outlined" type="button">
+      "Добавить модуль"
 "
 `;
 
@@ -3581,12 +3808,6 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
   <div class="bottom-sheet__body">
-    <div class="edit-card__head">
-      <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-          <path d="M19 13H5v-2h14v2z">
-      <span class="edit-card__title">
-        "sc-3"
     <div class="edit-section">
       "Общие"
     <div class="edit-field">
@@ -3688,10 +3909,6 @@ exports[`markup, sparse data and states > a unit without an id is read-only 1`] 
   <div class="bottom-sheet__body">
     <div class="edit-section edit-section--row">
       <span class="edit-section__label">
-        <span class="edit-section__delete">
-          <button aria-label="Удалить" class="entity-del-btn" title="Удалить" type="button">
-            <svg aria-hidden="true" fill="currentColor" height="15" viewBox="0 0 24 24" width="15">
-              <path d="M19 13H5v-2h14v2z">
         "Модуль 2/2"
       <span class="edit-section__meta">
         <svg aria-hidden="true" fill="currentColor" height="14" viewBox="0 0 24 24" width="14">
@@ -3729,22 +3946,8 @@ exports[`markup, sparse data and states > a unit without an id is read-only 1`] 
       "Изображение"
     <div class="edit-field">
       <label class="edit-field__label">
-        "план"
-      <input class="edit-field__input" readonly="" type="text" :value="wide">
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "промпт"
-      <input class="edit-field__input" readonly="" type="text" :value="a park">
-    <div class="edit-field">
-      <label class="edit-field__label">
         "негатив"
       <input class="edit-field__input" readonly="" type="text" :value="people">
-    <div class="edit-section">
-      "Видео"
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "действие"
-      <input class="edit-field__input" readonly="" type="text" :value="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
   <div class="bottom-sheet__foot">
     <div class="edit-bottom">
       <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
@@ -3772,10 +3975,11 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
           <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
       <div class="edit-carousel">
         <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
-          <span class="edit-unit-card__icon">
-            <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
-              <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
+            <span class="edit-unit-card__icon">
+              <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
+                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
         <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
     <div class="edit-quick">
   <div class="edit-error">
@@ -3806,10 +4010,11 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
           <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
       <div class="edit-carousel">
         <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
-          <span class="edit-unit-card__icon">
-            <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
-              <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
+            <span class="edit-unit-card__icon">
+              <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
+                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
         <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
     <div class="edit-quick">
   <div class="edit-bottom">
@@ -3840,10 +4045,11 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
           <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
       <div class="edit-carousel">
         <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
-          <span class="edit-unit-card__icon">
-            <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
-              <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
+            <span class="edit-unit-card__icon">
+              <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
+                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
         <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
     <div class="edit-quick">
   <div class="edit-bottom">
@@ -4082,36 +4288,6 @@ exports[`navigation and timeline > the cards, the arrows and the rail move one p
 ]
 `;
 
-exports[`navigation and timeline > the tab strip: the arrows scroll, the selected tab is centred 1`] = `
-[
-  [
-    "to",
-    {
-      "behavior": "smooth",
-      "left": 300,
-    },
-  ],
-  [
-    true,
-    false,
-  ],
-  [
-    "by",
-    {
-      "behavior": "smooth",
-      "left": 160,
-    },
-  ],
-  [
-    "to",
-    {
-      "behavior": "smooth",
-      "left": 200,
-    },
-  ],
-]
-`;
-
 exports[`requests > opening the editor 1`] = `
 [
   "GET /config",
@@ -4141,12 +4317,13 @@ exports[`requests > opening with no position goes to the first element > screen 
           <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
       <div class="edit-carousel">
         <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-          <span class="edit-unit-card__label">
-            "Обложка"
-          <span class="edit-unit-card__kind" data-page-kind="cover">
-            "Обложка"
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+            <span class="edit-unit-card__label">
+              "Обложка"
+            <span class="edit-unit-card__kind" data-page-kind="cover">
+              "Обложка"
         <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
           <span class="edit-unit-card__kind" data-page-kind="chapter_title">

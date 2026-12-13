@@ -336,30 +336,29 @@ button { font: inherit; color: inherit; }
    so drafts and media survive mode switches. */
 .desktop-main .edit-page {
   display: grid;
-  grid-template-columns: minmax(20rem, 44%) minmax(0, 1fr);
+  /* П7: the inspector is never narrower than 420px */
+  grid-template-columns: auto minmax(0, 1fr) minmax(420px, 38%);
   grid-template-areas:
-    "header   header"
-    "preview  inspector"
-    "result   result"
-    "notice   notice"
-    "error    error";
-  /* Both editor columns fill the workspace height below the header
-     (minmax(0,1fr)), and each column is its own flex column: preview =
-     carousel + timeline, inspector = tabs + fields. The preview stage shrinks
-     to the available height (object-fit: contain) instead of driving its row
-     by the image size, so the inspector can never be squeezed to a sliver.
-     The no-book empty state (.edit-empty) is position:absolute, so it is not
-     a grid item — no row for it. */
+    "header header  header"
+    "rail   preview inspector"
+    "result result  result"
+    "notice notice  notice"
+    "error  error   error";
+  /* The columns fill the workspace height below the header and scroll on their
+     own. The no-book empty state (.edit-empty) is position:absolute, so it is
+     not a grid item — no row for it. */
   grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-  gap: 0.625rem;
+  gap: 0 0.625rem;
   padding: 0.75rem;
-  overflow-y: auto;
+  overflow: hidden;
 }
+.desktop-main .edit-page > .action-rail { grid-area: rail; overflow-y: auto; padding: 0 0.25rem 0 0; }
 /* Desktop editor header — breadcrumb left, unit count, prev/next, save state,
    persistent Save (plan §5.1/§5.2). Text + colour for the state, never colour
    alone; the mobile position bar is superseded on desktop. */
 .desktop-main .edit-header {
   grid-area: header;
+  margin-bottom: 0.625rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -594,36 +593,32 @@ button { font: inherit; color: inherit; }
 /* Desktop hides the mobile carousel panel chrome inside the preview column. */
 .desktop-main .edit-panel--carousel .edit-panel__strip,
 .desktop-main .edit-panel--carousel .edit-panel__collapse { display: none; }
-/* Preview column: carousel panel fills the column (its stage canvas adapts to
-   the available height), timeline sits compact below it. */
-.desktop-main .edit-preview {
-  grid-area: preview;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
+/* Preview column: the stage, the tracks and the unfolded quick block. It scrolls;
+   the stage keeps a height of its own and never shrinks to nothing. */
+.desktop-main .edit-preview { grid-area: preview; gap: 0.625rem; }
+.desktop-main .edit-preview > * { max-width: none; }
 .desktop-main .edit-panel--carousel {
-  flex: 1;
-  min-height: 0;
+  height: clamp(18rem, 48vh, 36rem);
   display: flex;
   flex-direction: column;
 }
 .desktop-main .edit-panel--carousel .edit-stage { flex: 1; min-height: 0; }
-.desktop-main .edit-panel--timeline { flex-shrink: 0; }
-/* Inspector column: tabs pinned on top, fields fill the rest and scroll. */
+.desktop-main .edit-stage__zoom { min-height: 0; }
+.desktop-main .edit-quick { padding: 0; }
 .desktop-main .edit-inspector {
   grid-area: inspector;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  border: 1px solid var(--outline-2);
+  border-radius: var(--radius-sm);
 }
-.desktop-main .edit-tabs { flex-shrink: 0; }
-.desktop-main .edit-content { flex: 1; min-height: 0; }
-/* Mobile bottom Save is superseded by the persistent header Save on desktop
-   (plan §5.1/§5.2) — one explicit save action per composition. */
-.desktop-main .edit-bottom { display: none; }
+.edit-inspector__title {
+  flex-shrink: 0; margin: 0; padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--outline-2);
+  font-size: 0.9375rem; font-weight: 700; color: var(--text);
+}
+.desktop-main .edit-content { flex: 1; min-height: 0; padding: 0.5rem 0.75rem 0.75rem; }
 .desktop-main .edit-update-notice { grid-area: notice; }
 .desktop-main .edit-error { grid-area: error; }
 .desktop-main .save-result { grid-area: result; }
@@ -631,37 +626,15 @@ button { font: inherit; color: inherit; }
    (base rule), so on desktop it must overlay the whole editor page like on
    mobile — pinning it to a grid area would anchor it to a 0px row instead. */
 
-/* Prompt editors (image.prompt / video.action) get durable room on desktop: full
-   inspector width, taller initial height, vertical resize, preserved line breaks. */
-.desktop-main .edit-field--prompt {
-  padding: 0.625rem;
-}
+/* Prompt editors (image.prompt / video.action) of the quick block: room for a
+   few lines, resized by hand, line breaks kept. */
 .desktop-main .edit-field--prompt .edit-field__input--area {
-  min-height: 12.5rem; /* 200px — plan §5.4 180–260px initial range */
+  min-height: 6rem;
   resize: vertical;
   font-size: 0.875rem;
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-}
-
-/* Wide desktop: give the preview column more room, cap it at 50%. */
-@media (min-width: 1440px) {
-  .desktop-main .edit-page {
-    grid-template-columns: minmax(22rem, 46%) minmax(0, 1fr);
-  }
-}
-
-/* Laptop desktop: the editor inspector must stay usable — when the workspace is
-   tight, the Navigator panel collapses to a rail first (user-controlled), and
-   the editor keeps a two-column split with safe minimums. */
-@media (max-width: 1359px) {
-  .desktop-main .edit-page {
-    grid-template-columns: minmax(17rem, 40%) minmax(0, 1fr);
-  }
-  .desktop-main .edit-field--prompt .edit-field__input--area {
-    min-height: 10rem;
-  }
 }
 
 /* ── Desktop Generator control room (Phase 6, plan §6) ─────────
@@ -2210,7 +2183,7 @@ button { font: inherit; color: inherit; }
 }
 .action-rail--horizontal::-webkit-scrollbar { display: none; }
 .action-rail--vertical {
-  flex-direction: column; width: 3.75rem; /* desktop rail width, base.css:302-312 */
+  flex-direction: column; width: 4.5rem; /* §7.2: ~72px, «Локации» fits */
   border-top: 0; border-right: 1px solid var(--outline-2);
 }
 .action-rail__part { display: contents; }
@@ -2750,6 +2723,35 @@ button { font: inherit; color: inherit; }
   box-shadow: var(--elev-1);
   min-height: 8.75rem; /* 140dp floor */
 }
+/* The current card with its «⋮»: the menu opens over the card, not inside it. */
+.edit-carousel__current { position: relative; flex: 1.2; min-width: 0; }
+.edit-carousel__current > .edit-unit-card { width: 100%; }
+.card-menu { position: absolute; top: 0.25rem; right: 0.25rem; z-index: 4; }
+.card-menu__button {
+  width: 2.25rem; height: 2.25rem; margin-left: auto;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.55); color: #fff; cursor: pointer;
+}
+.card-menu__button:hover { background: rgba(0, 0, 0, 0.72); }
+/* a 44px target on touch without a larger circle */
+.card-menu__button::after { content: ''; position: absolute; top: -0.25rem; right: -0.25rem; width: 2.75rem; height: 2.75rem; }
+.card-menu__list {
+  position: absolute; top: 2.5rem; right: 0; width: max-content; min-width: 11rem;
+  display: flex; flex-direction: column; padding: 0.25rem;
+  background: var(--surface); border: 1px solid var(--outline-2);
+  border-radius: var(--radius-sm); box-shadow: var(--elev-3);
+}
+.card-menu__item {
+  min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: 0.5rem;
+  background: transparent; color: var(--text); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer;
+}
+.card-menu__item:hover, .card-menu__item:focus-visible { background: var(--surface-2); }
+.card-menu__item--danger { color: var(--error); }
+.card-menu__item:disabled { opacity: 0.5; cursor: default; background: none; }
+.edit-structure { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.75rem; }
+.edit-structure .btn { flex: 1 1 10rem; }
+.quick-empty { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 1.5rem 0.5rem; color: var(--text-2); font-size: 0.875rem; }
 .edit-unit-card--hidden { visibility: hidden; }
 .edit-unit-card:active { filter: brightness(0.92); }
 .edit-unit-card__img {

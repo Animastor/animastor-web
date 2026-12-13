@@ -1,4 +1,4 @@
-// Global tab («Книга») — book metadata, the cover, the world, the narrator.
+// «Книга» — book metadata, the cover, the world, the narrator.
 import type { JSX } from 'preact';
 import type { BookData } from '../../../api/models';
 import { t } from '../../../app/i18n';
