@@ -278,7 +278,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
   //    patch, another device). Re-read the canonical JSON so tables and fields
   //    show fresh values without any manual reload — including when the editor
   //    stayed mounted under the assistant dock, or the user just switched back
-  //    to the tab (the position observer alone never re-fires for those).
+  //    to the editor (the position observer alone never re-fires for those).
   //    LOCAL events are ignored on purpose: every save/entity/delete path here
   //    already re-fetches.
   useEffect(() => {

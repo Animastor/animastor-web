@@ -330,9 +330,9 @@ button { font: inherit; color: inherit; }
 
 /* ── Desktop Editor workspace (Phase 5) ─────────────────────────
    Only inside .desktop-main (i.e. >= 1180px). The EditPage keeps its mobile
-   composition and all its state; at desktop width it becomes a two-column
-   workspace: preview column (unit carousel + waveform timeline) on the left,
-   editing inspector (tabs + fields + save) on the right. Panels stay mounted
+   composition and all its state; at desktop width it becomes a workspace:
+   the rail of buttons, the preview column (stage, tracks, quick block) and the
+   inspector with the fields of the chosen button. Panels stay mounted
    so drafts and media survive mode switches. */
 .desktop-main .edit-page {
   display: grid;
@@ -2861,51 +2861,6 @@ button { font: inherit; color: inherit; }
 .edit-timeline__btn:active { background: var(--surface-dim); }
 .edit-timeline__wave { flex: 1; min-width: 0; height: 4.5rem; /* 72dp */ }
 
-/* Property tabs (TabLayout scrollable + chevron indicators) */
-.edit-tabs {
-  display: flex; align-items: stretch;
-  background: var(--nav-scene-bg); /* colorSurfaceVariant seamless panel */
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--outline-2);
-  flex-shrink: 0;
-}
-.edit-tabs__scroll {
-  width: 2.25rem; flex-shrink: 0;
-  border: 0; background: transparent; color: var(--text-2);
-  display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer;
-}
-.edit-tabs__scroll:active { background: var(--surface-dim); }
-.edit-tabs__scroll:disabled { cursor: default; }
-.edit-tabs__scroll-x {
-  flex: 1; min-width: 0;
-  display: flex;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.edit-tabs__scroll-x::-webkit-scrollbar { display: none; }
-.edit-tabs__item {
-  position: relative;
-  flex-shrink: 0;
-  min-width: 4.5rem; /* tabMinWidth 72dp — keeps gaps even on short labels */
-  padding: 0.75rem 1.5rem; /* tabPaddingStart/End 24dp */
-  border: 0; background: transparent;
-  color: var(--text-2); /* colorOnSurfaceVariant */
-  font-size: 0.875rem; /* 14sp LabelLarge */
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.edit-tabs__item--active {
-  color: var(--accent); /* colorSecondary */
-}
-.edit-tabs__item--active::after {
-  content: '';
-  position: absolute; left: 0; right: 0; bottom: 0;
-  height: 2px;
-  background: var(--accent); /* tabIndicatorColor colorSecondary, full-width */
-}
-
 /* Content area (NestedScrollView) */
 .edit-content {
   flex: 1;
@@ -2932,14 +2887,9 @@ button { font: inherit; color: inherit; }
   align-items: center;
   gap: 0.25rem;
   white-space: nowrap;
-  /* 8px end inset — Android EditFragment header setPadding(0,16,8,4) parity,
-     and it lands the duration's right edge on the right scroll-chevron SVG of
-     the property tabs (chevron is 20px centered in the 36px button → its right
-     edge sits 8px in from the button, i.e. 16px from the page edge). */
+  /* 8px end inset — Android EditFragment header setPadding(0,16,8,4) parity. */
   margin-right: 0.5rem;
 }
-/* Unit header left group — delete button + "Модуль N/M" label (the delete sits
-   on the LEFT like the entity cards, away from the floating "+"). */
 .edit-section__label {
   display: inline-flex;
   align-items: center;
@@ -2948,10 +2898,6 @@ button { font: inherit; color: inherit; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.edit-section__delete {
-  display: inline-flex;
-  align-items: center;
 }
 /* Field cards (TextInputLayout outline in MaterialCardView 12dp) */
 .edit-field {
@@ -3030,28 +2976,6 @@ button { font: inherit; color: inherit; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* Entity tables (characters / voices / locations) — manual add/delete.
-   The round "+" floats in the table's top-right corner: sticky keeps it
-   visible while the content scrolls, float takes it out of flow so the
-   first card is never pushed down. Sized close to the existing 24dp
-   collapse chevrons (28dp — round, same visual language, editor accent). */
-.edit-entity-table { position: relative; }
-.entity-add-btn {
-  position: sticky;
-  top: 0.375rem;
-  float: right;
-  z-index: 5;
-  width: 1.75rem; height: 1.75rem; /* 28dp */
-  margin-bottom: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius-pill);
-  background: var(--accent); color: var(--on-accent);
-  cursor: pointer;
-  box-shadow: var(--elev-1);
-}
-.entity-add-btn:hover { background: var(--accent-dim); }
-.entity-add-btn:active { background: var(--accent-dim); }
 
 /* Small square "−" — soft destructive accent (error-container bg, error
    stroke/icon), deliberately not an aggressive bright-red destructive UI. */
@@ -3161,8 +3085,6 @@ button { font: inherit; color: inherit; }
   padding: 0.5rem 0.75rem 1rem;
 }
 .book-screen__body > * { max-width: 70rem; margin-left: auto; margin-right: auto; }
-.book-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.25rem 0 0.75rem; }
-.book-buttons .btn { flex: 1 1 0; width: auto; min-width: 0; }
 .location-list { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.25rem; }
 .location-row {
   display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.75rem;
@@ -3813,11 +3735,9 @@ button { font: inherit; color: inherit; }
 .gen-assets { margin: 0.25rem 0.25rem 0.75rem; font-size: 0.8125rem; color: var(--text-2); }
 .gen-assets--error { color: var(--error, #c62828); }
 
-/* VBook 5: page editor, cover controls, title page rebuild */
-.page-editor__check { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; font-size: 0.875rem; }
-.page-editor__hint { font-size: 0.75rem; color: var(--text-2); margin: -0.25rem 0 0.5rem; }
-.page-editor__notice { font-size: 0.8125rem; color: var(--text-2); margin-top: 0.5rem; }
-.page-editor__actions, .cover-controls__row { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
+/* VBook 5: cover controls, title page rebuild */
+.rebuild-title__notice { font-size: 0.8125rem; color: var(--text-2); margin-top: 0.5rem; }
+.cover-controls__row { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
 .rebuild-title { margin: 0.5rem 0; }
 .full-text-notice { margin: 0.25rem 0 0.75rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; border: 1px solid var(--outline); border-radius: 0.5rem; }
 .full-text-notice__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.5rem; }

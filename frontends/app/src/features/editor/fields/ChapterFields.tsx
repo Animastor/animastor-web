@@ -3,7 +3,7 @@
 import type { JSX } from 'preact';
 import type { BookChapter } from '../../../api/models';
 import { t } from '../../../app/i18n';
-import { RebuildTitleButton } from '../../pages/PageEditor';
+import { RebuildTitleButton } from '../../pages/PageCommands';
 import { targets } from '../draftFields';
 import type { StructureDeleteTarget } from '../structureTarget';
 import { InputCard, draftKey } from './InputCard';

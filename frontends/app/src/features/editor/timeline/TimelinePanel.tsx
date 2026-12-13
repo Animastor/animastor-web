@@ -15,7 +15,7 @@ export function TimelinePanel({ timeline, fixed, collapsed, onCollapse }: {
   return (
     <div class={'edit-panel edit-panel--timeline' + (collapsed ? ' edit-panel--collapsed' : '')}>
       <button class="edit-panel__strip" type="button" aria-expanded={!collapsed} onClick={() => onCollapse(false)}>
-        <span class="edit-panel__title">{t('edit_waveform_title')}</span>
+        <span class="edit-panel__title">{t('track_voice')}</span>
         <span class="edit-panel__chev" aria-hidden="true"><IconChevronDown width={18} height={18} /></span>
       </button>
       <button class="edit-panel__collapse" type="button" aria-label={t('edit_collapse')} onClick={() => { timeline.stopPlayback(); onCollapse(true); }}>

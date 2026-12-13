@@ -2,7 +2,7 @@
 import type { JSX } from 'preact';
 import type { BookData } from '../../../api/models';
 import { t } from '../../../app/i18n';
-import { CoverControls } from '../../pages/PageEditor';
+import { CoverControls } from '../../pages/PageCommands';
 import { targets } from '../draftFields';
 import { InputCard, draftKey } from './InputCard';
 import type { FieldForm } from './InputCard';

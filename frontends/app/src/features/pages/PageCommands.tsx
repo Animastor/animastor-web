@@ -1,8 +1,5 @@
-// VBook 5 — editor of the book's pages (VBOOK_V5_API.md §3):
-//  - PageEditor: one page (cover, part title, epigraph, chapter title) — text,
-//    narration text, voice, style, image prompt, hold_seconds, «без озвучки»
-//    (audio: null); the fields live in the editor draft and are saved by its
-//    one «Сохранить» (features/editor/draftSave);
+// VBook 5 — commands of the book's pages (VBOOK_V5_API.md §3); their fields are
+// in the quick block (features/editor/quick):
 //  - CoverControls: «Добавить обложку» (title, author) / «Удалить обложку»
 //    with a confirmation; an incomplete cleanup is reported;
 //  - RebuildTitleButton: «Пересобрать титул» of a chapter, with a confirmation
@@ -13,54 +10,9 @@ import { useState } from 'preact/hooks';
 import type { BookPage } from '../../api/models';
 import { addCover, deleteCover, rebuildTitlePage } from '../../api/vbookApi';
 import { t, tf } from '../../app/i18n';
-import { ConflictNote } from '../editor/DraftControls';
-import { pageToFields, targets } from '../editor/draftFields';
-import { countTargets, dropTargets, formOf, setField } from '../editor/draftStore';
-import { pageDraftOf, pageErrorText } from './pageFields';
-import type { PageDraft } from './pageFields';
-
-export function PageEditor({ page }: { page: BookPage }) {
-  const target = targets.page(page.page_id);
-  const server = pageToFields(pageDraftOf(page));
-  const d = formOf(target, server);
-  const noAudio = d.noAudio === '1';
-  const set = (field: keyof PageDraft, value: string) => setField(target, field, value, server[field]);
-
-  const area = (label: string, field: keyof PageDraft, rows = 3, disabled = false) => (
-    <div class="edit-field">
-      <label class="edit-field__label">{label}</label>
-      <textarea class="edit-field__input edit-field__input--area" data-draft-key={`${target}|${field}`} rows={rows} value={d[field]} disabled={disabled}
-        onInput={(e) => set(field, (e.target as HTMLTextAreaElement).value)} />
-      <ConflictNote target={target} field={field} />
-    </div>
-  );
-  const input = (label: string, field: keyof PageDraft, extra: Record<string, string> = {}, disabled = false) => (
-    <div class="edit-field">
-      <label class="edit-field__label">{label}</label>
-      <input class="edit-field__input" type="text" data-draft-key={`${target}|${field}`} value={d[field]} disabled={disabled} {...extra}
-        onInput={(e) => set(field, (e.target as HTMLInputElement).value)} />
-      <ConflictNote target={target} field={field} />
-    </div>
-  );
-
-  return (
-    <div class="edit-card page-editor" data-page-id={page.page_id}>
-      <div class="edit-card__head"><span class="edit-card__title">{page.display_label ?? page.page_id}</span></div>
-      {area(t('page_field_text'), 'text', 4)}
-      <label class="page-editor__check">
-        <input type="checkbox" data-draft-key={`${target}|noAudio`} checked={noAudio} onChange={(e) => set('noAudio', (e.target as HTMLInputElement).checked ? '1' : '')} />
-        {t('page_no_audio')}
-      </label>
-      <ConflictNote target={target} field="noAudio" />
-      {area(t('page_field_audio_text'), 'audioText', 3, noAudio)}
-      {input(t('page_field_voice'), 'voice', { placeholder: 'narrator' }, noAudio)}
-      {input(t('page_field_style'), 'style')}
-      {area(t('page_field_prompt'), 'prompt', 4)}
-      {input(t('page_field_hold'), 'hold', { inputmode: 'decimal', placeholder: '5' })}
-      <div class="page-editor__hint">{t('page_hold_hint')}</div>
-    </div>
-  );
-}
+import { targets } from '../editor/draftFields';
+import { countTargets, dropTargets } from '../editor/draftStore';
+import { pageErrorText } from './pageFields';
 
 /** A confirmation dialog (destructive or explicit actions). */
 export function ConfirmDialog(props: {
@@ -176,7 +128,7 @@ export function RebuildTitleButton(props: { bookId: string; chapterId: string; o
   return (
     <div class="rebuild-title">
       <button type="button" class="btn btn--outlined" disabled={busy} onClick={() => { setError(null); setNotice(null); setConfirm(true); }}>{t('title_page_rebuild')}</button>
-      {notice && <div class="page-editor__notice" aria-live="polite">{notice}</div>}
+      {notice && <div class="rebuild-title__notice" aria-live="polite">{notice}</div>}
       {confirm && (
         <ConfirmDialog title={t('title_page_rebuild')} message={t('title_page_rebuild_confirm')} confirmText={t('title_page_rebuild')}
           busy={busy} error={error} onConfirm={() => void run()} onClose={() => setConfirm(false)} />

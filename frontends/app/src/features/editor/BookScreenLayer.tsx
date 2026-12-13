@@ -9,7 +9,7 @@ import { t } from '../../app/i18n';
 import { IconAdd, IconChevronLeft, IconSave } from '../../app/icons';
 import { HeroesPanel } from '../heroes/HeroesPanel';
 import { findHero, isNarrator, orderHeroes } from '../heroes/heroModel';
-import { backFromBookScreen, openBookScreen, openHero, openLocation } from './bookScreen';
+import { backFromBookScreen, openHero, openLocation } from './bookScreen';
 import type { BookScreen } from './bookScreen';
 import { DraftStatus } from './DraftControls';
 import type { OpenPlace } from './DraftControls';
@@ -28,17 +28,6 @@ function screenTitle(screen: BookScreen, bookData: BookData | null): string {
   const hero = findHero(orderHeroes(bookData?.heroes), screen.id);
   if (!hero) return screen.id;
   return fieldValue(targets.hero(hero.id), 'name', hero.name ?? '').trim() || (isNarrator(hero) ? t('hero_kind_narrator') : hero.id);
-}
-
-/** «Книга», «Герои», «Локации» — the buttons of the whole book. */
-export function BookScreenButtons(): JSX.Element {
-  return (
-    <div class="book-buttons">
-      {([['book', 'edit_tabs_global_book'], ['heroes', 'edit_heroes_tab'], ['locations', 'edit_locations_tab']] as const).map(([kind, label]) => (
-        <button key={kind} type="button" class="btn btn--outlined" onClick={(e) => openBookScreen({ kind }, e.currentTarget)}>{t(label)}</button>
-      ))}
-    </div>
-  );
 }
 
 export function BookScreenLayer({ screen, form, bookId, bookData, loading, empty, messages, isPlacePending, onSave, onOpenPlace, onBookChanged, onPagesChanged, onOpenCover, onOpenScene, onAddLocation, onDeleteLocation }: {

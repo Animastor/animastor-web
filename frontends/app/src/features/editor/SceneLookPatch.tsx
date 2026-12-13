@@ -1,4 +1,4 @@
-// Scene tab — «passport in this scene» blocks (VBOOK_FORMAT_V4.md §4a.4).
+// «Сцена» — «passport in this scene» blocks (VBOOK_FORMAT_V4.md §4a.4).
 // Every field is a draft key `look_patch.<hero>.<field>`; the component keeps
 // only the order of the blocks and the hero id being typed. While the id is not
 // valid the values stand under a `?n` id: they stay in the draft, and Save asks

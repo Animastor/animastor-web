@@ -1,4 +1,4 @@
-// Scene tab — the look of every participant that has looks: «as in the
+// «Сцена» — the look of every participant that has looks: «as in the
 // chapter» / base / a named look. An immediate action (POST /looks/assign),
 // not part of the scene draft.
 import { tf, t } from '../../../app/i18n';

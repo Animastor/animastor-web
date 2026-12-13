@@ -34,7 +34,7 @@ export function useTapeNavigation({ bookData, chapters, loading, isDesktop, pend
   const tapeIndex = tapeIndexOf(tape, positionSignal.value);
   const currentItem: TapeItem | null = tape[tapeIndex] ?? null;
   // The position is a page (_pages / page_id): the scene indexes above mean
-  // nothing then — the page panel stands in place of the property tabs.
+  // nothing then — the quick block has the fields of the page.
   const pageId = positionSignal.value.chapterId === PAGES_CHAPTER ? positionSignal.value.sceneId : null;
   const page = pageId ? findPage(bookData, pageId) : null;
 

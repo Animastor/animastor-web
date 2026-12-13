@@ -6,14 +6,16 @@
 //  - timeline/ — waveform, play/stop, range handles, reset;
 //  - BookScreenLayer — «Книга», «Герои», «Локации» over the whole editor, with
 //    their own history entries (bookScreen.ts, §8);
-//  - fields/ — the fields of every property tab and of a page. All of them, and
+//  - fields/ — the fields of every button. All of them, and
 //    the hero card, edit ONE draft of the whole book (draftStore,
-//    EDITOR_LAYOUT_V2.md §6): it survives units, tabs, routes and a reload;
+//    EDITOR_LAYOUT_V2.md §6): it survives units, places, routes and a reload;
 //  - hooks/ — useEditorBook (reading and following the book), useTapeNavigation
 //    (the position on the editor tape), useTimeline, useDraftSave (ONE
 //    «Сохранить»: a request per target, changed fields only, one GET /book),
-//    useEntityDialogs (add / delete), usePanels, useTabStrip, useImageZoom;
-//  - editorTabs.ts — the 7 property tabs; the default is the unit.
+//    useEntityDialogs (add / delete), usePanels, useKeyboard, useImageZoom;
+//  - EditorRail + frames.ts — the buttons: of the frame (a sheet on the phone,
+//    the inspector on desktop; FramePanel) and of the book (full screens);
+//  - quick/ — the fields at hand under the carousel, the same in both layouts.
 // Position changes (Navigate/AI) reload the editor; unit navigation calls the
 // player's seekToPosition like the Android carousel. This page is the only
 // editor file that imports the Player package (player-contour.guard).
@@ -53,16 +55,15 @@ import { useTimeline } from '../features/editor/hooks/useTimeline';
 import { PageMore, QuickBlock } from '../features/editor/quick/QuickBlock';
 import { TimelinePanel } from '../features/editor/timeline/TimelinePanel';
 import { BottomSheet } from '../features/editor/ui/BottomSheet';
-import { CoverControls, RebuildTitleButton } from '../features/pages/PageEditor';
+import { CoverControls, RebuildTitleButton } from '../features/pages/PageCommands';
 import { UnsupportedBook } from '../features/heroes/BookProblems';
 import { bookId as bookIdSignal, buildId as buildIdSignal } from '../state/generateStore';
 import { navigateTo } from '../state/positionStore';
 
 export function EditPage(props: { path?: string }) {
   void props;
-  // Desktop prompt editors (image.prompt / video.action) render as dedicated
-  // tall textareas ONLY in the desktop shell — mobile keeps the 1:1 Android
-  // field rendering (plan §5.4, §10: desktop gated by the shared breakpoint).
+  // One breakpoint for the whole app (app/desktop.ts): the rail, the inspector and
+  // the unfolded quick block — or the carousel, the sheet and the bottom rail.
   const isDesktop = useDesktopShell();
   // Closes the timeline of a closed book (set below, where the timeline is).
   const resetTimeline = useRef<() => void>(() => {});
@@ -191,8 +192,7 @@ export function EditPage(props: { path?: string }) {
   return (
     <section class={'page edit-page' + (screen ? ' edit-page--covered' : '')}>
       {/* Desktop editor header (plan §5.1/§5.2) — breadcrumb, unit ordinal,
-          previous/next, save state and a persistent Save action. Mobile keeps
-          the Android position bar; the header is desktop-only. */}
+          previous/next, save state and a persistent Save action; desktop-only. */}
       {isDesktop && (
         <div class="edit-header">
           <span class="edit-header__pos" title={posLabel}>{posLabel}</span>
@@ -224,8 +224,8 @@ export function EditPage(props: { path?: string }) {
 
       {isDesktop && bookData && <EditorRail orientation="vertical" frames={frames} active={unitItem && inspected} at={draftAt} />}
 
-      {/* Desktop editor columns: the preview column (carousel + timeline) and
-          the inspector column (tabs + fields) each fill the workspace height
+      {/* Desktop editor columns: the preview column (stage, tracks, quick
+          block) and the inspector each fill the workspace height
           on desktop (grid rows minmax(0,1fr)), so neither starves the other.
           On the phone .edit-preview is the one scrolled column between the app
           bar and «Сохранить» (§2). */}

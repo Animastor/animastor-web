@@ -8,7 +8,7 @@ import { fieldValue, setField } from '../draftStore';
 export interface FieldForm {
   isDesktop: boolean;
   /** `target|field` → textarea or input, chosen once per opened field. Lives as
-   *  long as the editor page, longer than a tab. */
+   *  long as the editor page, longer than a sheet. */
   areaFields: Map<string, boolean>;
 }
 

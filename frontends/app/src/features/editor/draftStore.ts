@@ -8,7 +8,7 @@
 //  - the server value under an entry changed (`server` is set) → a conflict the
 //    person resolves; the typed text is never overwritten silently (§6.3).
 //
-// It lives outside the screens: units, tabs, the hero card, other routes and a
+// It lives outside the screens: units, places, the hero card, other routes and a
 // shell change (desktop ↔ mobile) do not touch it. Kept in localStorage by
 // book_id (решение П4); when the storage fails it works from memory.
 import { computed, signal } from '@preact/signals';

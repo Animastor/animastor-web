@@ -1046,7 +1046,7 @@ exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] =
   <div class="edit-panel edit-panel--timeline edit-panel--collapsed">
     <button aria-expanded="false" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
-        "Waveform редактор"
+        "Голос"
       <span aria-hidden="true" class="edit-panel__chev">
         <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
           <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -1170,7 +1170,7 @@ exports[`markup, desktop > collapsed panels and expanded again > expanded 1`] = 
   <div class="edit-panel edit-panel--timeline">
     <button aria-expanded="true" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
-        "Waveform редактор"
+        "Голос"
       <span aria-hidden="true" class="edit-panel__chev">
         <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
           <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -1547,7 +1547,7 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
-          "Waveform редактор"
+          "Голос"
         <span aria-hidden="true" class="edit-panel__chev">
           <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -1753,7 +1753,7 @@ exports[`markup, desktop > the whole screen on the page pg-cover 1`] = `
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
-          "Waveform редактор"
+          "Голос"
         <span aria-hidden="true" class="edit-panel__chev">
           <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -2047,7 +2047,7 @@ exports[`markup, desktop > the whole screen on the page pg-part 1`] = `
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
-          "Waveform редактор"
+          "Голос"
         <span aria-hidden="true" class="edit-panel__chev">
           <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -2198,7 +2198,7 @@ exports[`markup, desktop > the whole screen on the page pg-pro 1`] = `
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
-          "Waveform редактор"
+          "Голос"
         <span aria-hidden="true" class="edit-panel__chev">
           <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -2823,7 +2823,7 @@ exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = 
   <div class="edit-panel edit-panel--timeline edit-panel--collapsed">
     <button aria-expanded="false" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
-        "Waveform редактор"
+        "Голос"
       <span aria-hidden="true" class="edit-panel__chev">
         <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
           <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -2920,7 +2920,7 @@ exports[`markup, mobile > collapsed panels and expanded again > expanded 1`] = `
   <div class="edit-panel edit-panel--timeline">
     <button aria-expanded="true" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
-        "Waveform редактор"
+        "Голос"
       <span aria-hidden="true" class="edit-panel__chev">
         <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
           <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -3166,7 +3166,7 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
-          "Waveform редактор"
+          "Голос"
         <span aria-hidden="true" class="edit-panel__chev">
           <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -3321,7 +3321,7 @@ exports[`markup, mobile > the whole screen on the page pg-cover 1`] = `
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
-          "Waveform редактор"
+          "Голос"
         <span aria-hidden="true" class="edit-panel__chev">
           <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -3510,7 +3510,7 @@ exports[`markup, mobile > the whole screen on the page pg-part 1`] = `
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
-          "Waveform редактор"
+          "Голос"
         <span aria-hidden="true" class="edit-panel__chev">
           <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -3613,7 +3613,7 @@ exports[`markup, mobile > the whole screen on the page pg-pro 1`] = `
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
-          "Waveform редактор"
+          "Голос"
         <span aria-hidden="true" class="edit-panel__chev">
           <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
@@ -4331,7 +4331,7 @@ exports[`requests > opening with no position goes to the first element > screen 
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
-          "Waveform редактор"
+          "Голос"
         <span aria-hidden="true" class="edit-panel__chev">
           <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
             <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
