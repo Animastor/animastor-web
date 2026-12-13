@@ -1453,28 +1453,28 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Кадр" class="action-rail__group" role="group">
-        <button aria-label="Модуль" aria-pressed="true" class="action-rail__btn action-rail__btn--active" data-rail="unit" tabindex="0" type="button">
+        <button aria-label="Модуль" aria-pressed="true" class="action-rail__btn action-rail__btn--active" data-rail="unit" tabindex="0" title="Модуль" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z">
           <span class="action-rail__label">
             "Модуль"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Сцена" aria-pressed="false" class="action-rail__btn" data-rail="scene" tabindex="-1" type="button">
+        <button aria-label="Сцена" aria-pressed="false" class="action-rail__btn" data-rail="scene" tabindex="-1" title="Сцена" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z">
           <span class="action-rail__label">
             "Сцена"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Аудио" aria-pressed="false" class="action-rail__btn" data-rail="audio" tabindex="-1" type="button">
+        <button aria-label="Аудио" aria-pressed="false" class="action-rail__btn" data-rail="audio" tabindex="-1" title="Аудио" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z">
           <span class="action-rail__label">
             "Аудио"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Глава" aria-pressed="false" class="action-rail__btn" data-rail="chapter" tabindex="-1" type="button">
+        <button aria-label="Глава" aria-pressed="false" class="action-rail__btn" data-rail="chapter" tabindex="-1" title="Глава" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z">
@@ -1484,21 +1484,21 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
     <div class="action-rail__part">
       <span aria-hidden="true" class="action-rail__separator">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="-1" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="-1" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -1694,21 +1694,21 @@ exports[`markup, desktop > the whole screen on the page pg-cover 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -1849,21 +1849,21 @@ exports[`markup, desktop > the whole screen on the page pg-epi 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -1984,21 +1984,21 @@ exports[`markup, desktop > the whole screen on the page pg-part 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -2139,21 +2139,21 @@ exports[`markup, desktop > the whole screen on the page pg-pro 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -3233,28 +3233,28 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Кадр" class="action-rail__group" role="group">
-        <button aria-label="Модуль" aria-pressed="false" class="action-rail__btn" data-rail="unit" tabindex="0" type="button">
+        <button aria-label="Модуль" aria-pressed="false" class="action-rail__btn" data-rail="unit" tabindex="0" title="Модуль" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z">
           <span class="action-rail__label">
             "Модуль"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Сцена" aria-pressed="false" class="action-rail__btn" data-rail="scene" tabindex="-1" type="button">
+        <button aria-label="Сцена" aria-pressed="false" class="action-rail__btn" data-rail="scene" tabindex="-1" title="Сцена" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z">
           <span class="action-rail__label">
             "Сцена"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Аудио" aria-pressed="false" class="action-rail__btn" data-rail="audio" tabindex="-1" type="button">
+        <button aria-label="Аудио" aria-pressed="false" class="action-rail__btn" data-rail="audio" tabindex="-1" title="Аудио" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z">
           <span class="action-rail__label">
             "Аудио"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Глава" aria-pressed="false" class="action-rail__btn" data-rail="chapter" tabindex="-1" type="button">
+        <button aria-label="Глава" aria-pressed="false" class="action-rail__btn" data-rail="chapter" tabindex="-1" title="Глава" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z">
@@ -3264,21 +3264,21 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
     <div class="action-rail__part">
       <span aria-hidden="true" class="action-rail__separator">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="-1" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="-1" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -3366,21 +3366,21 @@ exports[`markup, mobile > the whole screen on the page pg-cover 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -3452,21 +3452,21 @@ exports[`markup, mobile > the whole screen on the page pg-epi 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -3555,21 +3555,21 @@ exports[`markup, mobile > the whole screen on the page pg-part 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -3658,21 +3658,21 @@ exports[`markup, mobile > the whole screen on the page pg-pro 1`] = `
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">
@@ -4376,21 +4376,21 @@ exports[`requests > opening with no position goes to the first element > screen 
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
-        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" type="button">
+        <button aria-label="Герои" aria-pressed="false" class="action-rail__btn" data-rail="heroes" tabindex="0" title="Герои" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z">
           <span class="action-rail__label">
             "Герои"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" type="button">
+        <button aria-label="Локации" aria-pressed="false" class="action-rail__btn" data-rail="locations" tabindex="-1" title="Локации" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z">
           <span class="action-rail__label">
             "Локации"
           <span aria-hidden="true" class="action-rail__mark">
-        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" type="button">
+        <button aria-label="Книга" aria-pressed="false" class="action-rail__btn" data-rail="book" tabindex="-1" title="Книга" type="button">
           <span aria-hidden="true" class="action-rail__icon">
             <svg aria-hidden="true" fill="currentColor" height="24" viewBox="0 0 24 24" width="24">
               <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12zM10 9h8v2h-8zm0 3h4v2h-4zm0-6h8v2h-8z">

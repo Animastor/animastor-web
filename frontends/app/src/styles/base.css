@@ -2178,21 +2178,21 @@ button { font: inherit; color: inherit; }
   padding: 0.25rem;
 }
 .action-rail--horizontal {
-  flex-shrink: 0; flex-direction: row; justify-content: safe center;
-  overflow-x: auto; scrollbar-width: none;
+  flex-shrink: 0; flex-direction: row; justify-content: center; gap: 0.125rem;
 }
-.action-rail--horizontal::-webkit-scrollbar { display: none; }
 .action-rail--vertical {
   flex-direction: column; width: 4.5rem; /* §7.2: ~72px, «Локации» fits */
   border-top: 0; border-right: 1px solid var(--outline-2);
 }
 .action-rail__part { display: contents; }
 .action-rail__group { display: flex; align-items: stretch; gap: 0.25rem; }
-.action-rail--horizontal .action-rail__group { flex-direction: row; }
+/* The buttons share the width, so all seven are always on screen. */
+.action-rail--horizontal .action-rail__group { display: contents; }
+.action-rail--horizontal .action-rail__btn { flex: 1 1 0; min-width: 0; max-width: 5rem; padding-inline: 0; }
 .action-rail--vertical .action-rail__group { flex-direction: column; }
 .action-rail--horizontal .action-rail__separator {
   flex: 0 0 auto; width: 1px; min-height: 2rem; align-self: center;
-  background: var(--outline-2); margin: 0 0.25rem;
+  background: var(--outline-2); margin: 0 0.125rem;
 }
 .action-rail--vertical .action-rail__separator {
   flex: 0 0 auto; height: 1px; width: 2.5rem; align-self: center;
@@ -2226,6 +2226,11 @@ button { font: inherit; color: inherit; }
 .action-rail--horizontal .action-rail__mark { left: 25%; right: 25%; bottom: 0.1875rem; height: 0.125rem; }
 .action-rail--vertical .action-rail__mark { left: 0.1875rem; top: 25%; bottom: 25%; width: 0.125rem; }
 .action-rail__btn--active .action-rail__mark { opacity: 1; }
+/* Too narrow for seven labels: icons only; the name stays in aria-label and title. */
+@media (max-width: 419.98px) {
+  .action-rail--horizontal .action-rail__label { display: none; }
+  .action-rail--horizontal .action-rail__btn { min-height: 3rem; }
+}
 
 .wf-dialog__label { font-size: 0.8125rem; color: var(--text); margin: 0 0 0.25rem; }
 .wf-dialog__info { font-size: 0.75rem; color: var(--text-2); margin: 0 0 0.75rem; }
