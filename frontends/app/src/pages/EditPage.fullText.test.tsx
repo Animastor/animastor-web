@@ -42,9 +42,8 @@ async function open() {
   const { container: c, unmount } = render(<EditPage />);
   await waitFor(() => expect(c.querySelector('.quick-block')).toBeTruthy());
   await settle();
-  const { press, find } = editorPlaces(c, settle);
+  const { press, find, state } = editorPlaces(c, settle);
   const field = (value: string) => [...c.querySelectorAll<HTMLInputElement>('input, textarea')].find((e) => e.value === value);
-  const state = () => c.querySelector('.edit-header__state')!.textContent;
   return { c, press, find, state, field, unmount };
 }
 
@@ -120,10 +119,10 @@ describe('EditPage — the voice text was edited by hand', () => {
     expect(document.querySelector('.modal [role="alert"]')!.textContent).toContain('У всех модулей сцены пустой текст');
   });
 
-  it('unsaved `text` of any module or `audio.full_text` of THIS scene → «сначала сохраните»', async () => {
+  it('unsaved `text` of any module or `audio.full_text` of THIS scene → «ещё не сохранена»', async () => {
     const e = await open();
     await e.press('audio');
-    const blocked = () => [button(e.c).disabled, notice(e.c)!.textContent!.includes('Сначала сохраните')];
+    const blocked = () => [button(e.c).disabled, notice(e.c)!.textContent!.includes('Правка текста ещё не сохранена')];
     for (const [key, field] of [['unit:ch-0/sc-1/iu0000', 'text'], ['scene:ch-0/sc-1', 'audio.full_text']]) {
       expect(blocked()).toEqual([false, false]);
       await act(async () => { setField(key, field, 'новое', 'старое'); });

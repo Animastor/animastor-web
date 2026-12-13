@@ -33,7 +33,7 @@ import {
 } from './heroModel';
 import type { BehaviourGlobals, Hero, HeroDraft, HeroIssue, HeroRule, LookChapter, ReferenceStatus } from './heroModel';
 import { HeroLooks } from './HeroLooks';
-import { ConflictNote } from '../editor/DraftControls';
+import { ConflictNote, issueProps } from '../editor/DraftControls';
 import { fieldsToHero, heroToFields, targets } from '../editor/draftFields';
 import { countTargets, dropTargets, formOf, setField } from '../editor/draftStore';
 
@@ -83,9 +83,9 @@ function Field({ label, hint, value, onInput, multiline, readonly, rows, at }: {
     <label class="edit-field hero-field">
       <span class="edit-field__label">{label}</span>
       {multiline
-        ? <textarea class="edit-field__input edit-field__input--area" data-draft-key={place} rows={rows ?? 3} value={value} readOnly={readonly}
+        ? <textarea class="edit-field__input edit-field__input--area" data-draft-key={place} {...(at ? issueProps(at.target, at.field) : {})} rows={rows ?? 3} value={value} readOnly={readonly}
             onInput={(e) => onInput?.((e.target as HTMLTextAreaElement).value)} />
-        : <input class="edit-field__input" type="text" data-draft-key={place} value={value} readOnly={readonly}
+        : <input class="edit-field__input" type="text" data-draft-key={place} {...(at ? issueProps(at.target, at.field) : {})} value={value} readOnly={readonly}
             onInput={(e) => onInput?.((e.target as HTMLInputElement).value)} />}
       {hint && <span class="hero-field__hint">{hint}</span>}
     </label>

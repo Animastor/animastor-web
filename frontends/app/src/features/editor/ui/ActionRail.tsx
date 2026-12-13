@@ -1,7 +1,8 @@
 // ActionRail — the editor button rail of EDITOR_LAYOUT_V2.md §3: two groups
 // («кадр» and «книга») with a separator; every button is an icon plus a short
 // label; the active button is marked by shape as well as colour. Horizontal on
-// the phone (scrolls), vertical on the desktop (width 4.5rem, §7.2). Arrow
+// the phone — all the buttons fit, under 420px as icons only (styles/base.css) —
+// vertical on the desktop (width 4.5rem, §7.2). Arrow
 // keys move with a roving tabindex, Enter/Space choose.
 import { useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
@@ -98,6 +99,7 @@ export function ActionRail({ items, activeId = null, onSelect, orientation = 'ho
         class={'action-rail__btn' + (active ? ' action-rail__btn--active' : '')}
         tabIndex={index === focusIndex ? 0 : -1}
         aria-label={label}
+        title={item.label}
         aria-pressed={active}
         onFocus={() => setFocusIndex(index)}
         onClick={(event) => {

@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 // Быстрый блок и чипы кадра (EDITOR_LAYOUT_V2.md §4): the rows, what «Модуль»
 // does not repeat (П2), «Ещё» of a page, the unfolded form of the desktop.
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import type { BookData, BookScene, BookPage } from '../../../api/models';
 import { narrator, yura } from '../../heroes/heroFixtures';
 import { UnitFields } from '../fields/UnitFields';
 import type { FieldForm } from '../fields/InputCard';
-import { activateDraft, clearDraft, entryOf, promptLimit } from '../draftStore';
+import { activateDraft, clearDraft, entryOf, promptLimit, setField } from '../draftStore';
 import { tapeBook } from '../tapeFixture';
 import { FrameChips } from './FrameChips';
 import { PageMore, QuickBlock } from './QuickBlock';
@@ -45,15 +46,15 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('QuickBlock — модуль', () => {
-  const unitScreen = (b: BookData) => render(
-    <>
-      <QuickBlock form={form()} target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />
-      <UnitFields form={form()} bookId="b1" chapterId="ch-0" scene={sceneOf(b)} unitIndex={0} timings={null}
-        onChanged={() => {}} />
-    </>,
-  );
+const unitScreen = (b: BookData) => render(
+  <>
+    <QuickBlock form={form()} target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />
+    <UnitFields form={form()} bookId="b1" chapterId="ch-0" scene={sceneOf(b)} unitIndex={0} timings={null}
+      onChanged={() => {}} />
+  </>,
+);
 
+describe('QuickBlock — модуль', () => {
   it('collapsed to one line; a tap opens the editor, «Готово» closes it', async () => {
     const b = book();
     const view = unitScreen(b);
@@ -234,5 +235,37 @@ describe('ShotPicker and frame heroes', () => {
     const view = render(<FrameChips bookId="b1" book={b} scene={sceneOf(b)} unit={null}
       onOpenHero={() => {}} onOpenLocation={() => {}} />);
     expect(view.container.querySelector('.frame-chip--place')).toBeNull();
+  });
+});
+
+describe('the chips stand in one line', () => {
+  let style: HTMLStyleElement;
+  beforeEach(() => { style = document.createElement('style'); style.textContent = readFileSync('src/styles/base.css', 'utf8'); document.head.append(style); });
+  afterEach(() => style.remove());
+
+  it('it scrolls and does not wrap; the location is the last', () => {
+    const ids = ['anna', 'yura', 'mira', 'oleg', 'vera', 'ivan', 'olga', 'petr'];
+    const { container } = render(<FrameChips bookId="b1" book={null} scene={{ scene_id: 'sc-1', participants: ids, location: { id: 'park' } }}
+      onOpenHero={() => {}} onOpenLocation={() => {}} />);
+    const line = container.querySelector('.frame-chips')!;
+    expect([getComputedStyle(line).flexWrap || 'nowrap', getComputedStyle(line).overflowX]).toEqual(['nowrap', 'auto']);
+    expect(getComputedStyle(container.querySelector('.frame-chips__group')!).flexWrap || 'nowrap').toBe('nowrap');
+    const chips = [...container.querySelectorAll<HTMLElement>('.frame-chip')];
+    expect(chips.map((c) => c.dataset.hero ?? c.dataset.location)).toEqual([...ids, 'park']);
+  });
+});
+
+describe('the collapsed row', () => {
+  it.each([[390, 'nowrap'], [820, 'pre-line']])('%ipx: the preview keeps its lines only on a tablet', async (width, space) => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/styles/base.css', 'utf8');
+    document.head.append(style);
+    (window as unknown as { happyDOM: { setViewport: (v: { width: number; height: number }) => void } }).happyDOM.setViewport({ width, height: 900 });
+    const view = unitScreen(book());
+    await act(async () => { setField(TARGET, 'image.prompt', 'Девушка у окна\n\n  Утренний свет ', ''); });
+    const preview = head(view.container, 'image.prompt').querySelector('.quick-field__preview')!;
+    expect(preview.textContent).toBe('Девушка у окна\nУтренний свет');
+    expect(getComputedStyle(preview).whiteSpace).toBe(space);
+    style.remove();
   });
 });

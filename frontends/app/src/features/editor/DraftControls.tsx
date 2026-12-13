@@ -1,16 +1,19 @@
 // What the person sees of the editor draft (EDITOR_LAYOUT_V2.md §6.3–§6.5):
-//  - DraftStatus — «Сохранено» / «Не сохранено: N» / «Сохранение…» / «Ошибка»;
-//    a tap on unsaved edits opens the list target → field with a jump (П4);
+//  - DraftStatus — the sign of the state: saved / unsaved edits / saving / error,
+//    each of its own shape; a tap on unsaved edits opens the list target → field
+//    with a jump (П4), and «Повторить» after an error;
 //  - ConflictNote — «на сервере другое значение» with the choice, at the field;
 //  - SaveResult — what was not saved and why;
 //  - LeaveBookDialog — the question before another book opens (app-wide).
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { t, tf } from '../../app/i18n';
+import { IconDraftBusy, IconDraftDirty, IconDraftError, IconDraftSaved } from '../../app/icons';
+import type { IconProps } from '../../app/icons';
 import { Modal } from '../../lib/ui';
 import { FLAG_FIELDS } from './draftFields';
 import { fieldLabel, targetLabel } from './draftLabels';
-import { isClean, saveDraft, saveReport, saving } from './draftSave';
+import { autosave, isClean, saveDraft, saveReport, saving } from './draftSave';
 import type { SaveReport } from './draftSave';
 import { clearDraft, draftBook, draftCount, draftEntries, entryOf, isGone, keepMine, revConflicts, takeServer } from './draftStore';
 import { leaveQuestion } from './leaveBook';
@@ -31,18 +34,20 @@ export function ConflictNote({ target, field }: { target: string; field?: string
   if (field === undefined ? !revConflicts.value.has(target) : server === undefined) return null;
   const shown = server === undefined || FLAG_FIELDS.has(field!) ? null
     : server.trim() === '' ? t('draft_conflict_empty') : server.length > 200 ? `${server.slice(0, 200)}…` : server;
+  const take = () => { takeServer(target, field); autosave(); };
   const keep = () => {
     keepMine(target, field);
     // «Повтор со свежим if_rev» — the refused request is sent again at once.
     if (field === undefined) void saveDraft(target);
+    else autosave();
   };
   return (
     <div class="draft-conflict" role="alert">
       <span class="draft-conflict__text">{t(field === undefined ? 'hero_rev_conflict' : 'draft_conflict')}</span>
       {shown !== null && <q class="draft-conflict__server">{shown}</q>}
       <span class="draft-conflict__actions">
-        <button type="button" class="hero-link" disabled={saving.value} onClick={() => takeServer(target, field)}>{t('draft_take_server')}</button>
-        <button type="button" class="hero-link" disabled={saving.value} onClick={keep}>{t('draft_keep_mine')}</button>
+        <button type="button" class="hero-link" onClick={take}>{t('draft_take_server')}</button>
+        <button type="button" class="hero-link" onClick={keep}>{t('draft_keep_mine')}</button>
       </span>
     </div>
   );
@@ -51,10 +56,15 @@ export function ConflictNote({ target, field }: { target: string; field?: string
 function DraftList({ onOpen, onClose }: { onOpen: OpenPlace; onClose: () => void }): JSX.Element {
   useEscape(onClose);
   const book = draftBook.value;
+  const failed = saveReport.value !== null && !isClean(saveReport.value);
   return (
     <Modal title={tf('draft_unsaved', draftCount.value)} onClose={onClose}
-      footer={<button type="button" class="btn btn--outlined" onClick={onClose}>{t('edit_close')}</button>}>
+      footer={[
+        <button key="c" type="button" class="btn btn--outlined" onClick={onClose}>{t('edit_close')}</button>,
+        ...(failed ? [<button key="r" type="button" class="btn" disabled={saving.value} onClick={() => void saveDraft()}>{t('task_retry')}</button>] : []),
+      ]}>
       <div class="draft-list">
+        {failed && <SaveResult />}
         {Object.entries(draftEntries.value).map(([key, fields]) => {
           const gone = isGone(key);
           return (
@@ -63,7 +73,7 @@ function DraftList({ onOpen, onClose }: { onOpen: OpenPlace; onClose: () => void
               {gone && (
                 <div class="draft-conflict" role="alert">
                   <span class="draft-conflict__text">{t('draft_gone')}</span>
-                  <button type="button" class="hero-link hero-link--danger" onClick={() => takeServer(key)}>{t('draft_drop')}</button>
+                  <button type="button" class="hero-link hero-link--danger" onClick={() => { takeServer(key); autosave(); }}>{t('draft_drop')}</button>
                 </div>
               )}
               <ConflictNote target={key} />
@@ -83,35 +93,59 @@ function DraftList({ onOpen, onClose }: { onOpen: OpenPlace; onClose: () => void
   );
 }
 
+type DraftState = 'saved' | 'dirty' | 'busy' | 'error';
+const STATE_ICONS: Record<DraftState, (p: IconProps) => JSX.Element> = {
+  saved: IconDraftSaved, dirty: IconDraftDirty, busy: IconDraftBusy, error: IconDraftError,
+};
+
 export function DraftStatus({ onOpen }: { onOpen: OpenPlace }): JSX.Element {
   const [open, setOpen] = useState(false);
   const count = draftCount.value;
   const failed = saveReport.value !== null && !isClean(saveReport.value);
-  const state = saving.value ? 'busy' : count === 0 ? 'saved' : failed ? 'error' : 'dirty';
+  const state: DraftState = saving.value ? 'busy' : count === 0 ? 'saved' : failed ? 'error' : 'dirty';
   const unsaved = tf('draft_unsaved', count);
   const text = state === 'busy' ? t('edit_saving') : state === 'saved' ? t('edit_saved')
     : state === 'error' ? `${t('draft_state_error')} · ${unsaved}` : unsaved;
+  const Icon = STATE_ICONS[state];
   useEffect(() => { if (count === 0) setOpen(false); }, [count]);
   return (
     <>
-      <button type="button" class={`edit-header__state edit-header__state--${state}`} aria-live="polite" aria-haspopup="dialog"
-        disabled={count === 0} onClick={() => setOpen(true)}>{text}</button>
+      <button type="button" class={`draft-state draft-state--${state}`} data-state={state} aria-label={text} title={text} aria-haspopup="dialog"
+        disabled={count === 0} onClick={() => setOpen(true)}><Icon width={22} height={22} /></button>
       {open && count > 0 && <DraftList onOpen={onOpen} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 function headline(r: SaveReport): string | null {
-  if (r.issues.length) return t('draft_fix_first');
   if (r.network) return tf('draft_network', r.saved, r.total);
   if (r.failures.length) return tf('draft_partial', r.saved, r.total);
+  if (r.issues.length) return t('draft_fix_first');
   return null;
+}
+
+/** Why the field was held back by the last save — null while there is nothing to fix. */
+export function fieldIssue(key: string, field: string): string | null {
+  if (entryOf(key, field) === null) return null;
+  return saveReport.value?.issues.find((i) => i.key === key && i.field === field)?.message ?? null;
+}
+
+/** Attributes of a field that was held back: marked, with the reason (§6.2). */
+export function issueProps(key: string, field: string): { 'aria-invalid'?: true; title?: string } {
+  const issue = fieldIssue(key, field);
+  return issue === null ? {} : { 'aria-invalid': true, title: issue };
+}
+
+/** `SaveResult` has something to say. */
+export function hasSaveResult(): boolean {
+  const r = saveReport.value;
+  return r !== null && ((!isClean(r) && draftCount.value > 0) || r.notices.length > 0);
 }
 
 export function SaveResult({ onOpen }: { onOpen?: OpenPlace }): JSX.Element | null {
   const r = saveReport.value;
-  const bad = r !== null && !isClean(r) && draftCount.value > 0;
-  if (!r || (!bad && r.notices.length === 0)) return null;
+  if (!r || !hasSaveResult()) return null;
+  const bad = !isClean(r) && draftCount.value > 0;
   const book = draftBook.value;
   return (
     <div class="save-result">
@@ -140,9 +174,12 @@ export function LeaveBookDialog(): JSX.Element | null {
 function LeaveBookQuestion({ answer }: { answer: (ok: boolean) => void }): JSX.Element {
   const busy = saving.value;
   const cancel = () => { if (!busy) answer(false); };
+  // The save of the field that was just left has ended: nothing to ask about.
+  const left = draftCount.value;
+  useEffect(() => { if (left === 0) answer(true); }, [left]);
   useEscape(cancel);
   const save = () => {
-    void saveDraft().then(() => { if (draftCount.value === 0) answer(true); });
+    void saveDraft();
   };
   return (
     <Modal title={t('draft_leave_title')} onClose={cancel}
@@ -151,7 +188,7 @@ function LeaveBookQuestion({ answer }: { answer: (ok: boolean) => void }): JSX.E
         <button key="d" type="button" class="btn btn--outlined" disabled={busy} onClick={() => { clearDraft(); answer(true); }}>{t('draft_discard')}</button>,
         <button key="s" type="button" class="btn" disabled={busy} onClick={save}>{busy ? t('edit_saving') : t('edit_save')}</button>,
       ]}>
-      <p class="modal__notice">{tf('draft_leave_text', draftCount.value)}</p>
+      <p class="modal__notice">{tf('draft_leave_text', left)}</p>
       <SaveResult />
     </Modal>
   );

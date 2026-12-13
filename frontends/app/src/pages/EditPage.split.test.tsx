@@ -28,6 +28,9 @@ vi.mock('@animastor/web-player', () => ({
 vi.mock('@animastor/web-editor', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   chapterId: () => 'ch-new', sceneId: () => 'sc-new', unitId: () => 'iu-new',
+}));
+vi.mock('../lib/waveform', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
   Waveform: (p: WaveProps) => {
     h.wave = p;
     return <i data-wave={`${p.durationMs}|${p.peaks.length}|${p.selection ? `${p.selection.startMs}-${p.selection.endMs}` : 'none'}|${p.onRangeChange ? 'drag' : 'fixed'}`} />;
@@ -80,7 +83,7 @@ import { clearPosition, navigateTo, position } from '../state/positionStore';
 import { editorPlaces } from '../features/editor/editorTestKit';
 import type { Button } from '../features/editor/editorTestKit';
 import { tapeBook } from '../features/editor/tapeFixture';
-import { activateDraft, clearDraft, draftCount, promptLimit } from '../features/editor/draftStore';
+import { activateDraft, clearDraft, draftCount, promptLimit, setField } from '../features/editor/draftStore';
 import { resetEditorPlace } from '../features/editor/editorPlace';
 
 const BUTTONS: readonly Button[] = ['unit', 'scene', 'audio', 'chapter', 'heroes', 'locations', 'book'];
@@ -152,7 +155,7 @@ async function open(chapterId: string | null = 'ch-0', sceneId: string | null = 
     return el;
   };
   const click = async (el: Element | string) => { await act(async () => { fireEvent.click(typeof el === 'string' ? q(el) : el); }); await settle(); };
-  const { press: tab, put, reveal, find, close } = editorPlaces(c, settle);
+  const { press: tab, put, reveal, find, close, leave } = editorPlaces(c, settle);
   /** The content of a «кадр» button: the sheet on the phone, the inspector on desktop. */
   const frame = () => (h.desktop ? '.edit-inspector' : '.bottom-sheet');
   const press = async (text: string) => {
@@ -160,10 +163,9 @@ async function open(chapterId: string | null = 'ch-0', sceneId: string | null = 
     if (!b) throw new Error(`no button «${text}»: ${[...document.querySelectorAll('.modal button')].map((x) => x.textContent).join('|')}`);
     await click(b);
   };
-  const save = () => click(h.desktop ? '.edit-header__save' : c.querySelector('.bottom-sheet .edit-save, .book-screen .edit-save') ?? '.edit-save');
   const fails = (sel: string) => act(async () => { c.querySelectorAll(`${sel} img`).forEach((i) => fireEvent.error(i)); });
   const take = () => { const calls = h.calls; h.calls = []; return calls; };
-  return { c, q, click, tab, put, reveal, find, close, frame, press, save, fails, take, unmount, html: (sel = '.edit-page') => `\n${markup(q(sel))}\n` };
+  return { c, q, click, tab, put, reveal, find, close, frame, press, leave, fails, take, unmount, html: (sel = '.edit-page') => `\n${markup(q(sel))}\n` };
 }
 
 beforeEach(() => {
@@ -241,6 +243,7 @@ describe('markup, sparse data and states', () => {
     expect(e.c.querySelector('[data-rail="unit"]')).toBeNull();
     for (const name of ['scene', 'audio'] as const) { await e.tab(name); expect(e.html(e.frame())).toMatchSnapshot(name); }
     expect(e.c.querySelector('.edit-panel--timeline')).toBeNull();
+    expect(e.html('.edit-no-audio')).toMatchSnapshot('no narration');
     await act(async () => { navigateTo({ chapterId: 'ch-2', sceneId: 'sc-4', unitId: null, unitIndex: 0 }); });
     await settle();
     await e.tab('chapter');
@@ -282,6 +285,7 @@ describe('markup, sparse data and states', () => {
 
 describe('fields', () => {
   it('typing keeps the element, the focus and the tag; the counter follows; the kind is chosen on opening', async () => {
+    h.fail = (m) => (m === 'PATCH' ? new TypeError('Failed to fetch') : null); // the long text stays a draft
     const e = await open();
     const speaker = await e.reveal(`${U}|audio.speaker`);
     speaker.focus();
@@ -356,12 +360,15 @@ describe('requests', () => {
       await e.put('hero:yura|name', 'Георгий');
     }],
   ];
-  it.each(cases)('«Сохранить»: %s', async (_target, edit) => {
+  // The bodies are the ones of the former button «Сохранить»: the snapshots did not change.
+  it.each(cases)('«Сохранить»: %s', async (target, edit) => {
+    // The fields of a unit are in two places; on the phone closing the sheet would save the first ones.
+    h.desktop = target === 'unit';
     const e = await open();
     await edit(e);
     expect(draftCount.value).toBeGreaterThan(0);
     e.take();
-    await e.save();
+    await e.leave();
     expect(document.querySelector('.save-result')?.textContent ?? '').toBe('');
     expect(e.take()).toMatchSnapshot();
     expect(draftCount.value).toBe(0);
@@ -371,7 +378,7 @@ describe('requests', () => {
     const e = await open('_pages', 'pg-cover', 0);
     for (const f of ['text', 'audioText', 'voice', 'style', 'prompt', 'hold']) await e.put(`page:pg-cover|${f}`, f === 'hold' ? '7' : `page:pg-cover|${f}!`);
     e.take();
-    await e.save();
+    await e.leave();
     expect(e.take()).toMatchSnapshot();
   });
 
@@ -430,8 +437,9 @@ describe('add and delete', () => {
       ch.scenes!.push({ scene_id: 'sc-9', units: [{ id: 'iu0000', text: 'ещё' }] } as never);
     }
     const e = await open();
-    await e.put(`${U}|image.shot`, 'close');
-    await e.put('location:park|name', 'Сад');
+    if (name === 'locations') { await e.tab('locations'); await e.click('[data-entity-id="park"]'); }
+    // Edits nothing has saved yet: no field of theirs was left.
+    act(() => { setField(U, 'image.shot', 'close', 'wide'); setField('location:park', 'name', 'Сад', 'Парк'); });
     if (name === 'locations') await e.click('.book-screen .edit-card__head button'); else await choose(e, `delete-${name}`);
     expect(e.html('.modal')).toMatchSnapshot('dialog');
     const buttons = () => [...document.querySelectorAll('.modal button')];
@@ -479,6 +487,28 @@ describe('navigation and timeline', () => {
     await act(async () => { navigateTo({ unitIndex: 0 }); }); await settle();
     log.push(seen(), e.take());
     expect(log).toMatchSnapshot();
+  });
+
+  it.each([['a scene', 'ch-0', 'sc-1', 1], ['a page', '_pages', 'pg-cover', 0]] as const)('%s without narration: a thin line instead of the track; the track comes with the narration', async (_what, ch, sc, i) => {
+    h.fail = (_m, p) => (p.includes('/waveform') ? Object.assign(new Error('audio not ready'), { status: 404 }) : null);
+    const e = await open(ch, sc, i);
+    const line = e.q('.edit-no-audio');
+    expect(line.textContent).toBe('Озвучка ещё не сгенерирована');
+    expect(line.querySelector('button')).toBeNull();
+    expect(e.c.querySelector('[data-wave], .edit-panel--timeline, .edit-timeline__btn')).toBeNull();
+    h.fail = null;
+    await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); }); await settle();
+    expect(e.c.querySelector('.edit-no-audio')).toBeNull();
+    expect(e.c.querySelector('[data-wave]')).toBeTruthy();
+  });
+
+  it('a page silent on purpose, or a failed answer → neither the track nor the line', async () => {
+    let e = await open('_pages', 'pg-epi', 0);
+    expect(e.c.querySelector('.edit-no-audio, .edit-panel--timeline')).toBeNull();
+    cleanup(); clearPosition();
+    h.fail = (_m, p) => (p.includes('/waveform') ? Object.assign(new Error('boom'), { status: 500 }) : null);
+    e = await open();
+    expect(e.c.querySelector('.edit-no-audio, .edit-panel--timeline')).toBeNull();
   });
 
   it('play / stop: the range of the unit, the whole page, the collapse', async () => {
@@ -585,12 +615,14 @@ describe('fixed bugs', () => {
   it('the delete warning agrees with the gender of chapter and scene', async () => {
     (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes!.push({ scene_id: 'sc-9', units: [] } as never);
     const e = await open();
-    await e.put(`${U}|image.shot`, 'close');
+    const edit = () => act(() => { setField(U, 'image.shot', 'close', 'wide'); });
     await e.tab('chapter');
+    edit();
     await e.click('[data-action="delete-chapter"]');
     expect(document.querySelector('.modal')!.textContent).toContain('правки в ней');
     await e.press('Отмена');
     await e.close();
+    edit(); // the closed sheet has saved the first one
     await e.click('.card-menu__button');
     await e.click('[data-action="delete-scene"]');
     expect(document.querySelector('.modal')!.textContent).toContain('правки в ней');

@@ -53,5 +53,18 @@ export function editorPlaces(c: Element, settle: () => Promise<void> = pause) {
     if (el.classList.contains('shot-picker')) return click(el.querySelector(`[data-shot="${value}"]`));
     await act(async () => { fireEvent.input(el, { target: { value } }); });
   };
-  return { click, rail, sheet, close, press, find, reveal, put, value: async (key: string) => ((await reveal(key)) as Field).value };
+  /** A field on screen loses the focus: what is typed is saved (§6.5). */
+  const leave = async (key?: string): Promise<void> => {
+    const el = key ? find(key) : c.querySelector('[data-draft-key]');
+    if (!el) throw new Error('no field to leave');
+    await act(async () => { fireEvent.focusOut(el); });
+    await settle();
+  };
+  const ctrlS = async (): Promise<void> => {
+    await act(async () => { fireEvent.keyDown(window, { code: 'KeyS', ctrlKey: true }); });
+    await settle();
+  };
+  /** The sign of the draft state as a screen reader says it; a book screen has its own. */
+  const state = (): string | null => (c.querySelector('.book-screen .draft-state') ?? c.querySelector('.draft-state'))!.getAttribute('aria-label');
+  return { leave, ctrlS, state, click, rail, sheet, close, press, find, reveal, put, value: async (key: string) => ((await reveal(key)) as Field).value };
 }

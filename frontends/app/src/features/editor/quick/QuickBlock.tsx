@@ -10,7 +10,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import type { BookData, BookPage, BookScene, BookUnit } from '../../../api/models';
 import { t } from '../../../app/i18n';
 import { pageDraftOf } from '../../pages/pageFields';
-import { ConflictNote } from '../DraftControls';
+import { ConflictNote, fieldIssue } from '../DraftControls';
 import { pageToFields, readUnitField, targets } from '../draftFields';
 import { entryOf, fieldValue, formOf, promptLimit, setField } from '../draftStore';
 import { fieldLabel } from '../draftLabels';
@@ -32,8 +32,8 @@ export type FrameChipHandlers = {
   onOpenProblem?: () => void;
 };
 
-/** One line of text for the collapsed row. */
-const firstLine = (text: string): string => (text.split('\n').find((l) => l.trim() !== '') ?? '').trim();
+/** The text for the collapsed row without empty lines: one line on the phone, up to two on a tablet (base.css). */
+const previewText = (text: string): string => text.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 
 const toggle = (field: string): void => { quickField.value = quickField.value === field ? null : field; };
 
@@ -53,7 +53,7 @@ function QuickRow({ target, field, expanded, preview, counter, children }: {
     && <span class="quick-field__dot" role="img" aria-label={t('quick_unsaved_field')} title={t('quick_unsaved_field')} />;
   const label = <span class="quick-field__label">{fieldLabel(target, field)}</span>;
   return (
-    <div class={'quick-field' + (open ? ' quick-field--open' : '')} data-field={field}>
+    <div class={'quick-field' + (open ? ' quick-field--open' : '') + (fieldIssue(target, field) !== null ? ' quick-field--issue' : '')} data-field={field}>
       {expanded ? <div class="quick-field__head quick-field__head--static">{label}{dot}</div> : (
         <button type="button" class="quick-field__head" aria-expanded={open} onClick={() => toggle(field)}>
           {label}
@@ -84,7 +84,7 @@ function QuickField({ form, target, field, server, maxLength, expanded, area, in
 }): JSX.Element {
   const value = fieldValue(target, field, server);
   return (
-    <QuickRow target={target} field={field} expanded={expanded} preview={value.trim() ? firstLine(value) : null}
+    <QuickRow target={target} field={field} expanded={expanded} preview={previewText(value) || null}
       counter={maxLength === undefined ? undefined : `${value.length}/${maxLength}`}>
       <InputCard form={form} target={target} field={field} server={server} maxLength={maxLength} hideLabel area={area} input={input} />
     </QuickRow>
@@ -123,6 +123,7 @@ export function PageMore({ form, page, expanded, children }: {
           type="checkbox"
           data-draft-key={draftKey(target, 'noAudio')}
           checked={noAudio}
+          onClick={(e) => e.currentTarget.focus()} // Safari: losing the focus saves the choice
           onChange={(e) => setField(target, 'noAudio', (e.target as HTMLInputElement).checked ? '1' : '', server.noAudio)}
         />
         {t('page_no_audio')}

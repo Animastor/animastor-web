@@ -34,7 +34,7 @@ export function FullTextNotice(props: { bookId: string; chapterId: string; scene
     setBusy(true); setError(null);
     try {
       await rebuildFullText(bookId, chapterId, sceneId);
-      markBookStale(); // the re-read below may fail: the next «Сохранить» reads the book first
+      markBookStale(); // the re-read below may fail: the next save reads the book first
       setConfirm(false);
       props.onChanged();
     } catch (e) {

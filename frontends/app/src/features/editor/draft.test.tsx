@@ -88,18 +88,20 @@ describe('request bodies', () => {
     expect(h.calls).toEqual([]);
   });
 
-  it('checks come first: one bad field → nothing is sent at all', async () => {
+  it('a bad field is held back and the rest goes; the fields of a hero card go together', async () => {
     promptLimit.value = 5;
     setField(UNIT, 'text', 'Другой', 'text 0');
     setField(UNIT, 'video.action', '123456', '');
     setField('page:pg-cover', 'hold', '601', '');
     setField('chapter:ch-0', 'title', ' ', '');
     setField('hero:yura', 'videoTokens', 'a, b, c, d, e', '');
+    setField('hero:yura', 'name', 'Георгий', 'Юра');
     const r = await saveDraft();
     expect(r.issues.map((i) => `${i.key}|${i.field}`)).toEqual([
       'chapter:ch-0|title', `${UNIT}|video.action`, 'page:pg-cover|hold', 'hero:yura|videoTokens']);
-    expect(h.calls).toEqual([]);
-    expect(draftCount.value).toBe(5);
+    expect(sent()).toEqual([[URL, { unit_id: 'iu0000', fields: { text: 'Другой' } }]]);
+    expect(Object.entries(draftEntries.value).flatMap(([k, f]) => Object.keys(f).map((x) => `${k}|${x}`)).sort()).toEqual([
+      'chapter:ch-0|title', 'hero:yura|name', 'hero:yura|videoTokens', 'page:pg-cover|hold', `${UNIT}|video.action`]);
   });
 
   it('the stale scenes of a hero and of a page are reported', async () => {
@@ -222,17 +224,18 @@ describe('localStorage', () => {
 });
 
 describe('conflicts', () => {
-  it('a field changed on both sides: nothing is sent until the choice; «Оставить моё» sends mine', async () => {
+  it('a field changed on both sides is not sent until the choice, the others are; «Оставить моё» sends mine', async () => {
     setField(UNIT, 'text', 'моё', 'text 0');
+    setField(UNIT, 'audio.text', 'ещё', '');
     scene(book()).units![0].text = 'чужое';
     reconcileDraft(structuredClone(book()));
     render(<ConflictNote target={UNIT} field="text" />);
     expect(screen.getByRole('alert').textContent).toContain('чужое');
     expect((await saveDraft()).issues).toHaveLength(1);
-    expect(h.calls).toEqual([]);
-    await act(async () => { fireEvent.click(screen.getByText('Оставить моё')); });
-    expect(entryOf(UNIT, 'text')).toEqual({ value: 'моё', base: 'чужое' });
-    await saveDraft();
+    expect(sent()).toEqual([[URL, { unit_id: 'iu0000', fields: { 'audio.text': 'ещё' } }]]);
+    h.calls = [];
+    h.patch = () => { scene(book()).units![0].text = 'моё'; return {}; };
+    await act(async () => { fireEvent.click(screen.getByText('Оставить моё')); await new Promise((r) => setTimeout(r, 10)); });
     expect(sent()).toEqual([[URL, { unit_id: 'iu0000', fields: { text: 'моё' } }]]);
   });
 

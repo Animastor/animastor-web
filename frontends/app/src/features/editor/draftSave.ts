@@ -1,6 +1,12 @@
-// «Сохранить» of the editor (EDITOR_LAYOUT_V2.md §6.2): check everything, then
-// one request per target with the changed fields only, in a fixed order, then
-// ONE re-read of the book. The result stays in `saveReport` for the screen.
+// Saving the editor draft (EDITOR_LAYOUT_V2.md §6.2): check the fields, then one
+// request per target with the changed fields only, in a fixed order, then ONE
+// re-read of the book. A field with a conflict or a mistake is held back, the
+// rest goes. The result stays in `saveReport` for the screen.
+//
+// Who calls it: `autosave` — the triggers of §6.5 (hooks/useAutosave.ts,
+// draftWiring.ts); `saveDraft` — Ctrl/Cmd+S, «Повторить», the question before
+// another book. Never two at once: a call during a save waits for its end, and
+// any number of such calls is ONE more save.
 import { signal } from '@preact/signals';
 import { getJson, patchJson } from '../../api/client';
 import type { BookData, BookPage } from '../../api/models';
@@ -18,15 +24,22 @@ import {
   beginSend, commitSend, draftBook, draftBookId, draftEntries, failSend, hasConflict, isGone, markBookStale, markRevConflict,
   needsBook, promptLimit, reconcileDraft, revConflicts,
 } from './draftStore';
+import { isEditable } from './hooks/useKeyboard';
 import { buildScenePatch } from './sceneSave';
 
-export interface DraftIssue { key: string; field: string; message: string }
+export interface DraftIssue {
+  key: string;
+  field: string;
+  message: string;
+  /** The whole target is held back, not only this field. */
+  whole?: boolean;
+}
 export interface SaveFailure { key: string; message: string }
 export interface SaveReport {
   /** Targets saved / targets with something to send. */
   saved: number;
   total: number;
-  /** Found before sending: nothing was sent. */
+  /** Found before sending: these were held back. */
   issues: DraftIssue[];
   failures: SaveFailure[];
   /** The network failed: the rest was not sent. */
@@ -75,20 +88,25 @@ function orderedKeys(only?: string): string[] {
     .map((x) => x.key);
 }
 
-function changesOf(key: string): Changes {
-  return Object.fromEntries(Object.entries(draftEntries.value[key] ?? {}).map(([f, e]) => [f, e.value]));
+const placeOf = (key: string, field: string): string => `${key}|${field}`;
+
+/** `skip` — the place (`target|field`) that is being typed into. */
+function changesOf(key: string, skip: string | null = null): Changes {
+  return Object.fromEntries(Object.entries(draftEntries.value[key] ?? {})
+    .filter(([f]) => placeOf(key, f) !== skip).map(([f, e]) => [f, e.value]));
 }
 
-/** Everything that must be fixed before anything is sent (§6.2 п.1, §6.3). */
-export function findIssues(book: BookData, keys: readonly string[] = orderedKeys()): DraftIssue[] {
+/** Everything that must be settled before it is sent (§6.2 п.1, §6.3). */
+export function findIssues(book: BookData, keys: readonly string[] = orderedKeys(), skip: string | null = null): DraftIssue[] {
   const out: DraftIssue[] = [];
   const limit = promptLimit.value;
   for (const key of keys) {
-    const changes = changesOf(key);
+    const changes = changesOf(key, skip);
     const fields = Object.keys(changes);
-    const add = (field: string, message: string) => out.push({ key, field, message });
-    if (isGone(key)) { add(fields[0], t('draft_gone')); continue; }
-    if (revConflicts.value.has(key)) { add(fields[0], t('hero_rev_conflict')); continue; }
+    if (fields.length === 0) continue;
+    const add = (field: string, message: string, whole = false) => out.push(whole ? { key, field, message, whole } : { key, field, message });
+    if (isGone(key)) { add(fields[0], t('draft_gone'), true); continue; }
+    if (revConflicts.value.has(key)) { add(fields[0], t('hero_rev_conflict'), true); continue; }
     for (const f of fields) if (hasConflict(key, f)) add(f, t('draft_conflict_choose'));
 
     const p = parseTarget(key);
@@ -103,12 +121,12 @@ export function findIssues(book: BookData, keys: readonly string[] = orderedKeys
     }
     if (p.kind === 'page') {
       const page = findPage(book, p.id)!;
-      if ('error' in pageDiff(page, key, book, changes)) add('hold', t('page_hold_invalid'));
+      if ('error' in pageDiff(page, key, book, changes)) add('hold', t('page_hold_invalid'), changes.hold === undefined);
       if (limit !== undefined && (changes.prompt?.length ?? 0) > limit) add('prompt', tf('draft_prompt_too_long', changes.prompt.length, limit));
     }
     if (p.kind === 'hero') {
       const hero = findHero((book.heroes ?? []) as Hero[], p.id)!;
-      for (const code of heroProblems(hero, fieldsToHero({ ...serverFields(book, key)!, ...changes }))) add(HERO_PROBLEM_FIELD[code], tf(code, 4, 64));
+      for (const code of heroProblems(hero, fieldsToHero({ ...serverFields(book, key)!, ...changes }))) add(HERO_PROBLEM_FIELD[code], tf(code, 4, 64), true); // the rules tie the fields of a card together
     }
   }
   return out;
@@ -169,29 +187,31 @@ function messageOf(key: string, e: unknown): string {
 
 const readBook = (bookId: string) => getJson<BookData>(`/book/${encodeURIComponent(bookId)}`);
 
-async function run(only: string | undefined): Promise<SaveReport> {
+async function run({ only, skip = null }: SaveOptions): Promise<SaveReport> {
   const report = emptyReport();
   const bookId = draftBookId.value;
-  if (!bookId || orderedKeys(only).length === 0) return report;
+  const waiting = () => orderedKeys(only).filter((key) => Object.keys(changesOf(key, skip)).length > 0);
+  if (!bookId || waiting().length === 0) return report;
 
   if (needsBook()) {
     try {
       reconcileDraft(await readBook(bookId));
     } catch (e) {
-      if (isNetworkError(e)) report.network = true;
+      if (isNetworkError(e)) { report.network = true; report.total = waiting().length; }
       else report.failures.push({ key: 'book', message: (e as Error).message });
       return report;
     }
   }
   const book = draftBook.value!;
-  const keys = orderedKeys(only);
-  report.issues = findIssues(book, keys);
-  if (report.issues.length) return report;
+  const keys = waiting();
+  report.issues = findIssues(book, keys, skip);
+  const heldTargets = new Set(report.issues.filter((i) => i.whole).map((i) => i.key));
+  const heldFields = new Set(report.issues.map((i) => placeOf(i.key, i.field)));
 
   // The snapshot of this save: what is typed from here on waits for the next one.
-  const plan = keys.map((key) => {
-    const sent = changesOf(key);
-    return { key, sent, send: requestOf(bookId, book, key, sent) };
+  const plan = keys.filter((key) => !heldTargets.has(key)).flatMap((key) => {
+    const sent = Object.fromEntries(Object.entries(changesOf(key, skip)).filter(([f]) => !heldFields.has(placeOf(key, f))));
+    return Object.keys(sent).length ? [{ key, sent, send: requestOf(bookId, book, key, sent) }] : [];
   });
   report.total = plan.filter((x) => x.send).length;
   const own = new Set<string>();
@@ -203,7 +223,7 @@ async function run(only: string | undefined): Promise<SaveReport> {
       const notice = await send();
       writes += 1;
       commitSend(bookId, key, sent);
-      Object.keys(sent).forEach((f) => own.add(`${key}|${f}`));
+      Object.keys(sent).forEach((f) => own.add(placeOf(key, f)));
       report.saved += 1;
       reread = true;
       if (notice) report.notices.push(notice);
@@ -230,16 +250,69 @@ async function run(only: string | undefined): Promise<SaveReport> {
   return report;
 }
 
-let running: Promise<SaveReport> | null = null;
+interface SaveOptions {
+  /** One target. */
+  only?: string;
+  /** A place left for later: it is being typed into. */
+  skip?: string | null;
+}
 
-/** Save the draft; `only` — one target («Оставить моё» of a hero). */
-export function saveDraft(only?: string): Promise<SaveReport> {
-  if (running) return running;
+let running: Promise<SaveReport> | null = null;
+/** The one save waiting for the end of the running one; `all` — with the field being typed. */
+let queued: { all: boolean; promise: Promise<SaveReport> } | null = null;
+
+function start(options: SaveOptions): Promise<SaveReport> {
   saving.value = true;
-  saveReport.value = null;
-  running = run(only).then((r) => {
+  running = run(options).then((r) => {
     saveReport.value = isClean(r) && r.notices.length === 0 ? null : r;
     return r;
   }).finally(() => { saving.value = false; running = null; });
   return running;
+}
+
+function request(all: boolean, only?: string): Promise<SaveReport> {
+  if (!running) return start({ only, skip: all ? null : typingPlace() });
+  if (queued) { queued.all ||= all; return queued.promise; }
+  const bookId = draftBookId.value;
+  const promise = running.then((last): SaveReport | Promise<SaveReport> => {
+    const skip = queued?.all ? null : typingPlace();
+    queued = null;
+    // Saved by the running one, or another book was opened meanwhile.
+    if (draftBookId.value !== bookId || !hasUnsaved(skip)) return last;
+    return start({ skip });
+  });
+  queued = { all, promise };
+  return promise;
+}
+
+/** Save the draft; `only` — one target («Оставить моё» of a hero). */
+export function saveDraft(only?: string): Promise<SaveReport> {
+  return request(true, only);
+}
+
+/** The text field with the focus (§6.5: it is not sent while it is typed into). */
+function typingPlace(): string | null {
+  const el = document.activeElement;
+  if (!document.hasFocus() || !isEditable(el)) return null;
+  return (el as HTMLElement).dataset.draftKey ?? null;
+}
+
+function hasUnsaved(skip: string | null): boolean {
+  return orderedKeys().some((key) => Object.keys(changesOf(key, skip)).length > 0);
+}
+
+let triggered = false;
+
+/**
+ * A trigger of §6.5: everything but the field that still has the focus. Not at
+ * once: a field can lose the focus, and the editor can go away, in the middle of
+ * a render, where the signals of a save must not change.
+ */
+export function autosave(): void {
+  if (triggered) return;
+  triggered = true;
+  queueMicrotask(() => {
+    triggered = false;
+    if (running || hasUnsaved(typingPlace())) void request(false);
+  });
 }

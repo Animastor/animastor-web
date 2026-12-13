@@ -1,6 +1,6 @@
 // A field of the draft: shows the typed text, else the server value. It keeps
 // no value of its own — everything is read from and written to the draft store.
-import { ConflictNote } from '../DraftControls';
+import { ConflictNote, issueProps } from '../DraftControls';
 import { fieldLabel } from '../draftLabels';
 import { fieldValue, setField } from '../draftStore';
 
@@ -54,10 +54,11 @@ export function InputCard({ form, target, field, server, maxLength, hideLabel, a
           aria-label={ariaLabel}
           value={value}
           onInput={onInput}
+          {...issueProps(target, field)}
           {...input}
         />
       ) : (
-        <input class="edit-field__input" type="text" maxLength={maxLength} data-draft-key={key} aria-label={ariaLabel} value={value} onInput={onInput} {...input} />
+        <input class="edit-field__input" type="text" maxLength={maxLength} data-draft-key={key} aria-label={ariaLabel} value={value} onInput={onInput} {...issueProps(target, field)} {...input} />
       )}
       {maxLength !== undefined && <div class="edit-field__counter">{value.length}/{maxLength}</div>}
       <ConflictNote target={target} field={field} />
