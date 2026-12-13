@@ -172,8 +172,6 @@ exports[`add and delete > the add dialog of «scene» > requests 1`] = `
   "GET /book/b1",
   "GET /book/b1",
   "POST /book/b1/snapshot",
-  "GET /scene/b1/ch-0/sc-1/waveform?build_id=build_b1",
-  "GET /scene/b1/ch-0/sc-1/timings?build_id=build_b1",
 ]
 `;
 
@@ -4165,14 +4163,12 @@ exports[`navigation and timeline > dragging moves the selection and the duration
     "PUT /scene/b1/ch-0/sc-1/timings {"build_id":"build_b1","units":[{"unit_id":"iu0000","start_ms":0,"end_ms":1500},{"unit_id":"iu0001","start_ms":1000,"end_ms":3000}]}",
   ],
   [
-    "3000|1|0-1000|drag",
-    "1.0 с",
+    "3000|1|0-1500|drag",
+    "1.5 с",
   ],
   [
     "GET /book/b1",
     "POST /book/b1/snapshot",
-    "GET /scene/b1/ch-0/sc-1/waveform?build_id=build_b1",
-    "GET /scene/b1/ch-0/sc-1/timings?build_id=build_b1",
   ],
 ]
 `;

@@ -2741,10 +2741,6 @@ button { font: inherit; color: inherit; }
   .edit-carousel__current > .edit-unit-card:not(:has(img)) { min-height: min(40dvh, 24rem); }
   .edit-carousel__current .edit-unit-card__paper { font-size: 1rem; padding: 2rem 2rem 2.5rem; }
   .edit-carousel__current .edit-unit-card__paper-first { font-size: 1.5rem; }
-  .quick-field__head .quick-field__preview {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-    white-space: pre-line; overflow-wrap: anywhere;
-  }
 }
 /* The current card with its «⋮»: the menu opens over the card, not inside it. */
 .edit-carousel__current { position: relative; flex: 1.2; min-width: 0; }
@@ -3832,15 +3828,13 @@ button { font: inherit; color: inherit; }
 .quick-field__head:focus-visible { outline-offset: -2px; }
 .quick-field__label { flex: 0 0 auto; font-size: 0.75rem; font-weight: 700; color: var(--text-2); }
 .quick-field__preview {
-  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 0.875rem;
-}
-.quick-field__preview--empty { color: var(--text-disabled); }
-/* The text of a unit: a preview of up to three lines, not one (§4). */
-.quick-field--text .quick-field__head .quick-field__preview {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  flex: 1; min-width: 0; overflow: hidden; font-size: 0.875rem;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   white-space: pre-line; overflow-wrap: anywhere;
 }
+.quick-field__preview--empty { color: var(--text-disabled); }
+/* The text of a unit: up to three lines, the other fields — two, at any width (§4). */
+.quick-field--text .quick-field__head .quick-field__preview { -webkit-line-clamp: 3; }
 /* «+ негатив» in the row of a prompt that has one. */
 .quick-field__mark { flex: 0 0 auto; font-size: 0.6875rem; color: var(--text-2); }
 .quick-field__counter { flex: 0 0 auto; font-size: 0.6875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
