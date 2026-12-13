@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // Быстрый блок и чипы кадра (EDITOR_LAYOUT_V2.md §4): the rows, what «Модуль»
 // does not repeat (П2), «Ещё» of a page, the unfolded form of the desktop.
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import type { BookData, BookScene, BookPage } from '../../../api/models';
@@ -234,5 +235,22 @@ describe('ShotPicker and frame heroes', () => {
     const view = render(<FrameChips bookId="b1" book={b} scene={sceneOf(b)} unit={null}
       onOpenHero={() => {}} onOpenLocation={() => {}} />);
     expect(view.container.querySelector('.frame-chip--place')).toBeNull();
+  });
+});
+
+describe('the chips stand in one line', () => {
+  let style: HTMLStyleElement;
+  beforeEach(() => { style = document.createElement('style'); style.textContent = readFileSync('src/styles/base.css', 'utf8'); document.head.append(style); });
+  afterEach(() => style.remove());
+
+  it('it scrolls and does not wrap; the location is the last', () => {
+    const ids = ['anna', 'yura', 'mira', 'oleg', 'vera', 'ivan', 'olga', 'petr'];
+    const { container } = render(<FrameChips bookId="b1" book={null} scene={{ scene_id: 'sc-1', participants: ids, location: { id: 'park' } }}
+      onOpenHero={() => {}} onOpenLocation={() => {}} />);
+    const line = container.querySelector('.frame-chips')!;
+    expect([getComputedStyle(line).flexWrap || 'nowrap', getComputedStyle(line).overflowX]).toEqual(['nowrap', 'auto']);
+    expect(getComputedStyle(container.querySelector('.frame-chips__group')!).flexWrap || 'nowrap').toBe('nowrap');
+    const chips = [...container.querySelectorAll<HTMLElement>('.frame-chip')];
+    expect(chips.map((c) => c.dataset.hero ?? c.dataset.location)).toEqual([...ids, 'park']);
   });
 });
