@@ -989,6 +989,7 @@ const dict = {
     // Edit panels (web: collapsible carousel/waveform panels)
     edit_carousel_title: 'Карусель изображений',
     track_voice: 'Голос',
+    track_voice_missing: 'Озвучка ещё не сгенерирована',
     edit_collapse: 'Свернуть',
     rail_label: 'Кнопки редактора',
     rail_group_frame: 'Кадр',
@@ -2189,6 +2190,7 @@ const dict = {
     // Edit panels (web: collapsible carousel/waveform panels)
     edit_carousel_title: 'Image Carousel',
     track_voice: 'Voice',
+    track_voice_missing: 'No voiceover generated yet',
     edit_collapse: 'Collapse',
     rail_label: 'Editor buttons',
     rail_group_frame: 'Frame',

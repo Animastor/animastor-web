@@ -1,9 +1,14 @@
 // Audio timeline panel — collapsible (web deviation). Collapsing stops
-// playback so audio never plays without the visible waveform.
-import { Waveform } from '@animastor/web-editor';
+// playback so audio never plays without the visible waveform. No narration yet —
+// a thin line that says so instead of the panel.
+import { Waveform, formatMs } from '../../../lib/waveform';
 import { IconChevronDown, IconChevronUp, IconPlay, IconReset, IconStop } from '../../../app/icons';
 import { t } from '../../../app/i18n';
 import type { useTimeline } from '../hooks/useTimeline';
+
+export function TimelineMissing() {
+  return <div class="edit-no-audio" role="note">{t('track_voice_missing')}</div>;
+}
 
 export function TimelinePanel({ timeline, fixed, collapsed, onCollapse }: {
   timeline: ReturnType<typeof useTimeline>;
@@ -12,6 +17,7 @@ export function TimelinePanel({ timeline, fixed, collapsed, onCollapse }: {
   collapsed: boolean;
   onCollapse: (collapsed: boolean) => void;
 }) {
+  const durationMs = Math.round((timeline.waveformData?.duration_sec ?? 0) * 1000);
   return (
     <div class={'edit-panel edit-panel--timeline' + (collapsed ? ' edit-panel--collapsed' : '')}>
       <button class="edit-panel__strip" type="button" aria-expanded={!collapsed} onClick={() => onCollapse(false)}>
@@ -28,12 +34,17 @@ export function TimelinePanel({ timeline, fixed, collapsed, onCollapse }: {
         <div class="edit-timeline__wave">
           <Waveform
             peaks={timeline.waveformData?.peaks ?? []}
-            durationMs={Math.round((timeline.waveformData?.duration_sec ?? 0) * 1000)}
+            durationMs={durationMs}
             selection={timeline.selection}
             playbackSignal={timeline.playbackPos}
             onRangeChange={fixed ? undefined : timeline.handleRangeChange}
             onRangeChangeEnd={fixed ? undefined : timeline.handleRangeChangeEnd}
           />
+          {/* Under the wave, not over it: the range of the unit and the whole length. */}
+          <div class="edit-timeline__times">
+            <span>{timeline.selection && `${formatMs(timeline.selection.startMs)} – ${formatMs(timeline.selection.endMs)}`}</span>
+            <span>{durationMs > 0 && formatMs(durationMs)}</span>
+          </div>
         </div>
         {!fixed && (
           <button class="edit-timeline__btn" type="button" aria-label={t('timeline_reset')} onClick={timeline.resetCurrentUnitTiming}>

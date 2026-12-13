@@ -28,6 +28,9 @@ vi.mock('@animastor/web-player', () => ({
 vi.mock('@animastor/web-editor', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   chapterId: () => 'ch-new', sceneId: () => 'sc-new', unitId: () => 'iu-new',
+}));
+vi.mock('../lib/waveform', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
   Waveform: (p: WaveProps) => {
     h.wave = p;
     return <i data-wave={`${p.durationMs}|${p.peaks.length}|${p.selection ? `${p.selection.startMs}-${p.selection.endMs}` : 'none'}|${p.onRangeChange ? 'drag' : 'fixed'}`} />;
@@ -240,6 +243,7 @@ describe('markup, sparse data and states', () => {
     expect(e.c.querySelector('[data-rail="unit"]')).toBeNull();
     for (const name of ['scene', 'audio'] as const) { await e.tab(name); expect(e.html(e.frame())).toMatchSnapshot(name); }
     expect(e.c.querySelector('.edit-panel--timeline')).toBeNull();
+    expect(e.html('.edit-no-audio')).toMatchSnapshot('no narration');
     await act(async () => { navigateTo({ chapterId: 'ch-2', sceneId: 'sc-4', unitId: null, unitIndex: 0 }); });
     await settle();
     await e.tab('chapter');
@@ -483,6 +487,28 @@ describe('navigation and timeline', () => {
     await act(async () => { navigateTo({ unitIndex: 0 }); }); await settle();
     log.push(seen(), e.take());
     expect(log).toMatchSnapshot();
+  });
+
+  it.each([['a scene', 'ch-0', 'sc-1', 1], ['a page', '_pages', 'pg-cover', 0]] as const)('%s without narration: a thin line instead of the track; the track comes with the narration', async (_what, ch, sc, i) => {
+    h.fail = (_m, p) => (p.includes('/waveform') ? Object.assign(new Error('audio not ready'), { status: 404 }) : null);
+    const e = await open(ch, sc, i);
+    const line = e.q('.edit-no-audio');
+    expect(line.textContent).toBe('Озвучка ещё не сгенерирована');
+    expect(line.querySelector('button')).toBeNull();
+    expect(e.c.querySelector('[data-wave], .edit-panel--timeline, .edit-timeline__btn')).toBeNull();
+    h.fail = null;
+    await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); }); await settle();
+    expect(e.c.querySelector('.edit-no-audio')).toBeNull();
+    expect(e.c.querySelector('[data-wave]')).toBeTruthy();
+  });
+
+  it('a page silent on purpose, or a failed answer → neither the track nor the line', async () => {
+    let e = await open('_pages', 'pg-epi', 0);
+    expect(e.c.querySelector('.edit-no-audio, .edit-panel--timeline')).toBeNull();
+    cleanup(); clearPosition();
+    h.fail = (_m, p) => (p.includes('/waveform') ? Object.assign(new Error('boom'), { status: 500 }) : null);
+    e = await open();
+    expect(e.c.querySelector('.edit-no-audio, .edit-panel--timeline')).toBeNull();
   });
 
   it('play / stop: the range of the unit, the whole page, the collapse', async () => {

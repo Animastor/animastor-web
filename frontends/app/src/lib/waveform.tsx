@@ -1,7 +1,11 @@
 // lib/waveform.tsx — WaveformView.kt port (06 §2, R10). Canvas render identical to
 // the Android custom View.draw(): vertical peak lines centered on midY, selection
 // fill + border, draggable start/end handles, white playhead with top triangle,
-// time labels (start/end/total in M:SS.d), and a "No waveform data" fallback.
+// and a "No waveform data" fallback.
+//
+// The editor's own copy of the component of @animastor/web-editor, with one
+// difference: the time labels (start / end / total in M:SS.d) are not painted over
+// the peaks — TimelinePanel shows them as text under the wave.
 //
 // The Android paints are hardcoded colors (not theme attributes) — kept as-is;
 // text paints follow the active theme (Android attr waveformTimingText; web
@@ -47,7 +51,7 @@ const TOUCH_SLOP = 24; // Android touchSlop = 24f
 
 type DragTarget = 'none' | 'start' | 'end';
 
-function formatMs(ms: number): string {
+export function formatMs(ms: number): string {
   const totalSec = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSec / 60);
   const seconds = totalSec % 60;
@@ -182,33 +186,6 @@ export function Waveform(props: WaveformProps) {
       ctx.lineTo(px + tri, -tri);
       ctx.closePath();
       ctx.stroke(); // outline, like Android's three drawLine calls (clipped at top)
-    }
-
-    // ── Time labels ──
-    if (selection && durationMs > 0) {
-      const startLabel = formatMs(selection.startMs);
-      const endLabel = formatMs(selection.endMs);
-      const totalLabel = formatMs(durationMs);
-      // Waveform label color: near-white in dark, muted warm brown in light —
-      // readable but not loud on the bars (see waveformTextColor()).
-      ctx.fillStyle = waveformTextColor();
-      ctx.font = '14px system-ui, sans-serif'; // 14sp — edit-field input text (table under tabs)
-      ctx.textBaseline = 'alphabetic';
-      // Start label: outside the range, left of its left border (right-aligned),
-      // clamped so it never falls off the left edge at full range.
-      ctx.textAlign = 'right';
-      const startX = Math.max(selLeft - 6, ctx.measureText(startLabel).width);
-      ctx.fillText(startLabel, startX, h - 7);
-      // End label: outside the range, right of its right border (left-aligned),
-      // clamped so it never falls off the right edge at full range.
-      ctx.textAlign = 'left';
-      const endX = Math.max(
-        Math.min(selRight + 6, w - ctx.measureText(endLabel).width),
-        startX,
-      );
-      ctx.fillText(endLabel, endX, h - 7);
-      ctx.textAlign = 'left';
-      ctx.fillText(totalLabel, drawLeft + 2, 14);
     }
   }, [peaks, durationMs, selection]);
 

@@ -51,7 +51,7 @@ import { usePanels } from '../features/editor/hooks/usePanels';
 import { useTapeNavigation } from '../features/editor/hooks/useTapeNavigation';
 import { useTimeline } from '../features/editor/hooks/useTimeline';
 import { PageMore, QuickBlock } from '../features/editor/quick/QuickBlock';
-import { TimelinePanel } from '../features/editor/timeline/TimelinePanel';
+import { TimelineMissing, TimelinePanel } from '../features/editor/timeline/TimelinePanel';
 import { BottomSheet } from '../features/editor/ui/BottomSheet';
 import { CoverControls, RebuildTitleButton } from '../features/pages/PageCommands';
 import { UnsupportedBook } from '../features/heroes/BookProblems';
@@ -279,6 +279,7 @@ export function EditPage(props: { path?: string }) {
       {timeline.visible && (
         <TimelinePanel timeline={timeline} fixed={!!pageId} collapsed={timelineCollapsed} onCollapse={setTimelineCollapsed} />
       )}
+      {!timeline.visible && timeline.missing && <TimelineMissing />}
 
       <div class="edit-quick">{quick()}</div>
       </div>

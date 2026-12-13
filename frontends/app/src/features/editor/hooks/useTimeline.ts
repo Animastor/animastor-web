@@ -26,6 +26,8 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   const [timelineVisible, setTimelineVisible] = useState(false);
   // The page whose narration the timeline shows (null — a scene).
   const [timelinePageId, setTimelinePageId] = useState<string | null>(null);
+  // The place (timelineKey) whose narration the server does not have yet.
+  const [missingAt, setMissingAt] = useState<string | null>(null);
   const timelineLoad = useRef(0);
   const [selection, setSelection] = useState<{ startMs: number; endMs: number } | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -55,11 +57,20 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     timingDataRef.current = null;
     setSelection(null);
     setTimelineVisible(false);
+    setMissingAt(null);
   }, [stopPlaybackInternal]);
 
   // Leaving the editor stops the sound: the element is detached, so nothing
   // else would pause it.
   useEffect(() => stopPlaybackInternal, [stopPlaybackInternal]);
+
+  // What the timeline shows: the place, its units and whether a page has a
+  // narration. Saving text changes none of it — the waveform stays and the
+  // sound plays on (§6, задача 2 п.6).
+  const timelineScene = currentScene();
+  const timelineKey = pageId
+    ? `page|${pageId}|${page?.audio != null}`
+    : timelineScene ? `scene|${chapters[currentChIndex]?.chapter_id}|${timelineScene.scene_id}|${(timelineScene.units ?? []).map((u) => u.id).join(',')}` : '';
 
   // ── Timeline: waveform + timings in parallel (loadTimelineData) ──
   const loadTimelineData = useCallback(async () => {
@@ -68,6 +79,12 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     if (!bId || !bBuild) return;
     // A slow answer for the previous element must not land on this one.
     const load = ++timelineLoad.current;
+    // 404 — «audio not ready»; any other failure says nothing about the narration.
+    let missing = false;
+    const readWave = (path: string) => getJson<WaveformData>(path).catch((e: unknown) => {
+      missing = (e as { status?: number } | null)?.status === 404;
+      return null;
+    });
     if (pageId) {
       // A page has no units: its narration is shown whole, without the timing
       // handles; a page without narration has no timeline at all.
@@ -77,8 +94,10 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
       setSelection(null);
       setTimelineVisible(false);
       if (page?.audio == null) return;
-      const wd = await getJson<WaveformData>(`/scene/${encodeURIComponent(bId)}/${PAGES_CHAPTER}/${encodeURIComponent(pageId)}/waveform?build_id=${encodeURIComponent(bBuild)}`).catch(() => null);
-      if (load !== timelineLoad.current || !wd) return;
+      const wd = await readWave(`/scene/${encodeURIComponent(bId)}/${PAGES_CHAPTER}/${encodeURIComponent(pageId)}/waveform?build_id=${encodeURIComponent(bBuild)}`);
+      if (load !== timelineLoad.current) return;
+      setMissingAt(missing ? timelineKey : null);
+      if (!wd) return;
       setWaveformData(wd);
       setTimelinePageId(pageId);
       setTimelineVisible(true);
@@ -94,11 +113,12 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     timingDataRef.current = null;
     try {
       const [wd, td] = await Promise.all([
-        getJson<WaveformData>(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/waveform?build_id=${encodeURIComponent(bBuild)}`).catch(() => null),
+        readWave(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/waveform?build_id=${encodeURIComponent(bBuild)}`),
         getJson<SceneTiming>(`/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/timings?build_id=${encodeURIComponent(bBuild)}`).catch(() => null),
       ]);
       if (load !== timelineLoad.current) return;
       setTimelinePageId(null);
+      setMissingAt(missing ? timelineKey : null);
       if (wd && td) {
         const audioDurationMs = Math.round(wd.duration_sec * 1000);
         const computedUnits = td.units
@@ -123,7 +143,7 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
       setTimelineVisible(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, pageId, bookData, stopPlaybackInternal]);
+  }, [currentChIndex, currentScIndex, pageId, bookData, timelineKey, stopPlaybackInternal]);
 
   // updateTimelineSelection: set waveform selection from the current unit
   function updateSelectionFromTimings(td: SceneTiming | null): void {
@@ -135,13 +155,6 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     }
   }
 
-  // What the timeline shows: the place, its units and whether a page has a
-  // narration. Saving text changes none of it — the waveform stays and the
-  // sound plays on (§6, задача 2 п.6).
-  const timelineScene = currentScene();
-  const timelineKey = pageId
-    ? `page|${pageId}|${page?.audio != null}`
-    : timelineScene ? `scene|${chapters[currentChIndex]?.chapter_id}|${timelineScene.scene_id}|${(timelineScene.units ?? []).map((u) => u.id).join(',')}` : '';
   useEffect(() => {
     if (timelineKey && bookIdSignal.value) void loadTimelineData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -292,6 +305,8 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   return {
     /** Shown only for the element it was loaded for. */
     visible: timelineVisible && timelinePageId === pageId,
+    /** It has no narration yet (a page made silent on purpose does not count). */
+    missing: missingAt !== null && missingAt === timelineKey,
     waveformData,
     selection,
     isPlaying,

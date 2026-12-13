@@ -2875,7 +2875,14 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .edit-timeline__btn:active { background: var(--surface-dim); }
-.edit-timeline__wave { flex: 1; min-width: 0; height: 4.5rem; /* 72dp */ }
+.edit-timeline__wave { flex: 1; min-width: 0; height: 4.5rem; /* 72dp with the times */ display: flex; flex-direction: column; }
+.edit-timeline__wave > .waveform { flex: 1; min-height: 0; }
+.edit-timeline__times {
+  flex-shrink: 0; display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.125rem 0.75rem 0;
+  font-size: 0.75rem; line-height: 1rem; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* No narration yet: one thin line (~24px) instead of the panel */
+.edit-no-audio { padding: 0 0.75rem; font-size: 0.75rem; line-height: 1.5rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Content area (NestedScrollView) */
 .edit-content {
