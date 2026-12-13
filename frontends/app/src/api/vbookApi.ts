@@ -25,6 +25,8 @@ export interface PageFields {
 
 export interface PatchPageResponse {
   saved: boolean;
+  /** The rev after the write; an older backend has none. */
+  rev?: number;
   book_id: string;
   page_id: string;
   page: BookPage;
@@ -32,8 +34,8 @@ export interface PatchPageResponse {
   dirty_scenes: number;
 }
 
-export function patchPage(bookId: string, pageId: string, fields: PageFields): Promise<PatchPageResponse> {
-  return patchJson<PatchPageResponse>(`/book/${enc(bookId)}/pages/${enc(pageId)}`, { fields });
+export function patchPage(bookId: string, pageId: string, fields: PageFields, guard: { if_rev?: number } = {}): Promise<PatchPageResponse> {
+  return patchJson<PatchPageResponse>(`/book/${enc(bookId)}/pages/${enc(pageId)}`, { fields, ...guard });
 }
 
 export interface AddCoverResponse {

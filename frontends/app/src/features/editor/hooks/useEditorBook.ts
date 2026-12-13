@@ -113,6 +113,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
   const reloadAfterPageChange = useCallback(() => {
     const bId = bookIdSignal.value;
     if (!bId) return;
+    markBookStale();
     void getJson<BookData>(`/book/${encodeURIComponent(bId)}`).then((fresh) => {
       applyFreshBook(bId, fresh);
       setErrorText(null);
@@ -366,6 +367,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
   const refreshBook = useCallback(async () => {
     const bId = bookIdSignal.value;
     if (!bId) return;
+    markBookStale(); // our own write raised a rev: a save before the answer reads the book first
     try {
       const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
       applyFreshBook(bId, fresh);

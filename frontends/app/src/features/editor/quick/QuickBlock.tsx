@@ -11,7 +11,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { BookPage, BookScene, BookUnit } from '../../../api/models';
 import { t } from '../../../app/i18n';
 import { pageDraftOf } from '../../pages/pageFields';
-import { ConflictNote, fieldIssue } from '../DraftControls';
+import { FieldConflict, fieldIssue } from '../DraftControls';
 import { pageToFields, readUnitField, targets } from '../draftFields';
 import { FullTextNotice } from '../FullTextNotice';
 import { entryOf, fieldValue, formOf, promptLimit, setField } from '../draftStore';
@@ -129,7 +129,7 @@ function ShotField({ target, server, expanded }: { target: string; server: strin
   return (
     <QuickRow target={target} field="image.shot" expanded={expanded} preview={shotLabel(value)}>
       <ShotPicker value={value} draftKey={draftKey(target, 'image.shot')} onSelect={(v) => setField(target, 'image.shot', v, server)} />
-      <ConflictNote target={target} field="image.shot" />
+      <FieldConflict target={target} field="image.shot" />
     </QuickRow>
   );
 }
@@ -160,7 +160,7 @@ export function PageMore({ form, page, expanded, children }: {
         />
         {t('page_no_audio')}
       </label>
-      <ConflictNote target={target} field="noAudio" />
+      <FieldConflict target={target} field="noAudio" />
       {row('prompt', { area: true })}
       {row('hold', { input: { placeholder: '5', inputMode: 'decimal' } })}
       <div class="quick-field__hint">{t('page_hold_hint')}</div>

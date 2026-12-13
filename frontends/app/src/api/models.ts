@@ -301,6 +301,8 @@ export interface PageAudio {
 /** A page: one picture for its whole duration (+ its own audio, optional). */
 export interface BookPage {
   page_id: string;
+  /** Edit counter (backend ≥ editor 0.13.0): sent back as `if_rev`. */
+  rev?: number;
   kind: PageKind;
   /** The text on the picture (verbatim). */
   text?: string | null;
@@ -480,6 +482,8 @@ export interface BookChapter {
 
 export interface BookScene {
   scene_id?: string | null;
+  /** Edit counter (backend ≥ editor 0.13.0): sent back as `if_rev`. */
+  rev?: number;
   scene_title?: string | null;
   /** Ready label from the server («Сцена N»). */
   display_label?: string | null;
@@ -574,6 +578,8 @@ export interface BookLocationEnvironment {
 }
 
 export interface BookLocation {
+  /** Edit counter (backend ≥ editor 0.13.0): sent back as `if_rev`. */
+  rev?: number;
   name?: string | null;
   description?: string | null;
   environment?: BookLocationEnvironment | null;

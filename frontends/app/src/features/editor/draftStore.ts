@@ -13,7 +13,7 @@
 // book_id (решение П4); when the storage fails it works from memory.
 import { computed, signal } from '@preact/signals';
 import type { BookData } from '../../api/models';
-import { serverFields } from './draftFields';
+import { bookRev, revTarget, serverFields } from './draftFields';
 
 export interface DraftEntry {
   value: string;
@@ -28,7 +28,7 @@ export const draftBookId = signal('');
 export const draftEntries = signal<DraftEntries>({});
 /** The canonical book the draft was last compared with. */
 export const draftBook = signal<BookData | null>(null);
-/** Hero targets refused with 409 rev_conflict and not resolved yet. */
+/** Targets refused with 409 rev_conflict and not resolved yet. */
 export const revConflicts = signal<ReadonlySet<string>>(new Set());
 /** Number of changed fields — «Не сохранено: N». */
 export const draftCount = computed(() =>
@@ -43,6 +43,9 @@ let overlay: Record<string, Record<string, string>> = {};
 // meanwhile is still a change: the server is about to hold the sent one.
 let inflight: { key: string; sent: Record<string, string> } | null = null;
 let stale = false;
+// `rev` the server named last, by revTarget: the answers of a save come before
+// the re-read, and the next request of the same scene must already carry it.
+let revs: Record<string, number> = {};
 
 const isSending = (key: string, field: string): boolean => inflight?.key === key && field in inflight.sent;
 
@@ -97,7 +100,7 @@ function withField(entries: DraftEntries, key: string, field: string, entry: Dra
 function commit(next: DraftEntries): void {
   draftEntries.value = next;
   writeStored(draftBookId.value, next);
-  // A conflict of a hero without edits is nobody's question any more.
+  // A conflict of a target without edits is nobody's question any more.
   const left = [...revConflicts.value].filter((key) => next[key]);
   if (left.length !== revConflicts.value.size) revConflicts.value = new Set(left);
 }
@@ -106,6 +109,7 @@ function commit(next: DraftEntries): void {
 export function activateDraft(bookId: string): void {
   if (bookId === draftBookId.value) return;
   overlay = {};
+  revs = {};
   stale = false;
   draftBookId.value = bookId;
   draftBook.value = null;
@@ -191,10 +195,24 @@ export function hasConflict(key: string, field: string): boolean {
   return entryOf(key, field)?.server !== undefined;
 }
 
+function dropRevConflict(key: string): void {
+  if (revConflicts.value.has(key)) revConflicts.value = new Set([...revConflicts.value].filter((k) => k !== key));
+}
+/**
+ * The answer about the last conflicting field answers the refusal of its target
+ * too: the other fields stand on the values the server still holds.
+ */
+function settleRev(key: string, next: DraftEntries): void {
+  if (!Object.values(next[key] ?? {}).some((e) => e.server !== undefined)) dropRevConflict(key);
+}
+
 /** «Взять с сервера» — one field, or every field of the target. */
 export function takeServer(key: string, field?: string): void {
-  if (field !== undefined) commit(withField(draftEntries.value, key, field, null));
-  else dropTargets((k) => k === key);
+  if (field !== undefined) {
+    const next = withField(draftEntries.value, key, field, null);
+    settleRev(key, next);
+    commit(next);
+  } else dropTargets((k) => k === key);
 }
 
 /** «Оставить моё»: the typed text now stands on the fresh server value. */
@@ -203,12 +221,30 @@ export function keepMine(key: string, field?: string): void {
   for (const [f, e] of Object.entries(next[key] ?? {})) {
     if ((field === undefined || f === field) && e.server !== undefined) next = withField(next, key, f, { value: e.value, base: e.server });
   }
-  if (field === undefined) revConflicts.value = new Set([...revConflicts.value].filter((k) => k !== key));
+  if (field === undefined) dropRevConflict(key);
+  else settleRev(key, next);
   commit(next);
 }
 
 export function markRevConflict(key: string): void {
   revConflicts.value = new Set([...revConflicts.value, key]);
+}
+
+/**
+ * `if_rev` of a request (§6.3): the rev the edits of the target stand on — that
+ * of the book they were compared with, or a newer one from an answer. Nothing
+ * for other targets and for a backend without `rev`.
+ */
+export function ifRev(key: string): { if_rev?: number } {
+  const revKey = revTarget(key);
+  const read = revKey && draftBook.value ? bookRev(draftBook.value, revKey) : undefined;
+  return read === undefined ? {} : { if_rev: Math.max(read, revs[revKey!] ?? 0) };
+}
+
+/** The rev in an answer, of a success or of a refusal. */
+export function learnRev(bookId: string, key: string, rev: unknown): void {
+  const revKey = revTarget(key);
+  if (revKey && typeof rev === 'number' && bookId === draftBookId.value) revs = { ...revs, [revKey]: rev };
 }
 
 // ── Saving (draftSave.ts) ────────────────────────────────────────────────

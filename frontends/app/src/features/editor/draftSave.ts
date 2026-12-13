@@ -20,8 +20,9 @@ import { diffDraft, findHero, validateDraft as heroProblems } from '../heroes/he
 import type { Hero, HeroDraftError } from '../heroes/heroModel';
 import { NO_HERO_PREFIX } from '../heroes/sceneLooks';
 import { TARGET_ORDER, fieldsToHero, fieldsToPage, findChapter, parseLookPatchKey, parseTarget, serverFields } from './draftFields';
+import type { TargetKind } from './draftFields';
 import {
-  beginSend, commitSend, draftBook, draftBookId, draftEntries, failSend, hasConflict, isGone, markBookStale, markRevConflict,
+  beginSend, commitSend, draftBook, draftBookId, draftEntries, failSend, hasConflict, ifRev, isGone, learnRev, markBookStale, markRevConflict,
   needsBook, promptLimit, reconcileDraft, revConflicts,
 } from './draftStore';
 import { isEditable } from './hooks/useKeyboard';
@@ -69,6 +70,14 @@ function isRevConflict(e: unknown): boolean {
   return err?.status === 409 && (err.body?.error ?? err.body?.code ?? err.code) === 'rev_conflict';
 }
 
+const REV_CONFLICT_TEXT: Partial<Record<TargetKind, Parameters<typeof t>[0]>> = {
+  unit: 'draft_rev_scene', scene: 'draft_rev_scene', page: 'draft_rev_page', location: 'draft_rev_location', hero: 'hero_rev_conflict',
+};
+/** «Сцену изменили в другом месте» — what a refused target says. */
+export function revConflictText(key: string): string {
+  return t(REV_CONFLICT_TEXT[parseTarget(key).kind] ?? 'draft_conflict_choose');
+}
+
 const HERO_PROBLEM_FIELD: Record<HeroDraftError, string> = {
   hero_err_name_required: 'name',
   hero_err_tokens_max: 'videoTokens',
@@ -106,7 +115,7 @@ export function findIssues(book: BookData, keys: readonly string[] = orderedKeys
     if (fields.length === 0) continue;
     const add = (field: string, message: string, whole = false) => out.push(whole ? { key, field, message, whole } : { key, field, message });
     if (isGone(key)) { add(fields[0], t('draft_gone'), true); continue; }
-    if (revConflicts.value.has(key)) { add(fields[0], t('hero_rev_conflict'), true); continue; }
+    if (revConflicts.value.has(key)) { add(fields[0], revConflictText(key), true); continue; }
     for (const f of fields) if (hasConflict(key, f)) add(f, t('draft_conflict_choose'));
 
     const p = parseTarget(key);
@@ -136,6 +145,8 @@ function pageDiff(page: BookPage, key: string, book: BookData, changes: Changes)
   return pageFieldsDiff(page, fieldsToPage({ ...serverFields(book, key)!, ...changes }));
 }
 
+interface Saved { rev?: number }
+
 /** The one request of a target; null — the edits mean the same to the server. */
 function requestOf(bookId: string, book: BookData, key: string, changes: Changes): (() => Promise<string | null>) | null {
   const p = parseTarget(key);
@@ -154,17 +165,24 @@ function requestOf(bookId: string, book: BookData, key: string, changes: Changes
       const sceneId = p.kind === 'chapter' ? findChapter(book, p.chapterId)?.scenes?.find((s) => s.scene_id)?.scene_id : p.sceneId;
       return async () => {
         if (!sceneId) throw Object.assign(new Error(t('draft_chapter_no_scene')), { status: 400 });
-        await patchJson(`${root}/scene/${encodeURIComponent(p.chapterId)}/${encodeURIComponent(sceneId)}`, body);
+        const res = await patchJson<Saved>(`${root}/scene/${encodeURIComponent(p.chapterId)}/${encodeURIComponent(sceneId)}`, { ...body, ...ifRev(key) });
+        learnRev(bookId, key, res?.rev);
         return null;
       };
     }
     case 'location':
-      return async () => { await patchJson(`${root}/locations/${encodeURIComponent(p.id)}`, { fields: changes }); return null; };
+      return async () => {
+        const res = await patchJson<Saved>(`${root}/locations/${encodeURIComponent(p.id)}`, { fields: changes, ...ifRev(key) });
+        learnRev(bookId, key, res?.rev);
+        return null;
+      };
     case 'page': {
       const diff = pageDiff(findPage(book, p.id)!, key, book, changes);
       if ('error' in diff || Object.keys(diff).length === 0) return null;
       return async () => {
-        const res = await patchPage(bookId, p.id, diff);
+        const guard = ifRev(key);
+        const res = await (guard.if_rev === undefined ? patchPage(bookId, p.id, diff) : patchPage(bookId, p.id, diff, guard));
+        learnRev(bookId, key, res?.rev);
         return res?.dirty_scenes > 0 ? tf('page_saved_dirty', res.dirty_scenes) : null;
       };
     }
@@ -180,6 +198,7 @@ function requestOf(bookId: string, book: BookData, key: string, changes: Changes
 
 function messageOf(key: string, e: unknown): string {
   const { kind } = parseTarget(key);
+  if (isRevConflict(e)) return revConflictText(key);
   if (kind === 'hero') return heroErrorText(e);
   if (kind === 'page') return pageErrorText(e);
   return (e as Error)?.message || String(e);
@@ -230,7 +249,11 @@ async function run({ only, skip = null }: SaveOptions): Promise<SaveReport> {
     } catch (e) {
       failSend(key);
       if (isNetworkError(e)) { report.network = true; break; }
-      if (isRevConflict(e)) { markRevConflict(key); reread = true; }
+      if (isRevConflict(e)) {
+        learnRev(bookId, key, (e as { body?: Saved }).body?.rev);
+        markRevConflict(key);
+        reread = true;
+      }
       report.failures.push({ key, message: messageOf(key, e) });
     }
   }
@@ -285,7 +308,7 @@ function request(all: boolean, only?: string): Promise<SaveReport> {
   return promise;
 }
 
-/** Save the draft; `only` — one target («Оставить моё» of a hero). */
+/** Save the draft; `only` — one target («Оставить моё» after a refusal). */
 export function saveDraft(only?: string): Promise<SaveReport> {
   return request(true, only);
 }

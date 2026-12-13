@@ -118,6 +118,20 @@ export function fieldsToHero(f: Fields): HeroDraft {
 /** Fields edited with a switch, not typed. */
 export const FLAG_FIELDS: ReadonlySet<string> = new Set(['noAudio', 'hasPassport', 'hasVoice']);
 
+/** The target whose `rev` guards an edit: a unit is guarded by its scene; null — no rev of ours. */
+export function revTarget(key: string): string | null {
+  const p = parseTarget(key);
+  if (p.kind === 'unit') return targets.scene(p.chapterId, p.sceneId);
+  return p.kind === 'scene' || p.kind === 'page' || p.kind === 'location' ? key : null;
+}
+
+/** `rev` of a `revTarget` in GET /book; undefined — an older backend. */
+export function bookRev(book: BookData, revKey: string): number | undefined {
+  const p = parseTarget(revKey);
+  if (p.kind === 'scene') return findScene(book, p.chapterId, p.sceneId)?.rev;
+  return p.kind === 'page' ? findPage(book, p.id)?.rev : bookLocations(book)[p.id]?.rev;
+}
+
 /**
  * What the server holds for a target; null — there is no such target any more.
  * A field absent from the record is empty on the server.
