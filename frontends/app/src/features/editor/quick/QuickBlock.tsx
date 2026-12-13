@@ -26,7 +26,7 @@ export type QuickBlockTarget =
   | { kind: 'unit'; bookId: string; chapterId: string; scene: BookScene; unit: BookUnit }
   | { kind: 'page'; page: BookPage };
 
-/** The text for the collapsed row without empty lines: one line on the phone, up to two on a tablet (base.css). */
+/** The text for the collapsed row without empty lines: up to two lines, the unit text — three (base.css). */
 const previewText = (text: string): string => text.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 
 const toggle = (field: string): void => { quickField.value = quickField.value === field ? null : field; };

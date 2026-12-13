@@ -54,7 +54,7 @@ const unitScreen = (b: BookData) => render(
 );
 
 describe('QuickBlock — модуль', () => {
-  it('collapsed to one line; a tap opens the editor, «Готово» closes it', async () => {
+  it('collapsed; a tap opens the editor, «Готово» closes it', async () => {
     const b = book();
     const view = unitScreen(b);
     expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(0);
@@ -334,7 +334,7 @@ describe('the chips stand in one line', () => {
 });
 
 describe('the collapsed row', () => {
-  it.each([[390, 'nowrap'], [820, 'pre-line']])('%ipx: the preview keeps its lines only on a tablet', async (width, space) => {
+  it.each([360, 390, 820])('%ipx: the preview of the prompt and of the action keeps its lines, two at most', async (width) => {
     const style = document.createElement('style');
     style.textContent = readFileSync('src/styles/base.css', 'utf8');
     document.head.append(style);
@@ -343,7 +343,12 @@ describe('the collapsed row', () => {
     await act(async () => { setField(TARGET, 'image.prompt', 'Девушка у окна\n\n  Утренний свет ', ''); });
     const preview = head(view.container, 'image.prompt').querySelector('.quick-field__preview')!;
     expect(preview.textContent).toBe('Девушка у окна\nУтренний свет');
-    expect(getComputedStyle(preview).whiteSpace).toBe(space);
+    for (const f of ['image.prompt', 'video.action']) {
+      expect(getComputedStyle(head(view.container, f).querySelector('.quick-field__preview')!).whiteSpace).toBe('pre-line');
+    }
+    // happy-dom drops the -webkit-box props from the rule: read the source rules.
+    const clamps = [...style.textContent!.matchAll(/([^{}]*quick-field__preview[^{}]*)\{[^}]*-webkit-line-clamp:\s*(\d)/g)].map((m) => m[2]);
+    expect(clamps).toEqual(['2', '3']);
     style.remove();
   });
 

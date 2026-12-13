@@ -47,8 +47,9 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
   // dedicated screen state, not the generic load error (VBOOK_FORMAT_V4.md §9).
   const [unsupported, setUnsupported] = useState<UnsupportedVbook | null>(null);
 
-  // Every reload of the editor (position, finished generation, a change made
-  // elsewhere) reloads the timeline; a re-read after Save does not.
+  // A reload that may have changed the narration (the book opened, a finished
+  // generation, a change made elsewhere) reloads the timeline; a move of the
+  // position and a re-read after Save do not.
   const [timelineEpoch, setTimelineEpoch] = useState(0);
 
   const bid = bookIdSignal.value;
@@ -143,8 +144,12 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
   // the hard edit_load_failed error is reserved for the initial load.
   // `quiet` — the place did not change (a finished generation, the assistant):
   // the fields stay on screen, the focus and the caret too.
+  // `moved` — only the position did: the timeline follows it by itself.
   const loadSeq = useRef(0);
-  const loadAndSync = useCallback(async (chId: string | null, scId: string | null, quiet = false) => {
+  // A timeline reload is due; it survives a load overtaken by a move.
+  const timelineDue = useRef(false);
+  const loadAndSync = useCallback(async (chId: string | null, scId: string | null, quiet = false, moved = false) => {
+    if (!moved) timelineDue.current = true;
     const bId = bookIdSignal.value;
     if (!bId) {
       clearEditor();
@@ -185,7 +190,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
       setUpdateNotice(false);
       if (!showBook(bId, result.value)) return;
       setErrorText(null);
-      setTimelineEpoch((n) => n + 1);
+      if (timelineDue.current) { timelineDue.current = false; setTimelineEpoch((n) => n + 1); }
       // snapshotCurrentBook() — fire-and-forget server snapshot (non-fatal).
       void postJson(`/book/${encodeURIComponent(bId)}/snapshot`).catch(() => {});
       const chs = result.value.chapters ?? [];
@@ -241,7 +246,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
     if (key !== lastPosKey.current) {
       lastPosKey.current = key;
       if (p.chapterId != null && p.sceneId != null) {
-        void loadAndSync(p.chapterId, p.sceneId);
+        void loadAndSync(p.chapterId, p.sceneId, false, true);
       } else if (!bookIdSignal.value) {
         clearEditor();
       }

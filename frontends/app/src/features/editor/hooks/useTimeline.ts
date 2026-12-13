@@ -16,7 +16,7 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   /** The position is a page (null — a scene). */
   pageId: string | null;
   page: BookPage | null;
-  /** Grows with every reload of the editor; a re-read after Save leaves it. */
+  /** Grows when the narration may have changed; a move and a re-read after Save leave it. */
   timelineEpoch: number;
 }) {
   const [waveformData, setWaveformData] = useState<WaveformData | null>(null);
@@ -29,6 +29,8 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   // The place (timelineKey) whose narration the server does not have yet.
   const [missingAt, setMissingAt] = useState<string | null>(null);
   const timelineLoad = useRef(0);
+  // The last read failed (a 404 is an answer, not a failure): the next unit tries again.
+  const failed = useRef(false);
   const [selection, setSelection] = useState<{ startMs: number; endMs: number } | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const originalTimings = useRef<Record<string, [number, number]>>({});
@@ -79,6 +81,7 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     if (!bId || !bBuild) return;
     // A slow answer for the previous element must not land on this one.
     const load = ++timelineLoad.current;
+    failed.current = false;
     // 404 — «audio not ready»; any other failure says nothing about the narration.
     let missing = false;
     const readWave = (path: string) => getJson<WaveformData>(path).catch((e: unknown) => {
@@ -97,6 +100,7 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
       const wd = await readWave(`/scene/${encodeURIComponent(bId)}/${PAGES_CHAPTER}/${encodeURIComponent(pageId)}/waveform?build_id=${encodeURIComponent(bBuild)}`);
       if (load !== timelineLoad.current) return;
       setMissingAt(missing ? timelineKey : null);
+      failed.current = !wd && !missing;
       if (!wd) return;
       setWaveformData(wd);
       setTimelinePageId(pageId);
@@ -119,6 +123,7 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
       if (load !== timelineLoad.current) return;
       setTimelinePageId(null);
       setMissingAt(missing ? timelineKey : null);
+      failed.current = !missing && !(wd && td);
       if (wd && td) {
         const audioDurationMs = Math.round(wd.duration_sec * 1000);
         const computedUnits = td.units
@@ -160,6 +165,19 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timelineKey, timelineEpoch]);
 
+  // Another unit of the same scene: only the selection moves — the waveform
+  // stays and the sound plays on. (A new scene is the effect above.)
+  const { chapterId: posCh, sceneId: posSc, unitIndex } = positionSignal.value;
+  const seenUnit = useRef(unitIndex);
+  useEffect(() => {
+    if (seenUnit.current === unitIndex) return;
+    seenUnit.current = unitIndex;
+    if (pageId || !timelineScene || timelineScene.scene_id !== posSc || chapters[currentChIndex]?.chapter_id !== posCh) return;
+    if (failed.current) void loadTimelineData();
+    else updateSelectionFromTimings(timingDataRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unitIndex]);
+
   // ── Range drag (handleRangeChange / handleRangeChangeEnd) ──
   const handleRangeChange = useCallback((startMs: number, endMs: number) => {
     const td = timingDataRef.current;
@@ -187,11 +205,13 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     if (!td || !sc || !ch || !bId || !bBuild) return;
     const chId = ch.chapter_id ?? '';
     const scId = sc.scene_id ?? '';
+    const load = timelineLoad.current;
     try {
       const res = await putJson<{ units: { unit_id: string; start_ms: number; end_ms: number }[] }>(
         `/scene/${encodeURIComponent(bId)}/${encodeURIComponent(chId)}/${encodeURIComponent(scId)}/timings`,
         { build_id: bBuild, units: td.units.map((u) => ({ unit_id: u.unit_id, start_ms: u.start_ms ?? 0, end_ms: u.end_ms ?? 0 })) }
       );
+      if (load !== timelineLoad.current) return; // another track is here by now
       const map = new Map(res.units.map((u) => [u.unit_id, u]));
       const updatedUnits = td.units.map((u) => {
         const r = map.get(u.unit_id);
