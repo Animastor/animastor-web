@@ -1,24 +1,28 @@
-// BottomSheet — the phone sheet of the editor (EDITOR_LAYOUT_V2.md §2, §7.1):
-// fits its content, never taller than 90 % of the screen; the handle is dragged
-// down to close and up to the maximum height; «✕», Escape, the backdrop and the
-// browser Back button close it. П5: an open sheet owns one history entry, so
-// Back closes the sheet instead of leaving the editor; a button close removes
-// that entry. Closing loses nothing — the draft stays (§6.5).
+// BottomSheet — the phone sheet of the editor (EDITOR_LAYOUT_V2.md §2, §7.1,
+// §8): fits its content, never taller than 90 % of the screen; the handle is
+// dragged down to close and up to the maximum height; «✕», the backdrop,
+// Escape and the browser Back button close it. The sheet is a history layer
+// (app/historyLayers): it is open while the open layer is its own view, so Back
+// closes the sheet first and the screen below it next. Closing loses nothing —
+// the draft stays (§6.5).
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { t } from '../../../app/i18n';
 import { IconClose } from '../../../app/icons';
+import { historyLayer, popLayer, pushLayer } from '../../../app/historyLayers';
 import { useDialogBehaviour } from './useDialogBehaviour';
 
 /** Swipe distance (px) that closes the sheet or expands it to the maximum. */
 const SWIPE_THRESHOLD = 60;
-/** One id per open sheet, so nested/older entries are never mistaken for ours. */
+/** One id per mounted sheet, so two sheets never mistake each other's layer. */
 let sheetSeq = 0;
 
-interface HistoryState { __bottomSheet?: number }
+interface SheetView { kind: 'sheet'; id: string }
 
-const sheetMarker = (state: unknown): number | undefined =>
-  state && typeof state === 'object' ? (state as HistoryState).__bottomSheet : undefined;
+const isSheetView = (view: unknown): view is SheetView =>
+  !!view && typeof view === 'object'
+  && (view as { kind?: unknown }).kind === 'sheet'
+  && typeof (view as { id?: unknown }).id === 'string';
 
 export function BottomSheet({ open, title, onClose, children }: {
   open: boolean;
@@ -27,51 +31,53 @@ export function BottomSheet({ open, title, onClose, children }: {
   children: JSX.Element | JSX.Element[];
 }): JSX.Element | null {
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const [id] = useState(() => `sheet-${++sheetSeq}`);
   const [expanded, setExpanded] = useState(false);
   const drag = useRef<{ y: number; dy: number } | null>(null);
-  const idRef = useRef(0);
-  const historyDoneRef = useRef(false);
+  /** The parent asked to open and the layer of this sheet is not pushed yet. */
+  const pushedRef = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useDialogBehaviour({ open, containerRef: sheetRef, onClose });
-
-  // ── П5: one history entry while open ──
-  useEffect(() => {
-    if (!open) return;
-    const id = ++sheetSeq;
-    idRef.current = id;
-    historyDoneRef.current = false;
-    const previous = history.state;
-    history.pushState({ ...(previous && typeof previous === 'object' ? previous : {}), __bottomSheet: id }, '');
-
-    const onPopState = (): void => {
-      // Our own history.back() (a button close) already reported the close.
-      if (historyDoneRef.current) { historyDoneRef.current = false; return; }
-      // A real browser Back removed our entry; the cleanup must not go back again.
-      historyDoneRef.current = true;
-      onCloseRef.current();
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => {
-      window.removeEventListener('popstate', onPopState);
-      // Closed by the parent, not by us: take our entry out quietly.
-      if (!historyDoneRef.current && sheetMarker(history.state) === id) {
-        historyDoneRef.current = true;
-        history.back();
-      }
-    };
-  }, [open]);
+  const topView = (): unknown => historyLayer.peek()?.view;
+  const isTopMine = (): boolean => {
+    const view = topView();
+    return isSheetView(view) && view.id === id;
+  };
+  const layer = historyLayer.value?.view;
+  const isOpen = isSheetView(layer) && layer.id === id;
 
   const close = (): void => {
-    if (sheetMarker(history.state) === idRef.current) {
-      historyDoneRef.current = true;
-      history.back();
-    }
+    if (isTopMine()) popLayer();
     onCloseRef.current();
   };
 
-  if (!open) return null;
+  useDialogBehaviour({ open: isOpen, containerRef: sheetRef, onClose: close });
+
+  // The `open` prop is the parent's wish; the history layer is the truth.
+  useEffect(() => {
+    if (open) {
+      if (pushedRef.current || isTopMine()) { pushedRef.current = true; return; }
+      pushedRef.current = true;
+      pushLayer({ kind: 'sheet', id } satisfies SheetView);
+      return;
+    }
+    if (!pushedRef.current) return;
+    pushedRef.current = false;
+    if (isTopMine()) popLayer();
+    // isTopMine reads the current history; the effect follows the prop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, id]);
+
+  // Browser Back, «‹ Назад» or leaveLayers closed our entry → tell the parent.
+  useEffect(() => {
+    if (pushedRef.current && !isOpen) {
+      pushedRef.current = false;
+      onCloseRef.current();
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
 
   const onPointerDown = (event: PointerEvent): void => {
     drag.current = { y: event.clientY, dy: 0 };
