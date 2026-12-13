@@ -213,12 +213,24 @@ describe.each([['phone', false], ['desktop', true]] as const)('%s', (_name, desk
     expect(created()[0][1]).not.toHaveProperty('after_unit_id');
   });
 
+  it('the chips of the frame stand right under the carousel, above the track and the quick block; none on a page', async () => {
+    Object.assign(chapter('ch-0').scenes![0], { participants: ['narrator', 'yura'], location: { id: 'park' } });
+    const e = await open();
+    const chips = e.c.querySelector('.frame-chips')!;
+    expect(chips.previousElementSibling!.className).toContain('edit-panel--carousel');
+    expect(e.c.querySelector('.edit-quick .frame-chips')).toBeNull();
+    expect([...chips.querySelectorAll<HTMLElement>('.frame-chip')].map((x) => x.dataset.hero ?? x.dataset.location)).toEqual(['yura', 'park']);
+    await act(async () => { navigateTo({ chapterId: '_pages', sceneId: 'pg-cover', unitId: null, unitIndex: 0 }); });
+    await settle();
+    expect(e.c.querySelector('.frame-chips')).toBeNull();
+  });
+
   it('the offer to rebuild the narration text: in «Аудио» and in «Модуль»', async () => {
     Object.assign(chapter('ch-0').scenes![0], { full_text_in_sync: false });
     const e = await open();
     for (const id of ['audio', 'unit'] as const) {
       await e.press(id);
-      expect(e.c.querySelector('.full-text-notice')!.textContent).toContain('Пересобрать из модулей');
+      expect(e.c.querySelector('.full-text-notice')!.textContent).toContain('Пересобрать');
     }
   });
 });

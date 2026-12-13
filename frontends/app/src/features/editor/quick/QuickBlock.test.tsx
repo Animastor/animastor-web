@@ -12,7 +12,7 @@ import { activateDraft, clearDraft, entryOf, promptLimit, setField } from '../dr
 import { tapeBook } from '../tapeFixture';
 import { FrameChips } from './FrameChips';
 import { PageMore, QuickBlock } from './QuickBlock';
-import { frameHeroIds, shotOptions } from './quickModel';
+import { chipHeroIds, cutPreview, frameHeroIds, shotOptions } from './quickModel';
 import { ShotPicker } from './ShotPicker';
 import { resetEditorPlace } from '../editorPlace';
 
@@ -85,7 +85,11 @@ describe('QuickBlock — модуль', () => {
     const fields = [...view.container.querySelectorAll<HTMLElement>('.quick-field')].map((e) => e.dataset.field);
     expect(fields.slice(0, 2)).toEqual(['text', 'image.prompt']);
     expect(view.container.querySelector('.quick-field--text')).not.toBeNull();
-    expect(view.container.querySelector('.quick-block > .full-text-notice')).not.toBeNull();
+    const notice = view.container.querySelector('.quick-block > .full-text-notice')!;
+    expect(notice.previousElementSibling!.getAttribute('data-field')).toBe('text');
+    // one line: a sign, a short text, a text button
+    expect(notice.classList.contains('full-text-notice--compact')).toBe(true);
+    expect([...notice.children].map((e) => [e.tagName.toLowerCase(), e.textContent])).toEqual([['svg', ''], ['span', 'Текст озвучки правился вручную'], ['button', 'Пересобрать']]);
   });
 
   it('the unit text keeps its draft key and is edited in the row', async () => {
@@ -108,6 +112,7 @@ describe('QuickBlock — модуль', () => {
     expect(view.container.querySelector('.quick-field[data-field="image.prompt"] label')!.textContent).toBe('Негатив');
     await type(negative, 'people');
     expect(entryOf(TARGET, 'image.negative')).toMatchObject({ value: 'people' });
+    expect(promptRow.querySelector('.quick-field__mark')).toBeNull(); // the field itself is in sight
 
     await act(async () => { fireEvent.click(view.container.querySelector('.quick-field[data-field="image.prompt"] .quick-field__done')!); });
     expect(promptRow.querySelector('.quick-field__mark')!.textContent).toBe('+ негатив');
@@ -119,6 +124,21 @@ describe('QuickBlock — модуль', () => {
     expect([...view.container.querySelectorAll<HTMLElement>('[data-draft-key]')].map((e) => e.dataset.draftKey))
       .toEqual([`${TARGET}|text`, `${TARGET}|image.prompt`, `${TARGET}|image.negative`, `${TARGET}|video.action`, `${TARGET}|image.shot`]);
     expect(view.container.querySelector('button.quick-field__head, .quick-field__done')).toBeNull();
+  });
+
+  it.each(['text', 'image.prompt', 'video.action', 'image.shot'])('%s: opened — the preview and the counter are gone, closed — they are back', async (field) => {
+    promptLimit.value = 1200;
+    const b = book();
+    Object.assign(sceneOf(b).units![0], { text: 'Текст', image: { prompt: 'Промпт', negative: 'blur', shot: 'wide' }, video: { action: 'Идёт' } });
+    const view = unitScreen(b);
+    const parts = () => head(view.container, field).querySelectorAll('.quick-field__preview, .quick-field__mark, .quick-field__counter').length;
+    const closed = parts();
+    expect(closed).toBeGreaterThan(0);
+    await act(async () => { fireEvent.click(head(view.container, field)); });
+    expect(parts()).toBe(0);
+    expect(head(view.container, field).querySelector('.quick-field__label')).not.toBeNull();
+    await act(async () => { fireEvent.click(head(view.container, field)); });
+    expect(parts()).toBe(closed);
   });
 
   it('a second tap on the row closes the editor too', async () => {
@@ -135,6 +155,7 @@ describe('QuickBlock — модуль', () => {
     await type(view.container.querySelector<HTMLTextAreaElement>(`[data-draft-key="${TARGET}|image.prompt"]`)!, 'Девушка у окна');
     expect(entryOf(TARGET, 'image.prompt')).toMatchObject({ value: 'Девушка у окна' });
     expect(head(view.container, 'image.prompt').querySelector('.quick-field__dot')).not.toBeNull();
+    await act(async () => { fireEvent.click(head(view.container, 'image.prompt')); });
     expect(head(view.container, 'image.prompt').querySelector('.quick-field__preview')!.textContent).toBe('Девушка у окна');
   });
 
@@ -237,6 +258,27 @@ describe('ShotPicker and frame heroes', () => {
     expect(frameHeroIds({ state: { narrator: 'a', yura: 'b', extra: 'c' } }, scene)).toEqual(['yura', 'narrator', 'extra']);
     expect(frameHeroIds({ state: {} }, scene)).toEqual(['yura', 'mira', 'narrator']);
     expect(frameHeroIds({}, scene)).toEqual(['yura', 'mira', 'narrator']);
+  });
+
+  it('chips: the narrator is nobody in the picture — neither from unit.state nor from scene.participants', () => {
+    const scene = { participants: ['narrator', 'yura', 'storyteller'] } as BookScene;
+    const heroes = [narrator, yura, { ...narrator, id: 'storyteller' }];
+    expect(chipHeroIds({}, scene, heroes)).toEqual(['yura']);
+    expect(chipHeroIds({ state: { narrator: 'a', yura: 'b', storyteller: 'c' } }, scene, heroes)).toEqual(['yura']);
+    expect(chipHeroIds({ state: { narrator: 'a' } }, scene, heroes)).toEqual([]); // the frame of the server, not the whole scene
+    expect(chipHeroIds({}, scene, [])).toEqual(['yura', 'storyteller']); // no narrator.json: the id is enough
+    const view = render(<FrameChips bookId="b1" book={{ heroes }} scene={{ ...scene, location: { id: 'park' } }} unit={null} onOpenHero={() => {}} onOpenLocation={() => {}} />);
+    expect([...view.container.querySelectorAll<HTMLElement>('.frame-chip')].map((c) => c.dataset.hero ?? c.dataset.location)).toEqual(['yura', 'park']);
+  });
+
+  it('the preview is cut without double punctuation', () => {
+    const upTo = (n: number) => (s: string) => [...s].length <= n;
+    expect(cutPreview('Никого.', upTo(7))).toBe('Никого.');
+    expect(cutPreview('Никого. Тихо.', upTo(8))).toBe('Никого…');
+    expect(cutPreview('Никого.\nТихо.', upTo(8))).toBe('Никого…');
+    for (const end of [',', '!', '?!', '…', ' —', ':', '...']) expect(cutPreview(`Фонарь${end} и снег идёт`, upTo(7 + end.length))).toBe('Фонарь…');
+    expect(cutPreview('Фонарь', upTo(4))).toBe('Фон…');
+    expect(cutPreview('Фонарь', () => false)).toBe('…');
   });
 
   it('FrameChips render heroes and the location; a click opens the card', async () => {

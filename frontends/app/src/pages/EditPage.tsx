@@ -51,6 +51,7 @@ import { useKeyboardOpen } from '../features/editor/hooks/useKeyboard';
 import { usePanels } from '../features/editor/hooks/usePanels';
 import { useTapeNavigation } from '../features/editor/hooks/useTapeNavigation';
 import { useTimeline } from '../features/editor/hooks/useTimeline';
+import { FrameChips } from '../features/editor/quick/FrameChips';
 import { PageMore, QuickBlock } from '../features/editor/quick/QuickBlock';
 import { TimelineMissing, TimelinePanel } from '../features/editor/timeline/TimelinePanel';
 import { BottomSheet } from '../features/editor/ui/BottomSheet';
@@ -157,8 +158,7 @@ export function EditPage(props: { path?: string }) {
     if (page) return <QuickBlock form={form} target={{ kind: 'page', page }} more={pageCommands} expanded={isDesktop} />;
     if (unitItem?.unit && scene) return (
       <QuickBlock form={form} target={{ kind: 'unit', bookId: bid, chapterId: unitItem.chapterId, scene, unit: unitItem.unit }} expanded={isDesktop}
-        onChanged={reloadAfterPageChange}
-        chips={{ book: bookData, onOpenHero: openHero, onOpenLocation: openLocation, onOpenProblem: () => { openFrame.value = 'scene'; } }} />
+        onChanged={reloadAfterPageChange} />
     );
     if (unitItem && scene) return (
       <div class="quick-empty">
@@ -289,6 +289,11 @@ export function EditPage(props: { path?: string }) {
           </div>
         )}
       </div>
+
+      {bookData && unitItem && scene && (
+        <FrameChips bookId={bid} book={bookData} scene={scene} unit={unitItem.unit}
+          onOpenHero={openHero} onOpenLocation={openLocation} onOpenProblem={() => { openFrame.value = 'scene'; }} />
+      )}
 
       {timeline.visible && (
         <TimelinePanel timeline={timeline} fixed={!!pageId} collapsed={timelineCollapsed} onCollapse={setTimelineCollapsed} />

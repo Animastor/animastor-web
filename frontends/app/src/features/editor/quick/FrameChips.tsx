@@ -1,5 +1,5 @@
 // Чипы кадра (EDITOR_LAYOUT_V2.md §4.2): the heroes of the frame and the
-// location of the scene. They only open cards; the frame itself is not edited
+// location of the scene, one line under the carousel. They only open cards; the frame itself is not edited
 // here. A hero / location that is not in the book is a warning chip.
 import type { JSX } from 'preact';
 import type { BookData, BookScene, BookUnit } from '../../../api/models';
@@ -8,7 +8,7 @@ import { Portrait } from '../../heroes/HeroCard';
 import { findHero } from '../../heroes/heroModel';
 import type { Hero } from '../../heroes/heroModel';
 import { bookLocations } from '../draftFields';
-import { frameHeroIds } from './quickModel';
+import { chipHeroIds } from './quickModel';
 
 const monogram = (id: string): string => id.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?';
 
@@ -24,7 +24,7 @@ export function FrameChips({ bookId, book, scene, unit, onOpenHero, onOpenLocati
 }): JSX.Element | null {
   const heroes = (book?.heroes ?? []) as Hero[];
   const locations = bookLocations(book);
-  const heroIds = frameHeroIds(unit, scene);
+  const heroIds = chipHeroIds(unit, scene, heroes);
   const locationId = scene?.location?.id ?? '';
   if (!heroIds.length && !locationId) return null;
   return (
