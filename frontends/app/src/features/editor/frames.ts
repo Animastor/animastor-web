@@ -10,7 +10,9 @@ export type FrameId = 'unit' | 'scene' | 'audio' | 'chapter';
 export type BookButtonId = 'heroes' | 'locations' | 'book';
 
 /** П2: these unit fields are in the quick block and nowhere else. */
-export const QUICK_UNIT_FIELDS: ReadonlySet<string> = new Set(['image.prompt', 'video.action', 'image.shot']);
+export const QUICK_UNIT_FIELDS: ReadonlySet<string> = new Set(['text', 'image.prompt', 'video.action', 'image.shot', 'image.negative']);
+/** A field inside another quick row: open the row of the value to reach it. */
+export const QUICK_ROW_OF: Readonly<Record<string, string>> = { 'image.negative': 'image.prompt' };
 /** Page fields under «Ещё» (the inspector on desktop). */
 export const PAGE_MORE_FIELDS: ReadonlySet<string> = new Set(['voice', 'noAudio', 'prompt', 'hold']);
 

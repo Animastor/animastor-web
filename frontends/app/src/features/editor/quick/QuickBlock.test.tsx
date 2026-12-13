@@ -49,8 +49,7 @@ afterEach(cleanup);
 const unitScreen = (b: BookData) => render(
   <>
     <QuickBlock form={form()} target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />
-    <UnitFields form={form()} bookId="b1" chapterId="ch-0" scene={sceneOf(b)} unitIndex={0} timings={null}
-      onChanged={() => {}} />
+    <UnitFields form={form()} chapterId="ch-0" scene={sceneOf(b)} unitIndex={0} timings={null} />
   </>,
 );
 
@@ -74,14 +73,51 @@ describe('QuickBlock — модуль', () => {
   it('П2: «Модуль» does not repeat the fields of the quick block', () => {
     const view = unitScreen(book());
     expect([...view.container.querySelectorAll<HTMLElement>('[data-draft-key]')].map((e) => e.dataset.draftKey!.split('|')[1]))
-      .toEqual(['text', 'audio.speaker', 'audio.text', 'image.negative']);
+      .toEqual(['audio.speaker', 'audio.text']);
+    expect(view.container.querySelector('[data-draft-key$="|text"]')).toBeNull();
+    expect(view.container.querySelector('[data-draft-key$="|image.negative"]')).toBeNull();
+  });
+
+  it('the text of the unit is the first row, above the prompt, with a notice under it', () => {
+    const b = book();
+    sceneOf(b).full_text_in_sync = false;
+    const view = render(<QuickBlock form={form()} target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />);
+    const fields = [...view.container.querySelectorAll<HTMLElement>('.quick-field')].map((e) => e.dataset.field);
+    expect(fields.slice(0, 2)).toEqual(['text', 'image.prompt']);
+    expect(view.container.querySelector('.quick-field--text')).not.toBeNull();
+    expect(view.container.querySelector('.quick-block > .full-text-notice')).not.toBeNull();
+  });
+
+  it('the unit text keeps its draft key and is edited in the row', async () => {
+    const view = unitScreen(book());
+    await act(async () => { fireEvent.click(head(view.container, 'text')); });
+    await type(view.container.querySelector<HTMLTextAreaElement>(`[data-draft-key="${TARGET}|text"]`)!, 'Новая\nстрока');
+    expect(entryOf(TARGET, 'text')).toMatchObject({ value: 'Новая\nстрока' });
+  });
+
+  it('the negative is the second field inside the opened prompt; a note marks it when folded', async () => {
+    const b = book();
+    const view = unitScreen(b);
+    const promptRow = view.container.querySelector('.quick-field[data-field="image.prompt"]')!;
+    expect(promptRow.querySelector('[data-draft-key$="|image.negative"]')).toBeNull();
+    expect(promptRow.querySelector('.quick-field__mark')).toBeNull();
+
+    await act(async () => { fireEvent.click(head(view.container, 'image.prompt')); });
+    const negative = view.container.querySelector<HTMLInputElement>(`[data-draft-key="${TARGET}|image.negative"]`)!;
+    expect(negative).not.toBeNull();
+    expect(view.container.querySelector('.quick-field[data-field="image.prompt"] label')!.textContent).toBe('Негатив');
+    await type(negative, 'people');
+    expect(entryOf(TARGET, 'image.negative')).toMatchObject({ value: 'people' });
+
+    await act(async () => { fireEvent.click(view.container.querySelector('.quick-field[data-field="image.prompt"] .quick-field__done')!); });
+    expect(promptRow.querySelector('.quick-field__mark')!.textContent).toBe('+ негатив');
   });
 
   it('expanded (desktop): every field is open at once, without buttons to fold it', async () => {
     const b = book();
     const view = render(<QuickBlock form={form()} expanded target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />);
     expect([...view.container.querySelectorAll<HTMLElement>('[data-draft-key]')].map((e) => e.dataset.draftKey))
-      .toEqual([`${TARGET}|image.prompt`, `${TARGET}|video.action`, `${TARGET}|image.shot`]);
+      .toEqual([`${TARGET}|text`, `${TARGET}|image.prompt`, `${TARGET}|image.negative`, `${TARGET}|video.action`, `${TARGET}|image.shot`]);
     expect(view.container.querySelector('button.quick-field__head, .quick-field__done')).toBeNull();
   });
 
@@ -266,6 +302,20 @@ describe('the collapsed row', () => {
     const preview = head(view.container, 'image.prompt').querySelector('.quick-field__preview')!;
     expect(preview.textContent).toBe('Девушка у окна\nУтренний свет');
     expect(getComputedStyle(preview).whiteSpace).toBe(space);
+    style.remove();
+  });
+
+  it.each([390, 820])('%ipx: the unit text preview is clamped to three lines', async (width) => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/styles/base.css', 'utf8');
+    document.head.append(style);
+    (window as unknown as { happyDOM: { setViewport: (v: { width: number; height: number }) => void } }).happyDOM.setViewport({ width, height: 900 });
+    const view = unitScreen(book());
+    await act(async () => { setField(TARGET, 'text', 'Первая\nВторая\nТретья\nЧетвёртая', ''); });
+    const preview = head(view.container, 'text').querySelector('.quick-field__preview')!;
+    expect(getComputedStyle(preview).whiteSpace).toBe('pre-line');
+    // happy-dom drops the -webkit-box props from the rule: read the source rule itself.
+    expect(style.textContent).toMatch(/\.quick-field--text[^{]*\{[^}]*-webkit-line-clamp:\s*3/);
     style.remove();
   });
 });

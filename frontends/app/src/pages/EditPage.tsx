@@ -157,6 +157,7 @@ export function EditPage(props: { path?: string }) {
     if (page) return <QuickBlock form={form} target={{ kind: 'page', page }} more={pageCommands} expanded={isDesktop} />;
     if (unitItem?.unit && scene) return (
       <QuickBlock form={form} target={{ kind: 'unit', bookId: bid, chapterId: unitItem.chapterId, scene, unit: unitItem.unit }} expanded={isDesktop}
+        onChanged={reloadAfterPageChange}
         chips={{ book: bookData, onOpenHero: openHero, onOpenLocation: openLocation, onOpenProblem: () => { openFrame.value = 'scene'; } }} />
     );
     if (unitItem && scene) return (

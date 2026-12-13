@@ -4,24 +4,20 @@ import type { JSX } from 'preact';
 import type { BookScene, SceneTiming } from '../../../api/models';
 import { IconClock } from '../../../app/icons';
 import { t, tf } from '../../../app/i18n';
-import { FullTextNotice } from '../FullTextNotice';
 import { readUnitField, targets } from '../draftFields';
 import { fieldLabel } from '../draftLabels';
 import { InputCard, draftKey } from './InputCard';
 import type { FieldForm } from './InputCard';
 import { readonlyField, sectionLabel } from './parts';
 
-export function UnitFields({ form, bookId, chapterId: chId, scene: sc, unitIndex, timings, onChanged }: {
+export function UnitFields({ form, chapterId: chId, scene: sc, unitIndex, timings }: {
   form: FieldForm;
-  bookId: string;
   chapterId: string | null | undefined;
   scene: BookScene;
   /** Position inside the scene; clamped to its units. */
   unitIndex: number;
   /** Unit times as they are on the waveform now — a drag gives a new object. */
   timings: SceneTiming | null;
-  /** The voice text was rebuilt: read the book again. */
-  onChanged: () => void;
 }): JSX.Element | null {
   const units = sc.units ?? [];
   const idx = Math.max(0, Math.min(unitIndex, units.length - 1));
@@ -54,13 +50,8 @@ export function UnitFields({ form, bookId, chapterId: chId, scene: sc, unitIndex
   const field = (key: string): JSX.Element => target
     ? <InputCard key={draftKey(target, key)} form={form} target={target} field={key} server={readUnitField(u, key)} />
     : readonlyField(fieldLabel('unit:', key), readUnitField(u, key));
-  out.push(
-    field('text'),
-    <FullTextNotice key={`full-text:${chId ?? ''}/${sc.scene_id}`} bookId={bookId} chapterId={chId ?? ''} scene={sc} onChanged={onChanged} />,
-  );
+  // П2: `text` and `image.negative` are in the quick block, not here.
   out.push(sectionLabel(t('edit_section_audio')));
   out.push(field('audio.speaker'), field('audio.text'));
-  out.push(sectionLabel(t('edit_section_image')));
-  out.push(field('image.negative'));
   return <>{out}</>;
 }

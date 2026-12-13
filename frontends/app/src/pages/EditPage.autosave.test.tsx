@@ -45,6 +45,7 @@ const U = 'unit:ch-0/sc-1/iu0001', S = 'scene:ch-0/sc-1';
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 const unit = () => (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes![0].units![1];
 const textPatch = (text: string) => [URL, { unit_id: 'iu0001', fields: { text } }];
+const speakerPatch = (speaker: string) => [URL, { unit_id: 'iu0001', fields: { 'audio.speaker': speaker } }];
 const offline = () => h.patch.mockImplementation(async () => { throw new TypeError('Failed to fetch'); });
 let unwire = () => {};
 
@@ -98,10 +99,10 @@ describe('what saves', () => {
   ];
   it.each(triggers)('%s → one request with the changed field', async (_name, trigger) => {
     const e = await open();
-    const field = await e.typeIn(`${U}|text`, 'Другой');
+    const field = await e.typeIn(`${U}|audio.speaker`, 'Другой');
     expect(h.patch).not.toHaveBeenCalled();
     await trigger(e, field); await settle();
-    expect(h.patch.mock.calls).toEqual([textPatch('Другой')]);
+    expect(h.patch.mock.calls).toEqual([speakerPatch('Другой')]);
     expect(draftCount.value).toBe(0);
   });
 
@@ -132,7 +133,7 @@ describe('what saves', () => {
   it('leaving an unchanged field asks the server for nothing', async () => {
     const e = await open();
     h.gets = [];
-    await e.press('unit');
+    await e.reveal(`${U}|text`);
     await e.leave(`${U}|text`);
     expect([h.patch.mock.calls.length, h.gets.length]).toEqual([0, 0]);
   });
@@ -205,7 +206,7 @@ describe('what is not sent', () => {
     const e = await open();
     offline();
     await e.put(`${U}|text`, 'Другой'); await e.leave(`${U}|text`);
-    await e.close();
+    await e.leave(`${U}|text`);
     expect(h.patch).toHaveBeenCalledTimes(2);
     h.patch.mockImplementation(async () => ({}));
     await e.click(e.c.querySelector('.draft-state'));

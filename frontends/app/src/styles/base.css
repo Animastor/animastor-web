@@ -3826,6 +3826,13 @@ button { font: inherit; color: inherit; }
   font-size: 0.875rem;
 }
 .quick-field__preview--empty { color: var(--text-disabled); }
+/* The text of a unit: a preview of up to three lines, not one (§4). */
+.quick-field--text .quick-field__head .quick-field__preview {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+/* «+ негатив» in the row of a prompt that has one. */
+.quick-field__mark { flex: 0 0 auto; font-size: 0.6875rem; color: var(--text-2); }
 .quick-field__counter { flex: 0 0 auto; font-size: 0.6875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .quick-field__dot { flex: 0 0 auto; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--warning); }
 .quick-field__body .edit-field { padding: 0; margin: 0; border: 0; }
