@@ -2672,7 +2672,9 @@ button { font: inherit; color: inherit; }
    grazes their top padding, never the icon). */
 .edit-panel__collapse {
   position: absolute; top: 0.25rem; right: 0.375rem;
-  z-index: 3;
+  /* Above «⋮» (z-index 4): a capped card can bring the menu into this
+     corner, and the collapse button stays reachable (§2, задача 7в). */
+  z-index: 5;
   width: 1.5rem; height: 1.5rem;
   border: 0; border-radius: var(--radius-pill);
   background: rgba(0, 0, 0, 0.55); /* scrim — readable over images/panels */
@@ -2695,6 +2697,7 @@ button { font: inherit; color: inherit; }
 .edit-carousel {
   display: flex;
   align-items: center; /* gravity="center": card centers on the same line */
+  justify-content: center; /* a capped card leaves the row centered */
   gap: 1.25rem; /* 20dp — cards spread apart, not bunched in the center */
   padding: 0 6%; /* windows stay ~20% smaller, sides less empty */
   touch-action: pan-y pinch-zoom; /* sideways — hooks/useCarouselSwipe.ts */
@@ -2802,6 +2805,23 @@ button { font: inherit; color: inherit; }
   font-weight: 500;
   padding: 2px 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* П7 on the phone and the tablet: a card has its slot width until the
+   picture's height would pass 40 % of the window. Then the card shrinks to the
+   picture's width (ratio = width / height, from <img> onLoad) and the picture
+   has no empty strips at the sides or below its bottom edge. A card without a
+   picture keeps its slot and its 140dp floor. The current card's wrapper holds
+   both the card and «⋮», so its cap moves them together. */
+@media (max-width: 1179.98px) {
+  .edit-carousel > .edit-unit-card--aspect,
+  .edit-carousel__current--aspect {
+    max-width: calc(40dvh * var(--card-ar));
+  }
+  .edit-carousel > .edit-unit-card--aspect,
+  .edit-carousel__current > .edit-unit-card--aspect {
+    min-height: 0;
+  }
 }
 
 /* A card without a picture: the typed text on paper (page text, or the first

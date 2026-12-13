@@ -3,6 +3,18 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-13 — карусель по пропорциям картинки (ветка `feat/carousel-aspect`)
+
+- Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §2, задача 7в (web). Backend не менялся. Android —
+  GAP (`architecture/ANDROID_WEB_PARITY.md`). Десктоп (`DesktopStage`) не менялся.
+- Телефон и планшет (< 1180px): текущая и боковые карточки берут пропорции своей картинки — высота сначала по ширине
+  слота. Если она упирается в П7 (40 % высоты окна), ширина карточки уменьшается до ширины картинки: полей по бокам и
+  пустоты снизу нет. Пропорцию даёт сам `<img>` (`onLoad`, `--card-ar`), без замера макета (`carousel/CarouselCard.tsx`,
+  `carousel/TapeImage.tsx`, `EditPage.tsx`, `base.css`).
+- «⋮» едет с текущей карточкой (на её обёртке), кнопка сворачивания карусели выше него по `z-index`.
+- Карточка без картинки («Не сгенерировано», страница) — прежняя. Обводка, подпись, свайп не менялись.
+- Тесты: `features/editor/carousel/carouselAspect.test.tsx` (9:16, 3:2, смена карточки, П7, «⋮»).
+
 ## 2026-12-13 — автосохранение редактора, доводка телефона и планшета (ветка `feat/editor-autosave`)
 
 - Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §2, §6.2–§6.5, §7, §12.2, задачи 7б и 14 (web). Backend не

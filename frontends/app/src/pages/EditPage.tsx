@@ -21,7 +21,7 @@
 // editor file that imports the Player package (player-contour.guard).
 
 import type { JSX } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
 import { PAGES_CHAPTER } from '../api/models';
 import { useDesktopShell } from '../app/desktop';
@@ -98,6 +98,10 @@ export function EditPage(props: { path?: string }) {
   resetTimeline.current = timeline.resetTimeline;
   useDraftSave(openPlace);
   const swipe = useCarouselSwipe({ hasPrev: !!carousel.prev, hasNext: !!carousel.next, onStep: navigateUnit });
+  // The current card's picture ratio: its wrapper (the «⋮» rides on it) is
+  // capped to the picture's width at 40 % of the window height (П7).
+  const [currentAspect, setCurrentAspect] = useState<{ key: string; ratio: number } | null>(null);
+  const currentRatio = carousel.current && currentAspect?.key === carousel.current.key ? currentAspect.ratio : null;
 
   const dialogs = useEntityDialogs({
     bookData, chapters, refreshBook, applyFreshBook, setErrorText, invalidateDeletedScene, invalidateDeletedChapter,
@@ -269,8 +273,15 @@ export function EditPage(props: { path?: string }) {
         ) : (
           <div class="edit-carousel" {...swipe}>
             <CarouselCard kind="prev" bid={bid} bld={bld} item={carousel.prev} onClick={() => carousel.prev && navigateUnit(-1)} />
-            <div class="edit-carousel__current">
-              <CarouselCard kind="current" bid={bid} bld={bld} item={carousel.current} onClick={() => openZoom(carousel.current)} />
+            <div
+              class={'edit-carousel__current' + (currentRatio ? ' edit-carousel__current--aspect' : '')}
+              style={currentRatio ? ({ '--card-ar': String(currentRatio) } as JSX.CSSProperties) : undefined}
+            >
+              <CarouselCard
+                kind="current" bid={bid} bld={bld} item={carousel.current}
+                onClick={() => openZoom(carousel.current)}
+                onRatio={(ratio) => { if (carousel.current) setCurrentAspect({ key: carousel.current.key, ratio }); }}
+              />
               {cardMenu}
             </div>
             <CarouselCard kind="next" bid={bid} bld={bld} item={carousel.next} onClick={() => carousel.next && navigateUnit(1)} />
