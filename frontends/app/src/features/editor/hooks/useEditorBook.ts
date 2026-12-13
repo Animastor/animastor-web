@@ -14,7 +14,7 @@ import { bookResource, emitLocal, onResourceInvalidated } from '../../../state/r
 import { unsupportedVbook } from '../../heroes/heroModel';
 import type { UnsupportedVbook } from '../../heroes/heroModel';
 import type { BookScreen } from '../bookScreen';
-import { bookWrites } from '../draftSave';
+import { bookWrites, saveIdle, saving } from '../draftSave';
 import { draftBook, markBookStale, promptLimit, reconcileDraft } from '../draftStore';
 import { buildEditorTape } from '../editorTape';
 
@@ -88,6 +88,16 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
     }
   }, []);
 
+  // For a change made elsewhere: while our own save is on its way, its values may
+  // already be on the server and not yet in the draft — wait for it to end.
+  const readAfterSave = useCallback(async (bId: string): Promise<BookData> => {
+    for (;;) {
+      await saveIdle();
+      const fresh = await readBook(bId);
+      if (!saving.peek()) return fresh;
+    }
+  }, [readBook]);
+
   // Save re-reads the book itself (features/editor/draftSave) — show its copy.
   const seenBook = useRef(draftBook.value);
   useEffect(() => {
@@ -103,7 +113,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
   // report a LOCAL invalidation (Android Repository.notifyBookChanged parity):
   // every local write path funnels here so the data layer (playback preload
   // cache) can evict JSON-derived data uniformly. EXTERNAL events are emitted
-  // by the AI Assistant instead — this editor only consumes those.
+  // by the AI Assistant and by the server's events (bookEvents.ts) — this editor only consumes those.
   const applyFreshBook = useCallback((bId: string, fresh: BookData) => {
     if (showBook(bId, fresh)) emitLocal(bookResource(bId));
   }, [showBook]);
@@ -165,7 +175,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
       recovery: sharedRecovery(),
       attempt: async () => {
         try {
-          return await readBook(bId);
+          return await (quiet ? readAfterSave : readBook)(bId);
         } catch (e) {
           wrongVersion = unsupportedVbook(e);
           if (wrongVersion) return null;
@@ -207,7 +217,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
     }
     if (pendingPlace.current) pendingPlace.current.ready = true;
     setLoading(false);
-  }, [clearEditor, readBook, showBook]);
+  }, [clearEditor, readBook, readAfterSave, showBook]);
 
   // ── External book change: the canonical JSON was rewritten outside the
   //    editor's save flow. Untouched fields follow the server; the draft stays,
@@ -224,12 +234,12 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
     // entity-table snapshot, without emitting a spurious LOCAL event.
     const result = await resilientReload({
       recovery: sharedRecovery(),
-      attempt: () => readBook(bId),
+      attempt: () => readAfterSave(bId),
       onRetry: () => setUpdateNotice(true),
     });
     setUpdateNotice(false);
     if (result.kind === 'success') showBook(bId, result.value);
-  }, [loadAndSync, readBook, showBook]);
+  }, [loadAndSync, readAfterSave, showBook]);
 
   // ── Observe position (observePosition) — reload on every position change ──
   // The draft is not touched: it belongs to the book, not to the place (§6.5).

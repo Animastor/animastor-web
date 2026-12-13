@@ -50,6 +50,10 @@ export interface SaveReport {
 }
 
 export const saving = signal(false);
+/** Resolves when no save is running. */
+export const saveIdle = (): Promise<void> => new Promise((resolve) => {
+  const stop = saving.subscribe((busy) => { if (!busy) { resolve(); queueMicrotask(() => stop()); } });
+});
 /** The last result worth showing; null — nothing to say. */
 export const saveReport = signal<SaveReport | null>(null);
 /** PATCHes applied so far: a GET /book started before one of them is old. */

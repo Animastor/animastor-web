@@ -27,6 +27,7 @@ import { PAGES_CHAPTER } from '../api/models';
 import { useDesktopShell } from '../app/desktop';
 import { t } from '../app/i18n';
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp } from '../app/icons';
+import { followBook } from '../features/editor/bookEvents';
 import { BookScreenLayer } from '../features/editor/BookScreenLayer';
 import { bookScreen, closeBookScreens, openHero, openLocation, returnFocus, sheetOpen } from '../features/editor/bookScreen';
 import { CardMenu } from '../features/editor/carousel/CardMenu';
@@ -59,6 +60,7 @@ import { CoverControls, RebuildTitleButton } from '../features/pages/PageCommand
 import { UnsupportedBook } from '../features/heroes/BookProblems';
 import { bookId as bookIdSignal, buildId as buildIdSignal } from '../state/generateStore';
 import { navigateTo } from '../state/positionStore';
+import { bookResource, emitExternal } from '../state/resourceInvalidations';
 
 export function EditPage(props: { path?: string }) {
   void props;
@@ -98,6 +100,8 @@ export function EditPage(props: { path?: string }) {
   const timeline = useTimeline({ bookData, chapters, currentChIndex, currentScIndex, pageId, page, timelineEpoch });
   resetTimeline.current = timeline.resetTimeline;
   useDraftSave(openPlace);
+  // Edits made on another device: the book is re-read while the editor is open (§6.3).
+  useEffect(() => (bid ? followBook(bid, () => emitExternal(bookResource(bid))) : undefined), [bid]);
   const swipe = useCarouselSwipe({ hasPrev: !!carousel.prev, hasNext: !!carousel.next, onStep: navigateUnit });
   // The current card's picture ratio: its wrapper (the «⋮» rides on it) is
   // capped to the picture's width at 40 % of the window height (П7).
