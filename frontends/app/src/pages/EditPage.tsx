@@ -42,6 +42,7 @@ import { EditorRail, FRAME_LABELS, framesOf } from '../features/editor/EditorRai
 import type { FieldForm } from '../features/editor/fields/InputCard';
 import { FramePanel } from '../features/editor/FramePanel';
 import type { FrameId } from '../features/editor/frames';
+import { useCarouselSwipe } from '../features/editor/hooks/useCarouselSwipe';
 import { useDraftSave } from '../features/editor/hooks/useDraftSave';
 import { useEditorBook } from '../features/editor/hooks/useEditorBook';
 import { useEntityDialogs } from '../features/editor/hooks/useEntityDialogs';
@@ -96,6 +97,7 @@ export function EditPage(props: { path?: string }) {
   const timeline = useTimeline({ bookData, chapters, currentChIndex, currentScIndex, pageId, page, timelineEpoch });
   resetTimeline.current = timeline.resetTimeline;
   useDraftSave(openPlace);
+  const swipe = useCarouselSwipe({ hasPrev: !!carousel.prev, hasNext: !!carousel.next, onStep: navigateUnit });
 
   const dialogs = useEntityDialogs({
     bookData, chapters, refreshBook, applyFreshBook, setErrorText, invalidateDeletedScene, invalidateDeletedChapter,
@@ -265,7 +267,7 @@ export function EditPage(props: { path?: string }) {
           {cardMenu}
           </>
         ) : (
-          <div class="edit-carousel">
+          <div class="edit-carousel" {...swipe}>
             <CarouselCard kind="prev" bid={bid} bld={bld} item={carousel.prev} onClick={() => carousel.prev && navigateUnit(-1)} />
             <div class="edit-carousel__current">
               <CarouselCard kind="current" bid={bid} bld={bld} item={carousel.current} onClick={() => openZoom(carousel.current)} />

@@ -2608,6 +2608,7 @@ button { font: inherit; color: inherit; }
   flex: 1; min-height: 0;
   display: flex; flex-direction: column; gap: 0.5rem;
   overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overflow-x: hidden; /* the cards move aside under the finger */
 }
 .edit-preview > * { flex-shrink: 0; width: 100%; max-width: 42rem; margin-inline: auto; }
 /* Pinned above the column. The keyboard may push the page up (--view-top): the
@@ -2696,6 +2697,8 @@ button { font: inherit; color: inherit; }
   align-items: center; /* gravity="center": card centers on the same line */
   gap: 1.25rem; /* 20dp — cards spread apart, not bunched in the center */
   padding: 0 6%; /* windows stay ~20% smaller, sides less empty */
+  touch-action: pan-y pinch-zoom; /* sideways — hooks/useCarouselSwipe.ts */
+  user-select: none; -webkit-user-select: none;
   flex-shrink: 0;
 }
 .edit-unit-card {
@@ -2719,6 +2722,7 @@ button { font: inherit; color: inherit; }
   flex: 1.2;
   border-radius: 1rem; /* 16dp */
   background: var(--nav-scene-bg); /* colorSurfaceVariant */
+  border: 2px solid var(--accent); /* the gold of the active buttons */
   box-shadow: var(--elev-1);
   min-height: 8.75rem; /* 140dp floor */
 }
@@ -2783,6 +2787,7 @@ button { font: inherit; color: inherit; }
   max-height: calc(40dvh - 2px);
   object-fit: contain;
 }
+.edit-unit-card--current .edit-unit-card__img { max-height: calc(40vh - 4px); max-height: calc(40dvh - 4px); }
 .edit-unit-card__icon {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
