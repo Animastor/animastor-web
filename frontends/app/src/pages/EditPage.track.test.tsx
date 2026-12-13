@@ -22,7 +22,7 @@ vi.mock('../api/client', () => {
   return {
     mediaUrl: (p: string) => `/api/v1${p}`, ApiError,
     getJson: vi.fn(async (p: string) => {
-      if (p === '/book/b1') return structuredClone(h.book);
+      if (p === '/book/b1' || p === '/book/b2') return structuredClone(h.book);
       if (p.includes('/waveform')) {
         h.reads.push(p.split('/waveform')[0]);
         if (h.wave !== 'ok') throw new ApiError(h.wave === 'none' ? 404 : 500, h.wave);
@@ -106,6 +106,52 @@ describe('the track of a scene', () => {
     const before = h.reads.length;
     await generated();
     expect(h.reads.length - before).toBe(1);
+  });
+
+  it('a finished generation does not cut the sound: the track is read when it stops', async () => {
+    act(() => track.togglePlayback());
+    const before = h.reads.length;
+    await generated();
+    expect([h.reads.length - before, track.isPlaying, pause.mock.calls.length, track.visible]).toEqual([0, true, 0, true]);
+    act(() => track.togglePlayback());
+    await settle();
+    expect([h.reads.length - before, track.isPlaying, track.visible]).toEqual([1, false, true]);
+    // read once: the next sound and stop read nothing
+    act(() => track.togglePlayback());
+    act(() => track.togglePlayback());
+    await settle();
+    expect(h.reads.length - before).toBe(1);
+  });
+
+  it('… or at the next unit', async () => {
+    act(() => track.togglePlayback());
+    const before = h.reads.length;
+    await generated();
+    await go('ch-0', 'sc-1', 1);
+    expect([h.reads.length - before, track.isPlaying, pause.mock.calls.length]).toEqual([1, false, 1]);
+    expect(track.selection).toEqual({ startMs: 1000, endMs: 3000 });
+  });
+
+  it('… the old times are not written over the new narration', async () => {
+    const { putJson } = await import('../api/client');
+    act(() => track.togglePlayback());
+    await generated();
+    const before = h.reads.length;
+    vi.mocked(putJson).mockClear();
+    act(() => track.handleRangeChange(0, 1500));
+    act(() => track.handleRangeChangeEnd());
+    await settle();
+    expect([vi.mocked(putJson).mock.calls.length, h.reads.length - before, track.isPlaying]).toEqual([0, 1, false]);
+    expect(track.selection).toEqual({ startMs: 0, endMs: 1000 });
+  });
+
+  it('another book with the same ids: the sound stops at once', async () => {
+    const { bookId } = await import('../state/generateStore');
+    act(() => track.togglePlayback());
+    await act(async () => { bookId.value = 'b2'; });
+    for (let i = 0; i < 4; i++) await settle();
+    expect(track.isPlaying).toBe(false);
+    await act(async () => { bookId.value = 'b1'; });
   });
 
   it('a failed read is tried again at the next unit; «no narration yet» is an answer', async () => {

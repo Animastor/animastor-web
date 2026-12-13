@@ -181,7 +181,19 @@ export function QuickBlock({ target, form, expanded = false, more, onChanged }: 
 }): JSX.Element | null {
   if (target.kind === 'unit') {
     const { unit, scene, chapterId } = target;
-    if (!chapterId || !scene.scene_id || !unit.id) return null;
+    if (!chapterId || !scene.scene_id) return null;
+    // Without an id the fields would land in the scene: the prompt is only shown, as on Android.
+    if (!unit.id) {
+      const prompt = readUnitField(unit, 'image.prompt');
+      return (
+        <div class="quick-block">
+          <div class="quick-field" data-field="image.prompt">
+            <div class="quick-field__head quick-field__head--static"><span class="quick-field__label">{fieldLabel('unit:', 'image.prompt')}</span></div>
+            <div class={'quick-field__readonly' + (prompt ? '' : ' quick-field__preview--empty')}>{prompt || t('quick_empty')}</div>
+          </div>
+        </div>
+      );
+    }
     const draftTarget = targets.unit(chapterId, scene.scene_id, unit.id);
     const prompt = (field: string) => (
       <QuickField key={draftKey(draftTarget, field)} form={form} target={draftTarget} field={field} server={readUnitField(unit, field)}
