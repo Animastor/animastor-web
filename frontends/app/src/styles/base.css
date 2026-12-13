@@ -2172,7 +2172,7 @@ button { font: inherit; color: inherit; }
 .action-rail__group { display: flex; align-items: stretch; gap: 0.25rem; }
 /* The buttons share the width, so all seven are always on screen. */
 .action-rail--horizontal .action-rail__group { display: contents; }
-.action-rail--horizontal .action-rail__btn { flex: 1 1 0; min-width: 0; max-width: 5rem; padding-inline: 0; }
+.action-rail--horizontal .action-rail__btn { flex: 1 1 auto; min-width: 0; max-width: 5rem; padding-inline: 0; }
 .action-rail--vertical .action-rail__group { flex-direction: column; }
 .action-rail--horizontal .action-rail__separator {
   flex: 0 0 auto; width: 1px; min-height: 2rem; align-self: center;
@@ -2213,7 +2213,7 @@ button { font: inherit; color: inherit; }
 /* Too narrow for seven labels: icons only; the name stays in aria-label and title. */
 @media (max-width: 419.98px) {
   .action-rail--horizontal .action-rail__label { display: none; }
-  .action-rail--horizontal .action-rail__btn { min-height: 3rem; }
+  .action-rail--horizontal .action-rail__btn { flex-basis: 0; min-height: 3rem; }
 }
 
 .wf-dialog__label { font-size: 0.8125rem; color: var(--text); margin: 0 0 0.25rem; }
@@ -2721,6 +2721,23 @@ button { font: inherit; color: inherit; }
   background: var(--nav-scene-bg); /* colorSurfaceVariant */
   box-shadow: var(--elev-1);
   min-height: 8.75rem; /* 140dp floor */
+}
+/* A tablet: the current card takes the free height, up to 40 % of the window (П7).
+   Its width follows from that height for a 3:2 picture; the neighbours share the
+   rest. Wider than the column of the fields below. */
+@media (min-width: 600px) and (max-width: 1179.98px) {
+  .edit-preview > .edit-panel--carousel { max-width: none; }
+  .edit-panel--carousel .edit-carousel { gap: 1rem; padding: 0 0.25rem; }
+  .edit-carousel > .edit-unit-card { flex: 1 1 0; min-width: 5.5rem; }
+  .edit-carousel > .edit-unit-card:has(img) { min-height: 0; }
+  .edit-carousel > .edit-carousel__current { flex: 0 0 auto; width: min(100% - 13rem, 60dvh); }
+  .edit-carousel__current > .edit-unit-card:not(:has(img)) { min-height: min(40dvh, 24rem); }
+  .edit-carousel__current .edit-unit-card__paper { font-size: 1rem; padding: 2rem 2rem 2.5rem; }
+  .edit-carousel__current .edit-unit-card__paper-first { font-size: 1.5rem; }
+  .quick-field__head .quick-field__preview {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    white-space: pre-line; overflow-wrap: anywhere;
+  }
 }
 /* The current card with its «⋮»: the menu opens over the card, not inside it. */
 .edit-carousel__current { position: relative; flex: 1.2; min-width: 0; }

@@ -3288,7 +3288,7 @@ exports[`markup, mobile > the whole screen on the page pg-cover 1`] = `
             <span class="quick-field__label">
               "Текст на странице"
             <span class="quick-field__preview">
-              "Повесть"
+              "Повесть\\nИван Петров"
         <div class="quick-field" data-field="audioText">
           <button aria-expanded="false" class="quick-field__head" type="button">
             <span class="quick-field__label">
@@ -4249,7 +4249,7 @@ exports[`requests > opening with no position goes to the first element > screen 
             <span class="quick-field__label">
               "Текст на странице"
             <span class="quick-field__preview">
-              "Повесть"
+              "Повесть\\nИван Петров"
         <div class="quick-field" data-field="audioText">
           <button aria-expanded="false" class="quick-field__head" type="button">
             <span class="quick-field__label">

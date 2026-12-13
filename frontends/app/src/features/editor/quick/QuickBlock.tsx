@@ -32,8 +32,8 @@ export type FrameChipHandlers = {
   onOpenProblem?: () => void;
 };
 
-/** One line of text for the collapsed row. */
-const firstLine = (text: string): string => (text.split('\n').find((l) => l.trim() !== '') ?? '').trim();
+/** The text for the collapsed row without empty lines: one line on the phone, up to two on a tablet (base.css). */
+const previewText = (text: string): string => text.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 
 const toggle = (field: string): void => { quickField.value = quickField.value === field ? null : field; };
 
@@ -84,7 +84,7 @@ function QuickField({ form, target, field, server, maxLength, expanded, area, in
 }): JSX.Element {
   const value = fieldValue(target, field, server);
   return (
-    <QuickRow target={target} field={field} expanded={expanded} preview={value.trim() ? firstLine(value) : null}
+    <QuickRow target={target} field={field} expanded={expanded} preview={previewText(value) || null}
       counter={maxLength === undefined ? undefined : `${value.length}/${maxLength}`}>
       <InputCard form={form} target={target} field={field} server={server} maxLength={maxLength} hideLabel area={area} input={input} />
     </QuickRow>
