@@ -15,12 +15,14 @@ export interface FieldForm {
 /** Give it `key={draftKey(target, field)}`: another target is another element. */
 export const draftKey = (target: string, field: string): string => `${target}|${field}`;
 
-export function InputCard({ form, target, field, server, maxLength }: {
+export function InputCard({ form, target, field, server, maxLength, hideLabel }: {
   form: FieldForm;
   target: string;
   field: string;
   server: string;
   maxLength?: number;
+  /** The quick block shows the name on its own collapsed row. */
+  hideLabel?: boolean;
 }) {
   const { isDesktop, areaFields } = form;
   const key = draftKey(target, field);
@@ -38,7 +40,7 @@ export function InputCard({ form, target, field, server, maxLength }: {
   const onInput = (e: Event): void => setField(target, field, (e.target as HTMLInputElement | HTMLTextAreaElement).value, server);
   return (
     <div class={'edit-field' + (isPromptEditor ? ' edit-field--prompt' : '')}>
-      <label class="edit-field__label">{fieldLabel(target, field)}</label>
+      {!hideLabel && <label class="edit-field__label">{fieldLabel(target, field)}</label>}
       {useTextarea ? (
         <textarea
           class="edit-field__input edit-field__input--area"

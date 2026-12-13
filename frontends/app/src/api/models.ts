@@ -503,6 +503,8 @@ export interface BookUnit {
   type?: string | null;
   text?: string | null;
   participants?: string[] | null;
+  /** Hero of this frame → emotion (VBOOK_BEHAVIOUR.md §3); its keys are the frame's heroes. */
+  state?: Record<string, string | null> | null;
   audio?: UnitAudio | null;
   image?: UnitImage | null;
   video?: UnitVideo | null;

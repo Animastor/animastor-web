@@ -1,0 +1,216 @@
+// @vitest-environment happy-dom
+// Быстрый блок и чипы кадра (EDITOR_LAYOUT_V2.md §4, задача 6). No connection
+// to EditPage: the components are rendered side by side with the tab fields on
+// one draft store, which is how the shared keys are checked.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render } from '@testing-library/preact';
+import type { BookData, BookScene, BookPage } from '../../../api/models';
+import { narrator, yura } from '../../heroes/heroFixtures';
+import { PagePanel } from '../fields/PagePanel';
+import { UnitFields } from '../fields/UnitFields';
+import type { FieldForm } from '../fields/InputCard';
+import { activateDraft, clearDraft, entryOf, promptLimit } from '../draftStore';
+import { tapeBook } from '../tapeFixture';
+import { FrameChips } from './FrameChips';
+import { QuickBlock } from './QuickBlock';
+import { frameHeroIds, shotOptions } from './quickModel';
+import { ShotPicker } from './ShotPicker';
+
+const TARGET = 'unit:ch-0/sc-1/iu0000';
+const PAGE = 'page:pg-cover';
+
+const book = (): BookData => {
+  const b = tapeBook();
+  b.heroes = [structuredClone(yura), structuredClone(narrator)];
+  b.locations = { park: { name: 'Парк' }, cafe: { name: 'Кафе' } };
+  return b;
+};
+const sceneOf = (b: BookData): BookScene => b.chapters!.find((c) => c.chapter_id === 'ch-0')!.scenes![0];
+const coverOf = (b: BookData): BookPage => b.book!.cover!;
+const form = (): FieldForm => ({ isDesktop: false, areaFields: new Map() });
+
+const head = (container: Element, field: string): HTMLButtonElement =>
+  container.querySelector(`.quick-field[data-field="${field}"] .quick-field__head`) as HTMLButtonElement;
+const type = async (el: HTMLTextAreaElement | HTMLInputElement, value: string): Promise<void> => {
+  await act(async () => { fireEvent.input(el, { target: { value } }); });
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  document.documentElement.setAttribute('lang', 'ru');
+  promptLimit.value = undefined;
+  activateDraft('');
+  activateDraft('b1');
+  clearDraft();
+});
+afterEach(cleanup);
+
+describe('QuickBlock — модуль', () => {
+  const unitScreen = (b: BookData) => render(
+    <>
+      <QuickBlock target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />
+      <UnitFields form={form()} bookId="b1" chapterId="ch-0" scene={sceneOf(b)} unitIndex={0} timings={null}
+        onDelete={() => {}} onChanged={() => {}} />
+    </>,
+  );
+
+  it('collapsed to one line; a tap opens the editor, «Готово» closes it', async () => {
+    const b = book();
+    const view = unitScreen(b);
+    expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(1); // the tab field only
+    expect(head(view.container, 'image.prompt').getAttribute('aria-expanded')).toBe('false');
+    expect(view.container.querySelector('.quick-field[data-field="image.prompt"] .quick-field__preview')!.textContent).toBe('Не задано');
+
+    await act(async () => { fireEvent.click(head(view.container, 'image.prompt')); });
+    expect(head(view.container, 'image.prompt').getAttribute('aria-expanded')).toBe('true');
+    expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(2);
+
+    await act(async () => { fireEvent.click(view.container.querySelector('.quick-field[data-field="image.prompt"] .quick-field__done')!); });
+    expect(head(view.container, 'image.prompt').getAttribute('aria-expanded')).toBe('false');
+    expect(view.container.querySelectorAll('[data-draft-key$="|image.prompt"]')).toHaveLength(1);
+  });
+
+  it('a second tap on the row closes the editor too', async () => {
+    const view = unitScreen(book());
+    await act(async () => { fireEvent.click(head(view.container, 'video.action')); });
+    expect(head(view.container, 'video.action').getAttribute('aria-expanded')).toBe('true');
+    await act(async () => { fireEvent.click(head(view.container, 'video.action')); });
+    expect(head(view.container, 'video.action').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('an edit here is the same draft entry as the «Модуль» field', async () => {
+    const b = book();
+    const view = unitScreen(b);
+    await act(async () => { fireEvent.click(head(view.container, 'image.prompt')); });
+    const fields = view.container.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(`[data-draft-key="${TARGET}|image.prompt"]`);
+    expect(fields).toHaveLength(2);
+    await type(fields[0], 'Девушка у окна'); // the quick block comes first
+    expect(fields[1].value).toBe('Девушка у окна'); // the tab field reads the same key
+    expect(entryOf(TARGET, 'image.prompt')).toMatchObject({ value: 'Девушка у окна' });
+    expect(head(view.container, 'image.prompt').querySelector('.quick-field__dot')).not.toBeNull();
+    expect(head(view.container, 'image.prompt').querySelector('.quick-field__preview')!.textContent).toBe('Девушка у окна');
+  });
+
+  it('the image.prompt counter uses the same limit as «Модуль»', async () => {
+    promptLimit.value = 5;
+    const b = book();
+    sceneOf(b).units![0].image = { prompt: 'abc' };
+    const view = unitScreen(b);
+    expect(view.container.querySelector('.quick-field[data-field="image.prompt"] .quick-field__counter')!.textContent).toBe('3/5');
+  });
+
+  it('the camera plan is a picker: a custom value stays until it is changed', async () => {
+    const b = book();
+    sceneOf(b).units![0].image = { shot: 'low_angle' };
+    const view = unitScreen(b);
+    await act(async () => { fireEvent.click(head(view.container, 'image.shot')); });
+    const options = [...view.container.querySelectorAll('.quick-field[data-field="image.shot"] .shot-option')];
+    expect(options).toHaveLength(8); // not set, six codes, the custom one
+    const custom = view.container.querySelector('.shot-option[data-shot="low_angle"]')!;
+    expect(custom.textContent).toBe('low_angle');
+    expect(custom.getAttribute('aria-pressed')).toBe('true');
+
+    await act(async () => { fireEvent.click(view.container.querySelector('.shot-option[data-shot="wide"]')!); });
+    expect(entryOf(TARGET, 'image.shot')).toMatchObject({ value: 'wide' });
+    expect(view.container.querySelector('.shot-option[data-shot="low_angle"]')).toBeNull();
+    expect(view.container.querySelector('.shot-option[data-shot="wide"]')!.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('QuickBlock — страница', () => {
+  const pageScreen = (b: BookData) => render(
+    <>
+      <QuickBlock target={{ kind: 'page', page: coverOf(b) }} />
+      <PagePanel bookId="b1" bookData={b} page={coverOf(b)} loading={false} ownerChapterId={null} onChanged={() => {}} />
+    </>,
+  );
+
+  it('text, narration text and style are here; voice, «без озвучки», prompt and hold under «Ещё»', async () => {
+    const view = pageScreen(book());
+    expect(view.container.querySelector('.quick-field[data-field="text"]')).not.toBeNull();
+    expect(view.container.querySelector('.quick-field[data-field="audioText"]')).not.toBeNull();
+    expect(view.container.querySelector('.quick-field[data-field="style"]')).not.toBeNull();
+    expect(view.container.querySelector('.quick-field[data-field="voice"]')).toBeNull();
+    expect(view.container.querySelector('.quick-field[data-field="hold"]')).toBeNull();
+    await act(async () => { fireEvent.click(view.container.querySelector('.quick-block__more')!); });
+    expect(view.container.querySelector('.quick-field[data-field="voice"]')).not.toBeNull();
+    expect(view.container.querySelector('.quick-field[data-field="hold"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-draft-key="page:pg-cover|noAudio"]')).not.toBeNull();
+  });
+
+  it('an edit here is the same draft entry as the page panel field', async () => {
+    const view = pageScreen(book());
+    await act(async () => { fireEvent.click(head(view.container, 'text')); });
+    const fields = view.container.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>(`[data-draft-key="${PAGE}|text"]`);
+    expect(fields.length).toBeGreaterThanOrEqual(2);
+    await type(fields[0], 'Новый текст обложки');
+    expect(fields[1].value).toBe('Новый текст обложки');
+    expect(entryOf(PAGE, 'text')).toMatchObject({ value: 'Новый текст обложки' });
+  });
+
+  it('«без озвучки» disables the narration text and says where the switch is', async () => {
+    const b = book();
+    coverOf(b).audio = null;
+    const view = pageScreen(b);
+    const row = view.container.querySelector('.quick-field[data-field="audioText"]')!;
+    expect(row.classList.contains('quick-field--off')).toBe(true);
+    expect(row.textContent).toContain('Без озвучки: включите под «Ещё»');
+  });
+});
+
+describe('ShotPicker and frame heroes', () => {
+  it('shot options: «Не задан» first, then the six codes in the documented order', () => {
+    expect(shotOptions('').map((o) => o.value)).toEqual(['', 'wide', 'medium', 'close', 'detail', 'environment', 'reaction']);
+    expect(shotOptions('low_angle').at(-1)).toEqual({ value: 'low_angle', label: 'low_angle', custom: true });
+  });
+
+  it('ShotPicker shows a custom value as the selected item', async () => {
+    const picked: string[] = [];
+    const view = render(<ShotPicker value="top_down" onSelect={(v) => picked.push(v)} />);
+    expect(view.container.querySelector('.shot-option--custom')!.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => { fireEvent.click(view.container.querySelector('.shot-option[data-shot="close"]')!); });
+    expect(picked).toEqual(['close']);
+  });
+
+  it('heroes of the frame: unit.state keys in scene order, else scene.participants', () => {
+    const scene = { participants: ['yura', 'mira', 'narrator'] } as BookScene;
+    expect(frameHeroIds({ state: { mira: 'calm' } }, scene)).toEqual(['mira']);
+    expect(frameHeroIds({ state: { narrator: 'a', yura: 'b', extra: 'c' } }, scene)).toEqual(['yura', 'narrator', 'extra']);
+    expect(frameHeroIds({ state: {} }, scene)).toEqual(['yura', 'mira', 'narrator']);
+    expect(frameHeroIds({}, scene)).toEqual(['yura', 'mira', 'narrator']);
+  });
+
+  it('FrameChips render heroes and the location; a click opens the card', async () => {
+    const b = book();
+    sceneOf(b).participants = ['yura', 'mira'];
+    sceneOf(b).location = { id: 'park' };
+    const onOpenHero = vi.fn();
+    const onOpenLocation = vi.fn();
+    const view = render(<FrameChips bookId="b1" book={b} scene={sceneOf(b)} unit={sceneOf(b).units![0]}
+      onOpenHero={onOpenHero} onOpenLocation={onOpenLocation} />);
+    const chips = [...view.container.querySelectorAll('.frame-chip .frame-chip__name')];
+    expect(chips.map((c) => c.textContent)).toEqual(['Юра', 'mira', 'Парк']);
+    expect(view.container.querySelector('.frame-chip[data-hero="mira"]')!.classList.contains('frame-chip--warn')).toBe(true);
+
+    await act(async () => { fireEvent.click(view.container.querySelector('.frame-chip[data-hero="yura"]')!); });
+    expect(onOpenHero).toHaveBeenCalledWith('yura');
+    await act(async () => { fireEvent.click(view.container.querySelector('.frame-chip[data-location="park"]')!); });
+    expect(onOpenLocation).toHaveBeenCalledWith('park');
+  });
+
+  it('FrameChips: unit.state decides the heroes of the frame', () => {
+    const b = book();
+    sceneOf(b).participants = ['yura', 'narion'];
+    const unit = { ...sceneOf(b).units![0], state: { narion: 'calm' } };
+    const view = render(<FrameChips bookId="b1" book={b} scene={sceneOf(b)} unit={unit}
+      onOpenHero={() => {}} onOpenLocation={() => {}} />);
+    expect([...view.container.querySelectorAll('.frame-chip')].map((c) => c.getAttribute('data-hero'))).toEqual(['narion']);
+  });
+
+  it('no location id → no location chip', () => {
+    const b = book();
+    const view = render(<FrameChips bookId="b1" book={b} scene={sceneOf(b)} unit={null}
+      onOpenHero={() => {}} onOpenLocation={() => {}} />);
+    expect(view.container.querySelector('.frame-chip--place')).toBeNull();
+  });
+});
