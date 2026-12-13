@@ -964,16 +964,6 @@ exports[`markup, desktop > button «unit» 1`] = `
       <label class="edit-field__label">
         "тип"
       <input class="edit-field__input" readonly="" type="text" :value="narration">
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "текст"
-      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|text" type="text" :value="text 1">
-    <div class="full-text-notice" role="note">
-      <div>
-        "Текст озвучки правился вручную и отличается от текста модулей."
-      <div class="full-text-notice__row">
-        <button class="btn btn--outlined" type="button">
-          "Пересобрать из модулей"
     <div class="edit-section">
       "Аудио"
     <div class="edit-field">
@@ -984,12 +974,6 @@ exports[`markup, desktop > button «unit» 1`] = `
       <label class="edit-field__label">
         "текст аудио"
       <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.text" type="text" :value="Он вышел в сад.">
-    <div class="edit-section">
-      "Изображение"
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "негатив"
-      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
 "
 `;
 
@@ -1060,6 +1044,19 @@ exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] =
           <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-quick">
     <div class="quick-block">
+      <div class="quick-field quick-field--open quick-field--text" data-field="text">
+        <div class="quick-field__head quick-field__head--static">
+          <span class="quick-field__label">
+            "текст"
+        <div class="quick-field__body">
+          <div class="edit-field">
+            <textarea aria-label="текст" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|text" rows="4" :value="text 1">
+      <div class="full-text-notice" role="note">
+        <div>
+          "Текст озвучки правился вручную и отличается от текста модулей."
+        <div class="full-text-notice__row">
+          <button class="btn btn--outlined" type="button">
+            "Пересобрать из модулей"
       <div class="quick-field quick-field--open" data-field="image.prompt">
         <div class="quick-field__head quick-field__head--static">
           <span class="quick-field__label">
@@ -1071,6 +1068,10 @@ exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] =
               "6"
               "/"
               "500"
+          <div class="edit-field">
+            <label class="edit-field__label">
+              "Негатив"
+            <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
       <div class="quick-field quick-field--open" data-field="video.action">
         <div class="quick-field__head quick-field__head--static">
           <span class="quick-field__label">
@@ -1189,6 +1190,19 @@ exports[`markup, desktop > collapsed panels and expanded again > expanded 1`] = 
           <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-quick">
     <div class="quick-block">
+      <div class="quick-field quick-field--open quick-field--text" data-field="text">
+        <div class="quick-field__head quick-field__head--static">
+          <span class="quick-field__label">
+            "текст"
+        <div class="quick-field__body">
+          <div class="edit-field">
+            <textarea aria-label="текст" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|text" rows="4" :value="text 1">
+      <div class="full-text-notice" role="note">
+        <div>
+          "Текст озвучки правился вручную и отличается от текста модулей."
+        <div class="full-text-notice__row">
+          <button class="btn btn--outlined" type="button">
+            "Пересобрать из модулей"
       <div class="quick-field quick-field--open" data-field="image.prompt">
         <div class="quick-field__head quick-field__head--static">
           <span class="quick-field__label">
@@ -1200,6 +1214,10 @@ exports[`markup, desktop > collapsed panels and expanded again > expanded 1`] = 
               "6"
               "/"
               "500"
+          <div class="edit-field">
+            <label class="edit-field__label">
+              "Негатив"
+            <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
       <div class="quick-field quick-field--open" data-field="video.action">
         <div class="quick-field__head quick-field__head--static">
           <span class="quick-field__label">
@@ -1569,6 +1587,19 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
             <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
     <div class="edit-quick">
       <div class="quick-block">
+        <div class="quick-field quick-field--open quick-field--text" data-field="text">
+          <div class="quick-field__head quick-field__head--static">
+            <span class="quick-field__label">
+              "текст"
+          <div class="quick-field__body">
+            <div class="edit-field">
+              <textarea aria-label="текст" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|text" rows="4" :value="text 1">
+        <div class="full-text-notice" role="note">
+          <div>
+            "Текст озвучки правился вручную и отличается от текста модулей."
+          <div class="full-text-notice__row">
+            <button class="btn btn--outlined" type="button">
+              "Пересобрать из модулей"
         <div class="quick-field quick-field--open" data-field="image.prompt">
           <div class="quick-field__head quick-field__head--static">
             <span class="quick-field__label">
@@ -1580,6 +1611,10 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
                 "6"
                 "/"
                 "500"
+            <div class="edit-field">
+              <label class="edit-field__label">
+                "Негатив"
+              <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
         <div class="quick-field quick-field--open" data-field="video.action">
           <div class="quick-field__head quick-field__head--static">
             <span class="quick-field__label">
@@ -1647,16 +1682,6 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
         <label class="edit-field__label">
           "тип"
         <input class="edit-field__input" readonly="" type="text" :value="narration">
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "текст"
-        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|text" type="text" :value="text 1">
-      <div class="full-text-notice" role="note">
-        <div>
-          "Текст озвучки правился вручную и отличается от текста модулей."
-        <div class="full-text-notice__row">
-          <button class="btn btn--outlined" type="button">
-            "Пересобрать из модулей"
       <div class="edit-section">
         "Аудио"
       <div class="edit-field">
@@ -1667,12 +1692,6 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
         <label class="edit-field__label">
           "текст аудио"
         <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.text" type="text" :value="Он вышел в сад.">
-      <div class="edit-section">
-        "Изображение"
-      <div class="edit-field">
-        <label class="edit-field__label">
-          "негатив"
-        <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
 "
 `;
 
@@ -2740,16 +2759,6 @@ exports[`markup, mobile > button «unit» 1`] = `
       <label class="edit-field__label">
         "тип"
       <input class="edit-field__input" readonly="" type="text" :value="narration">
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "текст"
-      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|text" type="text" :value="text 1">
-    <div class="full-text-notice" role="note">
-      <div>
-        "Текст озвучки правился вручную и отличается от текста модулей."
-      <div class="full-text-notice__row">
-        <button class="btn btn--outlined" type="button">
-          "Пересобрать из модулей"
     <div class="edit-section">
       "Аудио"
     <div class="edit-field">
@@ -2760,12 +2769,6 @@ exports[`markup, mobile > button «unit» 1`] = `
       <label class="edit-field__label">
         "текст аудио"
       <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|audio.text" type="text" :value="Он вышел в сад.">
-    <div class="edit-section">
-      "Изображение"
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "негатив"
-      <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
 "
 `;
 
@@ -2824,12 +2827,26 @@ exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = 
           <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-quick">
     <div class="quick-block">
+      <div class="quick-field quick-field--text" data-field="text">
+        <button aria-expanded="false" class="quick-field__head" type="button">
+          <span class="quick-field__label">
+            "текст"
+          <span class="quick-field__preview">
+            "text 1"
+      <div class="full-text-notice" role="note">
+        <div>
+          "Текст озвучки правился вручную и отличается от текста модулей."
+        <div class="full-text-notice__row">
+          <button class="btn btn--outlined" type="button">
+            "Пересобрать из модулей"
       <div class="quick-field" data-field="image.prompt">
         <button aria-expanded="false" class="quick-field__head" type="button">
           <span class="quick-field__label">
             "промпт"
           <span class="quick-field__preview">
             "a park"
+          <span class="quick-field__mark">
+            "+ негатив"
           <span class="quick-field__counter">
             "6/500"
       <div class="quick-field" data-field="video.action">
@@ -2921,12 +2938,26 @@ exports[`markup, mobile > collapsed panels and expanded again > expanded 1`] = `
           <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-quick">
     <div class="quick-block">
+      <div class="quick-field quick-field--text" data-field="text">
+        <button aria-expanded="false" class="quick-field__head" type="button">
+          <span class="quick-field__label">
+            "текст"
+          <span class="quick-field__preview">
+            "text 1"
+      <div class="full-text-notice" role="note">
+        <div>
+          "Текст озвучки правился вручную и отличается от текста модулей."
+        <div class="full-text-notice__row">
+          <button class="btn btn--outlined" type="button">
+            "Пересобрать из модулей"
       <div class="quick-field" data-field="image.prompt">
         <button aria-expanded="false" class="quick-field__head" type="button">
           <span class="quick-field__label">
             "промпт"
           <span class="quick-field__preview">
             "a park"
+          <span class="quick-field__mark">
+            "+ негатив"
           <span class="quick-field__counter">
             "6/500"
       <div class="quick-field" data-field="video.action">
@@ -3176,12 +3207,26 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
             <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
     <div class="edit-quick">
       <div class="quick-block">
+        <div class="quick-field quick-field--text" data-field="text">
+          <button aria-expanded="false" class="quick-field__head" type="button">
+            <span class="quick-field__label">
+              "текст"
+            <span class="quick-field__preview">
+              "text 1"
+        <div class="full-text-notice" role="note">
+          <div>
+            "Текст озвучки правился вручную и отличается от текста модулей."
+          <div class="full-text-notice__row">
+            <button class="btn btn--outlined" type="button">
+              "Пересобрать из модулей"
         <div class="quick-field" data-field="image.prompt">
           <button aria-expanded="false" class="quick-field__head" type="button">
             <span class="quick-field__label">
               "промпт"
             <span class="quick-field__preview">
               "a park"
+            <span class="quick-field__mark">
+              "+ негатив"
             <span class="quick-field__counter">
               "6/500"
         <div class="quick-field" data-field="video.action">
@@ -3906,16 +3951,6 @@ exports[`markup, sparse data and states > a unit without an id is read-only 1`] 
       <label class="edit-field__label">
         "тип"
       <input class="edit-field__input" readonly="" type="text" :value="narration">
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "текст"
-      <input class="edit-field__input" readonly="" type="text" :value="text 1">
-    <div class="full-text-notice" role="note">
-      <div>
-        "Текст озвучки правился вручную и отличается от текста модулей."
-      <div class="full-text-notice__row">
-        <button class="btn btn--outlined" type="button">
-          "Пересобрать из модулей"
     <div class="edit-section">
       "Аудио"
     <div class="edit-field">
@@ -3926,12 +3961,6 @@ exports[`markup, sparse data and states > a unit without an id is read-only 1`] 
       <label class="edit-field__label">
         "текст аудио"
       <input class="edit-field__input" readonly="" type="text" :value="Он вышел в сад.">
-    <div class="edit-section">
-      "Изображение"
-    <div class="edit-field">
-      <label class="edit-field__label">
-        "негатив"
-      <input class="edit-field__input" readonly="" type="text" :value="people">
 "
 `;
 

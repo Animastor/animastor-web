@@ -37,8 +37,8 @@ export function FramePanel({ frame, form, bookId, bookData, chapter, scene, unit
       <AudioFields form={form} bookId={bookId} chapterId={chapter.chapter_id} scene={scene} onChanged={onChanged} />
     );
     default: return (
-      <UnitFields form={form} bookId={bookId} chapterId={chapter.chapter_id} scene={scene}
-        unitIndex={unitIndex} timings={timings} onChanged={onChanged} />
+      <UnitFields form={form} chapterId={chapter.chapter_id} scene={scene}
+        unitIndex={unitIndex} timings={timings} />
     );
   }
 }

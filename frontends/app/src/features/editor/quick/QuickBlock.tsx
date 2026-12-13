@@ -12,6 +12,7 @@ import { t } from '../../../app/i18n';
 import { pageDraftOf } from '../../pages/pageFields';
 import { ConflictNote, fieldIssue } from '../DraftControls';
 import { pageToFields, readUnitField, targets } from '../draftFields';
+import { FullTextNotice } from '../FullTextNotice';
 import { entryOf, fieldValue, formOf, promptLimit, setField } from '../draftStore';
 import { fieldLabel } from '../draftLabels';
 import { quickField, quickMore } from '../editorPlace';
@@ -38,14 +39,18 @@ const previewText = (text: string): string => text.split('\n').map((l) => l.trim
 const toggle = (field: string): void => { quickField.value = quickField.value === field ? null : field; };
 
 /** A row: the name, a preview and the dot of unsaved edits; the editor under it. */
-function QuickRow({ target, field, expanded, preview, counter, children }: {
+function QuickRow({ target, field, expanded, preview, mark, counter, rowClass, children }: {
   target: string;
   field: string;
   /** Always open (desktop). */
   expanded: boolean;
   /** null — no value. */
   preview: string | null;
+  /** A small note in the collapsed row («+ негатив»). */
+  mark?: string | null;
   counter?: string;
+  /** An extra class of the row (the three-line preview of the unit text). */
+  rowClass?: string;
   children: ComponentChildren;
 }): JSX.Element {
   const open = expanded || quickField.value === field;
@@ -53,11 +58,12 @@ function QuickRow({ target, field, expanded, preview, counter, children }: {
     && <span class="quick-field__dot" role="img" aria-label={t('quick_unsaved_field')} title={t('quick_unsaved_field')} />;
   const label = <span class="quick-field__label">{fieldLabel(target, field)}</span>;
   return (
-    <div class={'quick-field' + (open ? ' quick-field--open' : '') + (fieldIssue(target, field) !== null ? ' quick-field--issue' : '')} data-field={field}>
+    <div class={'quick-field' + (open ? ' quick-field--open' : '') + (fieldIssue(target, field) !== null ? ' quick-field--issue' : '') + (rowClass ? ` ${rowClass}` : '')} data-field={field}>
       {expanded ? <div class="quick-field__head quick-field__head--static">{label}{dot}</div> : (
         <button type="button" class="quick-field__head" aria-expanded={open} onClick={() => toggle(field)}>
           {label}
           <span class={'quick-field__preview' + (preview === null ? ' quick-field__preview--empty' : '')}>{preview ?? t('quick_empty')}</span>
+          {mark && <span class="quick-field__mark">{mark}</span>}
           {counter && <span class="quick-field__counter">{counter}</span>}
           {dot}
         </button>
@@ -72,7 +78,7 @@ function QuickRow({ target, field, expanded, preview, counter, children }: {
   );
 }
 
-function QuickField({ form, target, field, server, maxLength, expanded, area, input }: {
+function QuickField({ form, target, field, server, maxLength, expanded, area, input, mark, rowClass, extra }: {
   form: FieldForm;
   target: string;
   field: string;
@@ -81,12 +87,18 @@ function QuickField({ form, target, field, server, maxLength, expanded, area, in
   expanded: boolean;
   area?: boolean;
   input?: Parameters<typeof InputCard>[0]['input'];
+  /** A small note in the collapsed row. */
+  mark?: string | null;
+  rowClass?: string;
+  /** More fields inside the opened editor (the negative under the prompt). */
+  extra?: ComponentChildren;
 }): JSX.Element {
   const value = fieldValue(target, field, server);
   return (
-    <QuickRow target={target} field={field} expanded={expanded} preview={previewText(value) || null}
-      counter={maxLength === undefined ? undefined : `${value.length}/${maxLength}`}>
+    <QuickRow target={target} field={field} expanded={expanded} preview={previewText(value) || null} mark={mark}
+      rowClass={rowClass} counter={maxLength === undefined ? undefined : `${value.length}/${maxLength}`}>
       <InputCard form={form} target={target} field={field} server={server} maxLength={maxLength} hideLabel area={area} input={input} />
+      {extra}
     </QuickRow>
   );
 }
@@ -137,7 +149,7 @@ export function PageMore({ form, page, expanded, children }: {
   );
 }
 
-export function QuickBlock({ target, form, chips, expanded = false, more }: {
+export function QuickBlock({ target, form, chips, expanded = false, more, onChanged }: {
   target: QuickBlockTarget;
   form: FieldForm;
   /** The chips of the frame; absent — no chips (a page has none). */
@@ -146,6 +158,8 @@ export function QuickBlock({ target, form, chips, expanded = false, more }: {
   expanded?: boolean;
   /** The commands of the page under its «Ещё». */
   more?: ComponentChildren;
+  /** The book was changed by a command (the voice text was rebuilt): read it again. */
+  onChanged?: () => void;
 }): JSX.Element | null {
   if (target.kind === 'unit') {
     const { unit, scene, chapterId } = target;
@@ -155,9 +169,21 @@ export function QuickBlock({ target, form, chips, expanded = false, more }: {
       <QuickField key={draftKey(draftTarget, field)} form={form} target={draftTarget} field={field} server={readUnitField(unit, field)}
         maxLength={promptLimit.value} expanded={expanded} area />
     );
+    // §4: the unit text first, above the prompt; the voice-text notice under it.
+    // The negative is the second field inside the opened prompt, not a row of its own.
+    const negative = fieldValue(draftTarget, 'image.negative', readUnitField(unit, 'image.negative'));
+    const promptWithNegative = (field: string) => (
+      <QuickField key={draftKey(draftTarget, field)} form={form} target={draftTarget} field={field} server={readUnitField(unit, field)}
+        maxLength={promptLimit.value} expanded={expanded} area
+        mark={negative.trim() ? t('quick_negative_mark') : null}
+        extra={<InputCard form={form} target={draftTarget} field="image.negative" server={readUnitField(unit, 'image.negative')} label={t('quick_negative')} />} />
+    );
     return (
       <div class="quick-block">
-        {prompt('image.prompt')}
+        <QuickField key={draftKey(draftTarget, 'text')} form={form} target={draftTarget} field="text" server={readUnitField(unit, 'text')}
+          expanded={expanded} area rowClass="quick-field--text" />
+        <FullTextNotice bookId={target.bookId} chapterId={chapterId} scene={scene} onChanged={onChanged ?? (() => {})} />
+        {promptWithNegative('image.prompt')}
         {prompt('video.action')}
         <ShotField target={draftTarget} server={readUnitField(unit, 'image.shot')} expanded={expanded} />
         {chips && (

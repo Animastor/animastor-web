@@ -243,7 +243,7 @@ describe('history', () => {
 describe('one draft', () => {
   it('closing a layer saves what was typed in it; the card of a hero — when the field is left', async () => {
     const e = await open();
-    await e.put('unit:ch-0/sc-1/iu0001|text', 'Другой'); await e.close(); await settle();
+    await e.put('unit:ch-0/sc-1/iu0001|audio.speaker', 'anna'); await e.close(); await settle();
     expect(e.state()).toBe('Сохранено');
     await e.tab(GLOBAL);
     await e.type('book|author', 'Автор');
@@ -295,7 +295,7 @@ describe('one draft', () => {
     await jump(1);
     expect([e.screen(), focused(), hist.entries.length]).toEqual(['location', 'location:park|name', 3]);
     await jump(0);
-    expect([e.screen(), e.sheet() !== null, focused(), hist.index]).toEqual([null, true, 'unit:ch-0/sc-1/iu0001|text', 2]);
+    expect([e.screen(), e.sheet() !== null, focused(), hist.index]).toEqual([null, false, 'unit:ch-0/sc-1/iu0001|text', 1]);
   });
 
   it('a jump to a hero from a page does not move the position', async () => {

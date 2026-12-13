@@ -2,7 +2,7 @@
 // a row of the quick block, a card of a list — on the phone and on desktop.
 import { act, fireEvent } from '@testing-library/preact';
 import { parseTarget } from './draftFields';
-import { fieldHome } from './frames';
+import { fieldHome, QUICK_ROW_OF } from './frames';
 
 export type Button = 'unit' | 'scene' | 'audio' | 'chapter' | 'heroes' | 'locations' | 'book';
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -38,7 +38,8 @@ export function editorPlaces(c: Element, settle: () => Promise<void> = pause) {
       await close();
       const more = c.querySelector('.quick-block__more');
       if (home === 'more' && more?.getAttribute('aria-expanded') === 'false') await click(more);
-      if (!find(key)) await click(c.querySelector(`.quick-field[data-field="${field}"] .quick-field__head`));
+      const row = QUICK_ROW_OF[field] ?? field;
+      if (!find(key)) await click(c.querySelector(`.quick-field[data-field="${row}"] .quick-field__head`));
     } else {
       await press(home);
       if (home === 'heroes' || home === 'locations') await click(c.querySelector(`[data-entity-id="${parseTarget(target).id}"]`));

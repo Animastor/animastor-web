@@ -3,6 +3,19 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-13 — текст модуля и негатив в быстром блоке (ветка `feat/quick-text`)
+
+- Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §4, §11 П2, задача 7г (web). Backend не менялся.
+  Android — GAP (`architecture/ANDROID_WEB_PARITY.md`).
+- `text` модуля — первая строка быстрого блока над промптом: превью до 3 строк (`quick-field--text`), тап раскрывает
+  поле; `FullTextNotice` — под ним. `image.negative` — второе поле «Негатив» внутри раскрытого `image.prompt`, в
+  свёрнутой строке — отметка «+ негатив». Ключи черновика и тела запросов прежние (`QuickBlock.tsx`, `frames.ts`,
+  `base.css`, `i18n.ts`).
+- Из «Модуля» и инспектора поля убраны (П2, `UnitFields.tsx`). На десктопе текст — над развёрнутым промптом, негатив —
+  под ним.
+- Тесты: `QuickBlock.test.tsx` (порядок, 3 строки, ключи, отметка, негатив в раскрытом промпте, П2); снимки
+  EditPage обновлены, тела запросов не изменились.
+
 ## 2026-12-13 — карусель по пропорциям картинки (ветка `feat/carousel-aspect`)
 
 - Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §2, задача 7в (web). Backend не менялся. Android —

@@ -228,14 +228,14 @@ describe('a change of the width mounts the page again', () => {
 
   it('the sheet becomes the inspector and comes back; the draft is kept', async () => {
     let e = await open();
-    await e.put(`${U}|text`, 'Другой');
+    await e.put(`${U}|audio.speaker`, 'anna');
     expect(e.sheetTitle()).toBe('Модуль');
     await e.press('scene');
     e = await turn(e, true);
     expect([e.inspectorTitle(), e.sheetTitle(), hist.index]).toEqual(['Сцена', null, 1]);
     e = await turn(e, false);
     expect([e.sheetTitle(), hist.index]).toEqual(['Сцена', 2]);
-    expect(await e.value(`${U}|text`)).toBe('Другой');
+    expect(await e.value(`${U}|audio.speaker`)).toBe('anna');
   });
 
   it('the inspector nobody chose does not open a sheet', async () => {

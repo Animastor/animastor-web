@@ -72,15 +72,18 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clearPosition(); });
 
 describe('EditPage — the voice text was edited by hand', () => {
-  it('in_sync: false → the offer is in «Аудио» and in «Модуль», right after `text`; nowhere else', async () => {
+  it('in_sync: false → the offer is in the quick block right under `text`, and in «Аудио»; nowhere else', async () => {
     const e = await open();
-    await e.press('unit');
     expect(notice(e.c)!.textContent).toContain(NOTICE);
-    expect(notice(e.c)!.previousElementSibling!.contains(e.field('text 1')!)).toBe(true);
+    const row = notice(e.c)!.previousElementSibling!;
+    expect(row.getAttribute('data-field')).toBe('text');
+    await click(row.querySelector('.quick-field__head')!);
+    expect(e.field('text 1')).toBeTruthy();
     await e.press('audio');
-    expect(notice(e.c)!.textContent).toContain(NOTICE);
+    expect(e.c.querySelectorAll('.full-text-notice')).toHaveLength(2);
     await e.press('scene');
-    expect(notice(e.c)).toBeNull();
+    expect(e.c.querySelectorAll('.full-text-notice')).toHaveLength(1);
+    expect(e.c.querySelector('.bottom-sheet .full-text-notice')).toBeNull();
   });
 
   it.each([['true', true], ['null (a dialogue scene)', null], ['absent (an older backend)', undefined]])('%s → nothing', async (_n, value) => {

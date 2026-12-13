@@ -15,7 +15,7 @@ export interface FieldForm {
 /** Give it `key={draftKey(target, field)}`: another target is another element. */
 export const draftKey = (target: string, field: string): string => `${target}|${field}`;
 
-export function InputCard({ form, target, field, server, maxLength, hideLabel, area, input }: {
+export function InputCard({ form, target, field, server, maxLength, hideLabel, label, area, input }: {
   form: FieldForm;
   target: string;
   field: string;
@@ -23,6 +23,8 @@ export function InputCard({ form, target, field, server, maxLength, hideLabel, a
   maxLength?: number;
   /** The quick block shows the name on its own row. */
   hideLabel?: boolean;
+  /** A name other than the common one of the field («Негатив»). */
+  label?: string;
   /** Always multiline: a text where line breaks are typed. */
   area?: boolean;
   input?: { placeholder?: string; inputMode?: 'decimal'; disabled?: boolean };
@@ -44,7 +46,7 @@ export function InputCard({ form, target, field, server, maxLength, hideLabel, a
   const onInput = (e: Event): void => setField(target, field, (e.target as HTMLInputElement | HTMLTextAreaElement).value, server);
   return (
     <div class={'edit-field' + (isPromptEditor ? ' edit-field--prompt' : '')}>
-      {!hideLabel && <label class="edit-field__label">{fieldLabel(target, field)}</label>}
+      {!hideLabel && <label class="edit-field__label">{label ?? fieldLabel(target, field)}</label>}
       {useTextarea ? (
         <textarea
           class="edit-field__input edit-field__input--area"
