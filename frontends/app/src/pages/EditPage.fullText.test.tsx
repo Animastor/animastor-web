@@ -74,13 +74,14 @@ afterEach(() => { cleanup(); clearPosition(); });
 describe('EditPage — the voice text was edited by hand', () => {
   it('in_sync: false → the offer is in the quick block right under `text`, and in «Аудио»; nowhere else', async () => {
     const e = await open();
-    expect(notice(e.c)!.textContent).toContain(NOTICE);
+    expect(notice(e.c)!.textContent).toContain('Текст озвучки правился вручную');
     const row = notice(e.c)!.previousElementSibling!;
     expect(row.getAttribute('data-field')).toBe('text');
     await click(row.querySelector('.quick-field__head')!);
     expect(e.field('text 1')).toBeTruthy();
     await e.press('audio');
     expect(e.c.querySelectorAll('.full-text-notice')).toHaveLength(2);
+    expect(e.c.querySelector('.bottom-sheet .full-text-notice')!.textContent).toContain(NOTICE);
     await e.press('scene');
     expect(e.c.querySelectorAll('.full-text-notice')).toHaveLength(1);
     expect(e.c.querySelector('.bottom-sheet .full-text-notice')).toBeNull();

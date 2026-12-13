@@ -3763,6 +3763,16 @@ button { font: inherit; color: inherit; }
 .full-text-notice { margin: 0.25rem 0 0.75rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; border: 1px solid var(--outline); border-radius: 0.5rem; }
 .full-text-notice__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.5rem; }
 .full-text-notice__hint { color: var(--text-2); }
+/* One line in the quick block: a sign, the text, a text button. */
+.full-text-notice--compact { display: flex; align-items: center; gap: 0.25rem; margin: 0; padding: 0 0.25rem; border: 0; font-size: 0.75rem; color: var(--text-2); }
+.full-text-notice--compact > svg { flex: 0 0 auto; color: var(--warning); }
+.full-text-notice__text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.full-text-notice__link {
+  flex: 0 0 auto; min-height: 2rem; padding: 0 0.25rem; border: 0; background: transparent;
+  color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer;
+}
+.full-text-notice__link:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 400px) { .full-text-notice__text { font-size: 0.6875rem; } }
 
 /* Look portraits — square face crop of the pinned portrait (IMAGE_REFERENCES.md, stage 4).
    A generated portrait is 3:4 with the face filling the frame: a crop from the very top cuts the
@@ -3858,8 +3868,8 @@ button { font: inherit; color: inherit; }
 .shot-option--custom { font-style: italic; }
 .shot-option:focus-visible { outline-offset: 2px; }
 
-/* One line that scrolls; the padding keeps the focus ring from being cut. */
-.frame-chips { display: flex; gap: 0.375rem; padding: 0.25rem; margin: -0.125rem -0.25rem 0; overflow-x: auto; scrollbar-width: thin; }
+/* One line under the carousel that scrolls; the padding keeps the focus ring from being cut. */
+.frame-chips { display: flex; gap: 0.375rem; padding: 0.125rem 0.5rem; overflow-x: auto; scrollbar-width: thin; }
 .frame-chips__group { flex: 0 0 auto; display: flex; gap: 0.375rem; }
 .frame-chip {
   flex: 0 0 auto;
@@ -3871,6 +3881,7 @@ button { font: inherit; color: inherit; }
 .frame-chip--place { padding-left: 0.625rem; }
 .frame-chip--warn { border-color: var(--error); color: var(--error); }
 .frame-chip .hero-portrait--grid { width: 1.75rem; height: 1.75rem; border-radius: 50%; }
+.frame-chip .hero-portrait__mono { font-size: 0.6875rem; letter-spacing: 0; }
 .frame-chip__mono, .frame-chip__icon {
   display: inline-flex; align-items: center; justify-content: center;
   width: 1.75rem; height: 1.75rem; border-radius: 50%;

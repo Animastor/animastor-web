@@ -3,6 +3,18 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-13 — доводка быстрого блока (ветка `feat/quick-polish`)
+
+- Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §2, §4, §4.2, §6.6, задача 11в (web и Android). Backend,
+  ключи черновика и тела запросов не менялись.
+- Чипы кадра — сразу под каруселью, над дорожкой (`EditPage.tsx`), в том числе у сцены без модулей. Рассказчика в них нет:
+  ни из `unit.state`, ни из `scene.participants` (`chipHeroIds`).
+- Раскрытая строка: только название и поле; превью, счётчик строки и «+ негатив» скрыты.
+- `FullTextNotice compact` — одна строка: значок, короткий текст, «Пересобрать». В «Аудио» — прежняя.
+- Превью режется по измеренному месту (`Preview`, `cutPreview`): «…» встаёт вместо знака препинания перед ним.
+- Тесты: `QuickBlock.test.tsx`, `EditPage.layout.test.tsx`, `EditPage.fullText.test.tsx`; снимки EditPage обновлены, запросы
+  в них не изменились.
+
 ## 2026-12-13 — текст модуля и негатив в быстром блоке (ветка `feat/quick-text`)
 
 - Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §4, §11 П2, задача 7г (web). Backend не менялся.

@@ -425,8 +425,6 @@ exports[`fields > the same field changed on the server → the conflict note 1`]
   <button aria-expanded="true" class="quick-field__head" type="button">
     <span class="quick-field__label">
       "план"
-    <span class="quick-field__preview">
-      "Крупный"
     <span aria-label="Не сохранено" class="quick-field__dot" role="img" title="Не сохранено">
   <div class="quick-field__body">
     <div aria-label="план" class="shot-picker" data-draft-key="unit:ch-0/sc-1/iu0001|image.shot" role="group" tabindex="-1">
@@ -591,7 +589,7 @@ exports[`markup, desktop > button «audio» 1`] = `
       <div>
         "Текст озвучки правился вручную и отличается от текста модулей."
       <div class="full-text-notice__row">
-        <button class="btn btn--outlined" type="button">
+        <button aria-label="Пересобрать из модулей" class="btn btn--outlined" type="button">
           "Пересобрать из модулей"
 "
 `;
@@ -1018,6 +1016,23 @@ exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] =
       <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
+  <div class="frame-chips">
+    <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+      <button class="frame-chip" data-hero="yura" type="button">
+        <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+          <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+        <span class="frame-chip__name">
+          "Юра"
+      <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+        <span aria-hidden="true" class="frame-chip__mono">
+          "AN"
+        <span class="frame-chip__name">
+          "anna"
+    <button class="frame-chip frame-chip--place" data-location="park" type="button">
+      <span aria-hidden="true" class="frame-chip__icon">
+        "◎"
+      <span class="frame-chip__name">
+        "Парк"
   <div class="edit-panel edit-panel--timeline edit-panel--collapsed">
     <button aria-expanded="false" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
@@ -1051,12 +1066,13 @@ exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] =
         <div class="quick-field__body">
           <div class="edit-field">
             <textarea aria-label="текст" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|text" rows="4" :value="text 1">
-      <div class="full-text-notice" role="note">
-        <div>
-          "Текст озвучки правился вручную и отличается от текста модулей."
-        <div class="full-text-notice__row">
-          <button class="btn btn--outlined" type="button">
-            "Пересобрать из модулей"
+      <div class="full-text-notice full-text-notice--compact" role="note">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z">
+        <span class="full-text-notice__text" title="Текст озвучки правился вручную и отличается от текста модулей.">
+          "Текст озвучки правился вручную"
+        <button aria-label="Пересобрать из модулей" class="full-text-notice__link" type="button">
+          "Пересобрать"
       <div class="quick-field quick-field--open" data-field="image.prompt">
         <div class="quick-field__head quick-field__head--static">
           <span class="quick-field__label">
@@ -1103,23 +1119,6 @@ exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] =
               "Обстановка"
             <button aria-pressed="false" class="shot-option" data-shot="reaction" type="button">
               "Реакция"
-      <div class="frame-chips">
-        <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-          <button class="frame-chip" data-hero="yura" type="button">
-            <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-              <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
-            <span class="frame-chip__name">
-              "Юра"
-          <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-            <span aria-hidden="true" class="frame-chip__mono">
-              "AN"
-            <span class="frame-chip__name">
-              "anna"
-        <button class="frame-chip frame-chip--place" data-location="park" type="button">
-          <span aria-hidden="true" class="frame-chip__icon">
-            "◎"
-          <span class="frame-chip__name">
-            "Парк"
 "
 `;
 
@@ -1164,6 +1163,23 @@ exports[`markup, desktop > collapsed panels and expanded again > expanded 1`] = 
       <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
         <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
           <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
+  <div class="frame-chips">
+    <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+      <button class="frame-chip" data-hero="yura" type="button">
+        <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+          <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+        <span class="frame-chip__name">
+          "Юра"
+      <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+        <span aria-hidden="true" class="frame-chip__mono">
+          "AN"
+        <span class="frame-chip__name">
+          "anna"
+    <button class="frame-chip frame-chip--place" data-location="park" type="button">
+      <span aria-hidden="true" class="frame-chip__icon">
+        "◎"
+      <span class="frame-chip__name">
+        "Парк"
   <div class="edit-panel edit-panel--timeline">
     <button aria-expanded="true" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
@@ -1197,12 +1213,13 @@ exports[`markup, desktop > collapsed panels and expanded again > expanded 1`] = 
         <div class="quick-field__body">
           <div class="edit-field">
             <textarea aria-label="текст" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|text" rows="4" :value="text 1">
-      <div class="full-text-notice" role="note">
-        <div>
-          "Текст озвучки правился вручную и отличается от текста модулей."
-        <div class="full-text-notice__row">
-          <button class="btn btn--outlined" type="button">
-            "Пересобрать из модулей"
+      <div class="full-text-notice full-text-notice--compact" role="note">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z">
+        <span class="full-text-notice__text" title="Текст озвучки правился вручную и отличается от текста модулей.">
+          "Текст озвучки правился вручную"
+        <button aria-label="Пересобрать из модулей" class="full-text-notice__link" type="button">
+          "Пересобрать"
       <div class="quick-field quick-field--open" data-field="image.prompt">
         <div class="quick-field__head quick-field__head--static">
           <span class="quick-field__label">
@@ -1249,23 +1266,6 @@ exports[`markup, desktop > collapsed panels and expanded again > expanded 1`] = 
               "Обстановка"
             <button aria-pressed="false" class="shot-option" data-shot="reaction" type="button">
               "Реакция"
-      <div class="frame-chips">
-        <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-          <button class="frame-chip" data-hero="yura" type="button">
-            <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-              <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
-            <span class="frame-chip__name">
-              "Юра"
-          <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-            <span aria-hidden="true" class="frame-chip__mono">
-              "AN"
-            <span class="frame-chip__name">
-              "anna"
-        <button class="frame-chip frame-chip--place" data-location="park" type="button">
-          <span aria-hidden="true" class="frame-chip__icon">
-            "◎"
-          <span class="frame-chip__name">
-            "Парк"
 "
 `;
 
@@ -1561,6 +1561,23 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
         <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
           <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
             <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
+    <div class="frame-chips">
+      <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+        <button class="frame-chip" data-hero="yura" type="button">
+          <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+            <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+          <span class="frame-chip__name">
+            "Юра"
+        <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+          <span aria-hidden="true" class="frame-chip__mono">
+            "AN"
+          <span class="frame-chip__name">
+            "anna"
+      <button class="frame-chip frame-chip--place" data-location="park" type="button">
+        <span aria-hidden="true" class="frame-chip__icon">
+          "◎"
+        <span class="frame-chip__name">
+          "Парк"
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
@@ -1594,12 +1611,13 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
           <div class="quick-field__body">
             <div class="edit-field">
               <textarea aria-label="текст" class="edit-field__input edit-field__input--area" data-draft-key="unit:ch-0/sc-1/iu0001|text" rows="4" :value="text 1">
-        <div class="full-text-notice" role="note">
-          <div>
-            "Текст озвучки правился вручную и отличается от текста модулей."
-          <div class="full-text-notice__row">
-            <button class="btn btn--outlined" type="button">
-              "Пересобрать из модулей"
+        <div class="full-text-notice full-text-notice--compact" role="note">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z">
+          <span class="full-text-notice__text" title="Текст озвучки правился вручную и отличается от текста модулей.">
+            "Текст озвучки правился вручную"
+          <button aria-label="Пересобрать из модулей" class="full-text-notice__link" type="button">
+            "Пересобрать"
         <div class="quick-field quick-field--open" data-field="image.prompt">
           <div class="quick-field__head quick-field__head--static">
             <span class="quick-field__label">
@@ -1646,23 +1664,6 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
                 "Обстановка"
               <button aria-pressed="false" class="shot-option" data-shot="reaction" type="button">
                 "Реакция"
-        <div class="frame-chips">
-          <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-            <button class="frame-chip" data-hero="yura" type="button">
-              <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-                <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
-              <span class="frame-chip__name">
-                "Юра"
-            <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-              <span aria-hidden="true" class="frame-chip__mono">
-                "AN"
-              <span class="frame-chip__name">
-                "anna"
-          <button class="frame-chip frame-chip--place" data-location="park" type="button">
-            <span aria-hidden="true" class="frame-chip__icon">
-              "◎"
-            <span class="frame-chip__name">
-              "Парк"
   <section aria-label="Модуль" class="edit-inspector">
     <h2 class="edit-inspector__title">
       "Модуль"
@@ -2356,7 +2357,7 @@ exports[`markup, mobile > button «audio» 1`] = `
       <div>
         "Текст озвучки правился вручную и отличается от текста модулей."
       <div class="full-text-notice__row">
-        <button class="btn btn--outlined" type="button">
+        <button aria-label="Пересобрать из модулей" class="btn btn--outlined" type="button">
           "Пересобрать из модулей"
 "
 `;
@@ -2801,6 +2802,23 @@ exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = 
         <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
         <span class="edit-unit-card__kind" data-page-kind="part_title">
           "Титул части"
+  <div class="frame-chips">
+    <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+      <button class="frame-chip" data-hero="yura" type="button">
+        <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+          <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+        <span class="frame-chip__name">
+          "Юра"
+      <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+        <span aria-hidden="true" class="frame-chip__mono">
+          "AN"
+        <span class="frame-chip__name">
+          "anna"
+    <button class="frame-chip frame-chip--place" data-location="park" type="button">
+      <span aria-hidden="true" class="frame-chip__icon">
+        "◎"
+      <span class="frame-chip__name">
+        "Парк"
   <div class="edit-panel edit-panel--timeline edit-panel--collapsed">
     <button aria-expanded="false" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
@@ -2833,12 +2851,13 @@ exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = 
             "текст"
           <span class="quick-field__preview">
             "text 1"
-      <div class="full-text-notice" role="note">
-        <div>
-          "Текст озвучки правился вручную и отличается от текста модулей."
-        <div class="full-text-notice__row">
-          <button class="btn btn--outlined" type="button">
-            "Пересобрать из модулей"
+      <div class="full-text-notice full-text-notice--compact" role="note">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z">
+        <span class="full-text-notice__text" title="Текст озвучки правился вручную и отличается от текста модулей.">
+          "Текст озвучки правился вручную"
+        <button aria-label="Пересобрать из модулей" class="full-text-notice__link" type="button">
+          "Пересобрать"
       <div class="quick-field" data-field="image.prompt">
         <button aria-expanded="false" class="quick-field__head" type="button">
           <span class="quick-field__label">
@@ -2863,23 +2882,6 @@ exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = 
             "план"
           <span class="quick-field__preview">
             "Общий"
-      <div class="frame-chips">
-        <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-          <button class="frame-chip" data-hero="yura" type="button">
-            <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-              <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
-            <span class="frame-chip__name">
-              "Юра"
-          <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-            <span aria-hidden="true" class="frame-chip__mono">
-              "AN"
-            <span class="frame-chip__name">
-              "anna"
-        <button class="frame-chip frame-chip--place" data-location="park" type="button">
-          <span aria-hidden="true" class="frame-chip__icon">
-            "◎"
-          <span class="frame-chip__name">
-            "Парк"
 "
 `;
 
@@ -2912,6 +2914,23 @@ exports[`markup, mobile > collapsed panels and expanded again > expanded 1`] = `
         <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
         <span class="edit-unit-card__kind" data-page-kind="part_title">
           "Титул части"
+  <div class="frame-chips">
+    <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+      <button class="frame-chip" data-hero="yura" type="button">
+        <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+          <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+        <span class="frame-chip__name">
+          "Юра"
+      <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+        <span aria-hidden="true" class="frame-chip__mono">
+          "AN"
+        <span class="frame-chip__name">
+          "anna"
+    <button class="frame-chip frame-chip--place" data-location="park" type="button">
+      <span aria-hidden="true" class="frame-chip__icon">
+        "◎"
+      <span class="frame-chip__name">
+        "Парк"
   <div class="edit-panel edit-panel--timeline">
     <button aria-expanded="true" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
@@ -2944,12 +2963,13 @@ exports[`markup, mobile > collapsed panels and expanded again > expanded 1`] = `
             "текст"
           <span class="quick-field__preview">
             "text 1"
-      <div class="full-text-notice" role="note">
-        <div>
-          "Текст озвучки правился вручную и отличается от текста модулей."
-        <div class="full-text-notice__row">
-          <button class="btn btn--outlined" type="button">
-            "Пересобрать из модулей"
+      <div class="full-text-notice full-text-notice--compact" role="note">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z">
+        <span class="full-text-notice__text" title="Текст озвучки правился вручную и отличается от текста модулей.">
+          "Текст озвучки правился вручную"
+        <button aria-label="Пересобрать из модулей" class="full-text-notice__link" type="button">
+          "Пересобрать"
       <div class="quick-field" data-field="image.prompt">
         <button aria-expanded="false" class="quick-field__head" type="button">
           <span class="quick-field__label">
@@ -2974,23 +2994,6 @@ exports[`markup, mobile > collapsed panels and expanded again > expanded 1`] = `
             "план"
           <span class="quick-field__preview">
             "Общий"
-      <div class="frame-chips">
-        <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-          <button class="frame-chip" data-hero="yura" type="button">
-            <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-              <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
-            <span class="frame-chip__name">
-              "Юра"
-          <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-            <span aria-hidden="true" class="frame-chip__mono">
-              "AN"
-            <span class="frame-chip__name">
-              "anna"
-        <button class="frame-chip frame-chip--place" data-location="park" type="button">
-          <span aria-hidden="true" class="frame-chip__icon">
-            "◎"
-          <span class="frame-chip__name">
-            "Парк"
 "
 `;
 
@@ -3181,6 +3184,23 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
           <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
           <span class="edit-unit-card__kind" data-page-kind="part_title">
             "Титул части"
+    <div class="frame-chips">
+      <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+        <button class="frame-chip" data-hero="yura" type="button">
+          <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+            <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+          <span class="frame-chip__name">
+            "Юра"
+        <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+          <span aria-hidden="true" class="frame-chip__mono">
+            "AN"
+          <span class="frame-chip__name">
+            "anna"
+      <button class="frame-chip frame-chip--place" data-location="park" type="button">
+        <span aria-hidden="true" class="frame-chip__icon">
+          "◎"
+        <span class="frame-chip__name">
+          "Парк"
     <div class="edit-panel edit-panel--timeline">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
@@ -3213,12 +3233,13 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
               "текст"
             <span class="quick-field__preview">
               "text 1"
-        <div class="full-text-notice" role="note">
-          <div>
-            "Текст озвучки правился вручную и отличается от текста модулей."
-          <div class="full-text-notice__row">
-            <button class="btn btn--outlined" type="button">
-              "Пересобрать из модулей"
+        <div class="full-text-notice full-text-notice--compact" role="note">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z">
+          <span class="full-text-notice__text" title="Текст озвучки правился вручную и отличается от текста модулей.">
+            "Текст озвучки правился вручную"
+          <button aria-label="Пересобрать из модулей" class="full-text-notice__link" type="button">
+            "Пересобрать"
         <div class="quick-field" data-field="image.prompt">
           <button aria-expanded="false" class="quick-field__head" type="button">
             <span class="quick-field__label">
@@ -3243,23 +3264,6 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
               "план"
             <span class="quick-field__preview">
               "Общий"
-        <div class="frame-chips">
-          <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-            <button class="frame-chip" data-hero="yura" type="button">
-              <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-                <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
-              <span class="frame-chip__name">
-                "Юра"
-            <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-              <span aria-hidden="true" class="frame-chip__mono">
-                "AN"
-              <span class="frame-chip__name">
-                "anna"
-          <button class="frame-chip frame-chip--place" data-location="park" type="button">
-            <span aria-hidden="true" class="frame-chip__icon">
-              "◎"
-            <span class="frame-chip__name">
-              "Парк"
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Кадр" class="action-rail__group" role="group">

@@ -2,6 +2,7 @@
 // keeps a manual audio.full_text when the units change; here it says that the
 // two texts differ and offers to rebuild the voice text — only by this command.
 import { useState } from 'preact/hooks';
+import { IconWarning } from '../../app/icons';
 import { t } from '../../app/i18n';
 import { rebuildFullText } from '../../api/vbookApi';
 import type { BookScene } from '../../api/models';
@@ -20,7 +21,11 @@ function hasUnsavedText(chapterId: string, sceneId: string): boolean {
   });
 }
 
-export function FullTextNotice(props: { bookId: string; chapterId: string; scene: BookScene; onChanged: () => void }) {
+export function FullTextNotice(props: {
+  bookId: string; chapterId: string; scene: BookScene; onChanged: () => void;
+  /** One line: the quick block. */
+  compact?: boolean;
+}) {
   const { bookId, chapterId, scene } = props;
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,14 +47,23 @@ export function FullTextNotice(props: { bookId: string; chapterId: string; scene
     } finally { setBusy(false); }
   };
 
+  const button = (cls: string, text: string) => (
+    <button type="button" class={cls} aria-label={t('full_text_rebuild')} disabled={unsaved || saving.value || busy}
+      onClick={() => { setError(null); setConfirm(true); }}>{text}</button>
+  );
   return (
-    <div class="full-text-notice" role="note">
-      <div>{t('full_text_manual')}</div>
-      <div class="full-text-notice__row">
-        <button type="button" class="btn btn--outlined" disabled={unsaved || saving.value || busy}
-          onClick={() => { setError(null); setConfirm(true); }}>{t('full_text_rebuild')}</button>
-        {unsaved && <span class="full-text-notice__hint">{t('full_text_save_first')}</span>}
-      </div>
+    <div class={'full-text-notice' + (props.compact ? ' full-text-notice--compact' : '')} role="note">
+      {props.compact ? (<>
+        <IconWarning width={16} height={16} />
+        <span class="full-text-notice__text" title={t('full_text_manual')}>{t(unsaved ? 'full_text_save_first' : 'full_text_manual_short')}</span>
+        {button('full-text-notice__link', t('full_text_rebuild_short'))}
+      </>) : (<>
+        <div>{t('full_text_manual')}</div>
+        <div class="full-text-notice__row">
+          {button('btn btn--outlined', t('full_text_rebuild'))}
+          {unsaved && <span class="full-text-notice__hint">{t('full_text_save_first')}</span>}
+        </div>
+      </>)}
       {confirm && (
         <ConfirmDialog title={t('full_text_rebuild')} message={t('full_text_rebuild_confirm')} confirmText={t('full_text_rebuild')}
           busy={busy} error={error} onConfirm={() => void run()} onClose={() => setConfirm(false)} />

@@ -7,7 +7,8 @@
 // draftStore.ts). Which row is open is a state of the screen (editorPlace): a
 // jump from the unsaved list opens it too.
 import type { ComponentChildren, JSX } from 'preact';
-import type { BookData, BookPage, BookScene, BookUnit } from '../../../api/models';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import type { BookPage, BookScene, BookUnit } from '../../../api/models';
 import { t } from '../../../app/i18n';
 import { pageDraftOf } from '../../pages/pageFields';
 import { ConflictNote, fieldIssue } from '../DraftControls';
@@ -18,25 +19,41 @@ import { fieldLabel } from '../draftLabels';
 import { quickField, quickMore } from '../editorPlace';
 import { InputCard, draftKey } from '../fields/InputCard';
 import type { FieldForm } from '../fields/InputCard';
-import { FrameChips } from './FrameChips';
 import { ShotPicker } from './ShotPicker';
-import { shotLabel } from './quickModel';
+import { cutPreview, shotLabel } from './quickModel';
 
 export type QuickBlockTarget =
   | { kind: 'unit'; bookId: string; chapterId: string; scene: BookScene; unit: BookUnit }
   | { kind: 'page'; page: BookPage };
 
-export type FrameChipHandlers = {
-  book: BookData | null;
-  onOpenHero: (id: string) => void;
-  onOpenLocation: (id: string) => void;
-  onOpenProblem?: () => void;
-};
-
 /** The text for the collapsed row without empty lines: one line on the phone, up to two on a tablet (base.css). */
 const previewText = (text: string): string => text.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 
 const toggle = (field: string): void => { quickField.value = quickField.value === field ? null : field; };
+
+/** The preview cut to the room it has; the CSS clamp (base.css) says how many lines. */
+function Preview({ text }: { text: string | null }): JSX.Element {
+  const ref = useRef<HTMLSpanElement>(null);
+  const shown = text ?? t('quick_empty');
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    let width = -1;
+    const draw = (): void => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      el.textContent = cutPreview(shown, (s) => {
+        el.textContent = s;
+        return el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth;
+      });
+    };
+    draw();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(draw);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [shown]);
+  return <span ref={ref} class={'quick-field__preview' + (text === null ? ' quick-field__preview--empty' : '')} />;
+}
 
 /** A row: the name, a preview and the dot of unsaved edits; the editor under it. */
 function QuickRow({ target, field, expanded, preview, mark, counter, rowClass, children }: {
@@ -62,9 +79,12 @@ function QuickRow({ target, field, expanded, preview, mark, counter, rowClass, c
       {expanded ? <div class="quick-field__head quick-field__head--static">{label}{dot}</div> : (
         <button type="button" class="quick-field__head" aria-expanded={open} onClick={() => toggle(field)}>
           {label}
-          <span class={'quick-field__preview' + (preview === null ? ' quick-field__preview--empty' : '')}>{preview ?? t('quick_empty')}</span>
-          {mark && <span class="quick-field__mark">{mark}</span>}
-          {counter && <span class="quick-field__counter">{counter}</span>}
+          {/* Open: the input under it shows the text, its counter and the negative. */}
+          {!open && <>
+            <Preview text={preview} />
+            {mark && <span class="quick-field__mark">{mark}</span>}
+            {counter && <span class="quick-field__counter">{counter}</span>}
+          </>}
           {dot}
         </button>
       )}
@@ -149,11 +169,9 @@ export function PageMore({ form, page, expanded, children }: {
   );
 }
 
-export function QuickBlock({ target, form, chips, expanded = false, more, onChanged }: {
+export function QuickBlock({ target, form, expanded = false, more, onChanged }: {
   target: QuickBlockTarget;
   form: FieldForm;
-  /** The chips of the frame; absent — no chips (a page has none). */
-  chips?: FrameChipHandlers;
   /** Desktop: the fields are unfolded, «Ещё» of a page is elsewhere. */
   expanded?: boolean;
   /** The commands of the page under its «Ещё». */
@@ -182,21 +200,10 @@ export function QuickBlock({ target, form, chips, expanded = false, more, onChan
       <div class="quick-block">
         <QuickField key={draftKey(draftTarget, 'text')} form={form} target={draftTarget} field="text" server={readUnitField(unit, 'text')}
           expanded={expanded} area rowClass="quick-field--text" />
-        <FullTextNotice bookId={target.bookId} chapterId={chapterId} scene={scene} onChanged={onChanged ?? (() => {})} />
+        <FullTextNotice compact bookId={target.bookId} chapterId={chapterId} scene={scene} onChanged={onChanged ?? (() => {})} />
         {promptWithNegative('image.prompt')}
         {prompt('video.action')}
         <ShotField target={draftTarget} server={readUnitField(unit, 'image.shot')} expanded={expanded} />
-        {chips && (
-          <FrameChips
-            bookId={target.bookId}
-            book={chips.book}
-            scene={scene}
-            unit={unit}
-            onOpenHero={chips.onOpenHero}
-            onOpenLocation={chips.onOpenLocation}
-            onOpenProblem={chips.onOpenProblem}
-          />
-        )}
       </div>
     );
   }
