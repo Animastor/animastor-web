@@ -3,6 +3,13 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-13 — кнопка сворачивания карусели (ветка `feat/carousel-collapse`)
+
+- Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §7.1, задача 12б.
+- Карусель (< 1180px): кнопка «Свернуть» стоит отдельной строкой (28px) над карточками. Раньше она лежала на углу правой
+  карточки. В альбомной на планшете эта строка вычтена из высоты карусели. Десктоп не менялся.
+- Тест: `carouselAspect.test.tsx`.
+
 ## 2026-12-13 — планшет в альбомной и карусель (ветка `feat/landscape`)
 
 - Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §2, §4, §7.1, §7.4, задача 7д. Десктоп, Android, backend и тела

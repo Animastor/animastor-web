@@ -129,9 +129,17 @@ describe('the height of the carousel', () => {
     const max = (win: Window, box: Window) => sizes(win, box, null, null).max;
     expect(max({ w: 820, h: 1180 }, { w: 804, h: 0 })).toBe(472);
     expect(max({ w: 360, h: 740 }, { w: 344, h: 0 })).toBe(296);
-    expect(max({ w: 1024, h: 640 }, { w: 548, h: 385 })).toBe(385 - 152);
+    expect(max({ w: 1024, h: 640 }, { w: 548, h: 385 })).toBe(385 - 152 - 28);
     expect(max({ w: 1024, h: 640 }, { w: 548, h: 600 })).toBe(352);
     expect(max({ w: 1024, h: 420 }, { w: 548, h: 165 })).toBe(128); // low window: the column scrolls
+  });
+});
+
+describe('the collapse button', () => {
+  it.each(WINDOWS)('%s: stands above the cards and covers none of them', (_name, win, box) => {
+    const button = { ...rule('.edit-panel__collapse', win), ...rule('.edit-panel--carousel .edit-panel__collapse', win) };
+    const bottom = parseFloat(button.top) * 16 + px(button.height, {}, win, box);
+    expect(bottom).toBeLessThanOrEqual(px(rule('.edit-carousel', win)['margin-top'], rule('.edit-carousel', win), win, box));
   });
 });
 
@@ -178,8 +186,4 @@ describe('a card takes the proportions of its picture', () => {
     expect([ar(card(c, 'current')), card(c, 'current').classList.contains('edit-unit-card--aspect')]).toEqual(['', false]);
   });
 
-  it('«⋮» is under the collapse button of the carousel', () => {
-    const z = (selector: string) => Number(rule(selector, { w: 360, h: 740 })['z-index']);
-    expect(z('.edit-panel__collapse')).toBeGreaterThan(z('.card-menu'));
-  });
 });
