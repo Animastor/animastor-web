@@ -467,6 +467,9 @@ exports[`fields > typed participants change the limit of the look blocks at once
   <div class="bottom-sheet__head">
     <h2 class="bottom-sheet__title">
       "Сцена"
+    <button aria-haspopup="dialog" aria-label="Ошибка · Не сохранено: 1" class="draft-state draft-state--error" data-state="error" title="Ошибка · Не сохранено: 1" type="button">
+      <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+        <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z">
     <button aria-label="Закрыть" class="bottom-sheet__close" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -515,7 +518,7 @@ exports[`fields > typed participants change the limit of the look blocks at once
         <div class="edit-field">
           <label class="edit-field__label">
             "id персонажа"
-          <input class="edit-field__input" type="text" :value="anna">
+          <input class="edit-field__input" data-draft-part="look" type="text" :value="anna">
         <div class="edit-field">
           <label class="edit-field__label">
             "внешность"
@@ -563,13 +566,10 @@ exports[`fields > typed participants change the limit of the look blocks at once
         "эпоха"
       <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.epoch" type="text" :value="">
   <div class="bottom-sheet__foot">
-    <div class="edit-bottom">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--dirty" type="button">
-        "Не сохранено: 1"
-      <button class="edit-save" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
+    <div class="save-result">
+      <div class="save-result__errors" role="alert">
+        <div>
+          "Нет связи с сервером. Сохранено 0 из 1, остальные правки остались в черновике."
 "
 `;
 
@@ -608,13 +608,10 @@ exports[`markup, desktop > button «book» 1`] = `
         "Назад"
     <h2 class="book-screen__title" tabindex="-1">
       "Книга"
-    <div class="book-screen__draft">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="book-screen__body">
     <div class="edit-section">
       "id книги"
@@ -722,13 +719,10 @@ exports[`markup, desktop > button «heroes» 1`] = `
         "Назад"
     <h2 class="book-screen__title" tabindex="-1">
       "Герои"
-    <div class="book-screen__draft">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="book-screen__body">
     <div class="hero-grid-wrap">
       <div class="hero-grid">
@@ -805,13 +799,10 @@ exports[`markup, desktop > button «locations» 1`] = `
     <button aria-label="Добавить локацию" class="book-screen__add" title="Добавить локацию" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
-    <div class="book-screen__draft">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="book-screen__body">
     <div class="location-list">
       <button class="location-row" data-entity-id="park" type="button">
@@ -885,7 +876,7 @@ exports[`markup, desktop > button «scene» 1`] = `
         <div class="edit-field">
           <label class="edit-field__label">
             "id персонажа"
-          <input class="edit-field__input" type="text" :value="anna">
+          <input class="edit-field__input" data-draft-part="look" type="text" :value="anna">
         <div class="edit-field">
           <label class="edit-field__label">
             "внешность"
@@ -902,7 +893,7 @@ exports[`markup, desktop > button «scene» 1`] = `
         <div class="edit-field">
           <label class="edit-field__label">
             "id персонажа"
-          <input class="edit-field__input" type="text" :value="">
+          <input class="edit-field__input" data-draft-part="look" type="text" :value="">
         <div class="edit-field">
           <label class="edit-field__label">
             "внешность"
@@ -1444,12 +1435,10 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
       <button aria-label="Следующий модуль" class="edit-header__nav-btn" type="button">
         <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-header__save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Кадр" class="action-rail__group" role="group">
@@ -1685,12 +1674,10 @@ exports[`markup, desktop > the whole screen on the page pg-cover 1`] = `
       <button aria-label="Следующий модуль" class="edit-header__nav-btn" type="button">
         <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-header__save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
@@ -1840,12 +1827,10 @@ exports[`markup, desktop > the whole screen on the page pg-epi 1`] = `
       <button aria-label="Следующий модуль" class="edit-header__nav-btn" type="button">
         <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-header__save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
@@ -1975,12 +1960,10 @@ exports[`markup, desktop > the whole screen on the page pg-part 1`] = `
       <button aria-label="Следующий модуль" class="edit-header__nav-btn" type="button">
         <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-header__save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
@@ -2130,12 +2113,10 @@ exports[`markup, desktop > the whole screen on the page pg-pro 1`] = `
       <button aria-label="Следующий модуль" class="edit-header__nav-btn" type="button">
         <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
           <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-header__save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--vertical" data-orientation="vertical">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
@@ -2309,6 +2290,10 @@ exports[`markup, mobile > button «audio» 1`] = `
   <div class="bottom-sheet__head">
     <h2 class="bottom-sheet__title">
       "Аудио"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
     <button aria-label="Закрыть" class="bottom-sheet__close" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -2327,14 +2312,6 @@ exports[`markup, mobile > button «audio» 1`] = `
       <div class="full-text-notice__row">
         <button class="btn btn--outlined" type="button">
           "Пересобрать из модулей"
-  <div class="bottom-sheet__foot">
-    <div class="edit-bottom">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
 "
 `;
 
@@ -2350,13 +2327,10 @@ exports[`markup, mobile > button «book» 1`] = `
         "Назад"
     <h2 class="book-screen__title" tabindex="-1">
       "Книга"
-    <div class="book-screen__draft">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="book-screen__body">
     <div class="edit-section">
       "id книги"
@@ -2429,6 +2403,10 @@ exports[`markup, mobile > button «chapter» 1`] = `
   <div class="bottom-sheet__head">
     <h2 class="bottom-sheet__title">
       "Глава"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
     <button aria-label="Закрыть" class="bottom-sheet__close" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -2455,14 +2433,6 @@ exports[`markup, mobile > button «chapter» 1`] = `
         "Добавить главу"
       <button class="btn btn--outlined btn--danger" data-action="delete-chapter" type="button">
         "Удалить главу"
-  <div class="bottom-sheet__foot">
-    <div class="edit-bottom">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
 "
 `;
 
@@ -2478,13 +2448,10 @@ exports[`markup, mobile > button «heroes» 1`] = `
         "Назад"
     <h2 class="book-screen__title" tabindex="-1">
       "Герои"
-    <div class="book-screen__draft">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="book-screen__body">
     <div class="hero-grid-wrap">
       <div class="hero-grid">
@@ -2561,13 +2528,10 @@ exports[`markup, mobile > button «locations» 1`] = `
     <button aria-label="Добавить локацию" class="book-screen__add" title="Добавить локацию" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z">
-    <div class="book-screen__draft">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save book-screen__save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="book-screen__body">
     <div class="location-list">
       <button class="location-row" data-entity-id="park" type="button">
@@ -2599,6 +2563,10 @@ exports[`markup, mobile > button «scene» 1`] = `
   <div class="bottom-sheet__head">
     <h2 class="bottom-sheet__title">
       "Сцена"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
     <button aria-label="Закрыть" class="bottom-sheet__close" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -2647,7 +2615,7 @@ exports[`markup, mobile > button «scene» 1`] = `
         <div class="edit-field">
           <label class="edit-field__label">
             "id персонажа"
-          <input class="edit-field__input" type="text" :value="anna">
+          <input class="edit-field__input" data-draft-part="look" type="text" :value="anna">
         <div class="edit-field">
           <label class="edit-field__label">
             "внешность"
@@ -2664,7 +2632,7 @@ exports[`markup, mobile > button «scene» 1`] = `
         <div class="edit-field">
           <label class="edit-field__label">
             "id персонажа"
-          <input class="edit-field__input" type="text" :value="">
+          <input class="edit-field__input" data-draft-part="look" type="text" :value="">
         <div class="edit-field">
           <label class="edit-field__label">
             "внешность"
@@ -2711,14 +2679,6 @@ exports[`markup, mobile > button «scene» 1`] = `
       <label class="edit-field__label">
         "эпоха"
       <input class="edit-field__input" data-draft-key="scene:ch-0/sc-1|env.epoch" type="text" :value="">
-  <div class="bottom-sheet__foot">
-    <div class="edit-bottom">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
 "
 `;
 
@@ -2730,6 +2690,10 @@ exports[`markup, mobile > button «unit» 1`] = `
   <div class="bottom-sheet__head">
     <h2 class="bottom-sheet__title">
       "Модуль"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
     <button aria-label="Закрыть" class="bottom-sheet__close" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -2775,25 +2739,12 @@ exports[`markup, mobile > button «unit» 1`] = `
       <label class="edit-field__label">
         "негатив"
       <input class="edit-field__input" data-draft-key="unit:ch-0/sc-1/iu0001|image.negative" type="text" :value="people">
-  <div class="bottom-sheet__foot">
-    <div class="edit-bottom">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
 "
 `;
 
 exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = `
 "
 <div class="edit-preview">
-  <div class="edit-place">
-    <span class="edit-place__label">
-      "Пролог / Сцена 1 — Утро"
-    <span class="edit-place__units">
-      "Модуль 2/2"
   <div class="edit-panel edit-panel--carousel edit-panel--collapsed">
     <button aria-expanded="false" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
@@ -2886,11 +2837,6 @@ exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = 
 exports[`markup, mobile > collapsed panels and expanded again > expanded 1`] = `
 "
 <div class="edit-preview">
-  <div class="edit-place">
-    <span class="edit-place__label">
-      "Пролог / Сцена 1 — Утро"
-    <span class="edit-place__units">
-      "Модуль 2/2"
   <div class="edit-panel edit-panel--carousel">
     <button aria-expanded="true" class="edit-panel__strip" type="button">
       <span class="edit-panel__title">
@@ -3131,12 +3077,16 @@ exports[`markup, mobile > the pictures are missing: paper, icon, status > sc-3 1
 exports[`markup, mobile > the whole screen on a unit 1`] = `
 "
 <section class="page edit-page">
+  <div class="edit-place">
+    <span class="edit-place__label" title="Пролог / Сцена 1 — Утро">
+      "Пролог / Сцена 1 — Утро"
+    <span class="edit-place__units">
+      "Модуль 2/2"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-place">
-      <span class="edit-place__label">
-        "Пролог / Сцена 1 — Утро"
-      <span class="edit-place__units">
-        "Модуль 2/2"
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
@@ -3223,13 +3173,6 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
               "◎"
             <span class="frame-chip__name">
               "Парк"
-  <div class="edit-bottom">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Кадр" class="action-rail__group" role="group">
@@ -3291,10 +3234,14 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
 exports[`markup, mobile > the whole screen on the page pg-cover 1`] = `
 "
 <section class="page edit-page">
+  <div class="edit-place">
+    <span class="edit-place__label" title="Обложка">
+      "Обложка"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-place">
-      <span class="edit-place__label">
-        "Обложка"
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
@@ -3356,13 +3303,6 @@ exports[`markup, mobile > the whole screen on the page pg-cover 1`] = `
               "s"
         <button aria-expanded="false" class="quick-block__more" type="button">
           "Ещё"
-  <div class="edit-bottom">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
@@ -3393,10 +3333,14 @@ exports[`markup, mobile > the whole screen on the page pg-cover 1`] = `
 exports[`markup, mobile > the whole screen on the page pg-epi 1`] = `
 "
 <section class="page edit-page">
+  <div class="edit-place">
+    <span class="edit-place__label" title="Эпиграф: ЧАСТЬ ПЕРВАЯ">
+      "Эпиграф: ЧАСТЬ ПЕРВАЯ"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-place">
-      <span class="edit-place__label">
-        "Эпиграф: ЧАСТЬ ПЕРВАЯ"
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
@@ -3442,13 +3386,6 @@ exports[`markup, mobile > the whole screen on the page pg-epi 1`] = `
               "s"
         <button aria-expanded="false" class="quick-block__more" type="button">
           "Ещё"
-  <div class="edit-bottom">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
@@ -3479,10 +3416,14 @@ exports[`markup, mobile > the whole screen on the page pg-epi 1`] = `
 exports[`markup, mobile > the whole screen on the page pg-part 1`] = `
 "
 <section class="page edit-page">
+  <div class="edit-place">
+    <span class="edit-place__label" title="Титул: ЧАСТЬ ПЕРВАЯ">
+      "Титул: ЧАСТЬ ПЕРВАЯ"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-place">
-      <span class="edit-place__label">
-        "Титул: ЧАСТЬ ПЕРВАЯ"
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
@@ -3545,13 +3486,6 @@ exports[`markup, mobile > the whole screen on the page pg-part 1`] = `
               "s"
         <button aria-expanded="false" class="quick-block__more" type="button">
           "Ещё"
-  <div class="edit-bottom">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
@@ -3582,10 +3516,14 @@ exports[`markup, mobile > the whole screen on the page pg-part 1`] = `
 exports[`markup, mobile > the whole screen on the page pg-pro 1`] = `
 "
 <section class="page edit-page">
+  <div class="edit-place">
+    <span class="edit-place__label" title="Титул: Пролог">
+      "Титул: Пролог"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-place">
-      <span class="edit-place__label">
-        "Титул: Пролог"
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
@@ -3648,13 +3586,6 @@ exports[`markup, mobile > the whole screen on the page pg-pro 1`] = `
               "s"
         <button aria-expanded="false" class="quick-block__more" type="button">
           "Ещё"
-  <div class="edit-bottom">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">
@@ -3720,6 +3651,10 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
   <div class="bottom-sheet__head">
     <h2 class="bottom-sheet__title">
       "Аудио"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
     <button aria-label="Закрыть" class="bottom-sheet__close" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -3732,14 +3667,6 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
       <label class="edit-field__label">
         "полный текст"
       <input class="edit-field__input" data-draft-key="scene:ch-1/sc-3|audio.full_text" type="text" :value="">
-  <div class="bottom-sheet__foot">
-    <div class="edit-bottom">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
 "
 `;
 
@@ -3751,6 +3678,10 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
   <div class="bottom-sheet__head">
     <h2 class="bottom-sheet__title">
       "Глава"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
     <button aria-label="Закрыть" class="bottom-sheet__close" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -3774,14 +3705,6 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
         "Добавить главу"
       <button class="btn btn--outlined btn--danger" data-action="delete-chapter" type="button">
         "Удалить главу"
-  <div class="bottom-sheet__foot">
-    <div class="edit-bottom">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
 "
 `;
 
@@ -3804,6 +3727,10 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
   <div class="bottom-sheet__head">
     <h2 class="bottom-sheet__title">
       "Сцена"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
     <button aria-label="Закрыть" class="bottom-sheet__close" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -3837,7 +3764,7 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
         <div class="edit-field">
           <label class="edit-field__label">
             "id персонажа"
-          <input class="edit-field__input" type="text" :value="">
+          <input class="edit-field__input" data-draft-part="look" type="text" :value="">
         <div class="edit-field">
           <label class="edit-field__label">
             "внешность"
@@ -3884,14 +3811,6 @@ exports[`markup, sparse data and states > a scene without units, looks, particip
       <label class="edit-field__label">
         "эпоха"
       <input class="edit-field__input" data-draft-key="scene:ch-1/sc-3|env.epoch" type="text" :value="">
-  <div class="bottom-sheet__foot">
-    <div class="edit-bottom">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
 "
 `;
 
@@ -3903,6 +3822,10 @@ exports[`markup, sparse data and states > a unit without an id is read-only 1`] 
   <div class="bottom-sheet__head">
     <h2 class="bottom-sheet__title">
       "Модуль"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
     <button aria-label="Закрыть" class="bottom-sheet__close" type="button">
       <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z">
@@ -3948,14 +3871,6 @@ exports[`markup, sparse data and states > a unit without an id is read-only 1`] 
       <label class="edit-field__label">
         "негатив"
       <input class="edit-field__input" readonly="" type="text" :value="people">
-  <div class="bottom-sheet__foot">
-    <div class="edit-bottom">
-      <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-        "Сохранено"
-      <button class="edit-save" disabled="" type="button" :disabled>
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-        "Сохранить"
 "
 `;
 
@@ -3984,13 +3899,6 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
     <div class="edit-quick">
   <div class="edit-error">
     "Не удалось загрузить данные книги"
-  <div class="edit-bottom">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
 "
 `;
 
@@ -4017,13 +3925,6 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
                 <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
         <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
     <div class="edit-quick">
-  <div class="edit-bottom">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
   <div class="edit-empty">
     "Книга не загружена"
 "
@@ -4052,13 +3953,6 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
                 <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
         <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
     <div class="edit-quick">
-  <div class="edit-bottom">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
   <div class="edit-empty edit-empty--unsupported" data-testid="vbook-unsupported" role="alert">
     <strong>
       "Формат книги не поддерживается"
@@ -4301,10 +4195,14 @@ exports[`requests > opening the editor 1`] = `
 exports[`requests > opening with no position goes to the first element > screen 1`] = `
 "
 <section class="page edit-page">
+  <div class="edit-place">
+    <span class="edit-place__label" title="Обложка">
+      "Обложка"
+    <button aria-haspopup="dialog" aria-label="Сохранено" class="draft-state draft-state--saved" data-state="saved" disabled="" title="Сохранено" type="button" :disabled>
+      <svg aria-hidden="true" fill="none" height="22" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" stroke="currentColor" viewBox="0 0 24 24" width="22">
+        <circle cx="12" cy="12" r="9">
+        <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-place">
-      <span class="edit-place__label">
-        "Обложка"
     <div class="edit-panel edit-panel--carousel">
       <button aria-expanded="true" class="edit-panel__strip" type="button">
         <span class="edit-panel__title">
@@ -4366,13 +4264,6 @@ exports[`requests > opening with no position goes to the first element > screen 
               "s"
         <button aria-expanded="false" class="quick-block__more" type="button">
           "Ещё"
-  <div class="edit-bottom">
-    <button aria-haspopup="dialog" aria-live="polite" class="edit-header__state edit-header__state--saved" disabled="" type="button" :disabled>
-      "Сохранено"
-    <button class="edit-save" disabled="" type="button" :disabled>
-      <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-        <path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zM12 19c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM15 9H5V5h10v4z">
-      "Сохранить"
   <nav aria-label="Кнопки редактора" class="action-rail action-rail--horizontal" data-orientation="horizontal">
     <div class="action-rail__part">
       <div aria-label="Книга" class="action-rail__group" role="group">

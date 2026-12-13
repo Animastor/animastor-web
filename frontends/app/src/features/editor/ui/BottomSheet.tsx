@@ -25,11 +25,13 @@ const isSheetView = (view: unknown): view is SheetView =>
   && (view as { kind?: unknown }).kind === 'sheet'
   && typeof (view as { id?: unknown }).id === 'string';
 
-export function BottomSheet({ open, title, onClose, children, footer }: {
+export function BottomSheet({ open, title, onClose, children, status, footer }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: JSX.Element | JSX.Element[];
+  /** In the header, next to «✕». */
+  status?: JSX.Element;
   /** Stays under the scrolled content. */
   footer?: JSX.Element;
 }): JSX.Element | null {
@@ -123,6 +125,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: {
         </div>
         <div class="bottom-sheet__head">
           <h2 class="bottom-sheet__title">{title}</h2>
+          {status}
           <button type="button" class="bottom-sheet__close" aria-label={t('edit_close')} onClick={close}>
             <IconClose width={20} height={20} />
           </button>

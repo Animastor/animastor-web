@@ -20,7 +20,11 @@ export function ShotPicker({ value, onSelect, draftKey }: {
           class={'shot-option' + (o.value === value ? ' shot-option--on' : '') + (o.custom ? ' shot-option--custom' : '')}
           aria-pressed={o.value === value}
           data-shot={o.value}
-          onClick={() => onSelect(o.value)}
+          onClick={(e) => {
+            // Safari does not focus a clicked button; losing the focus saves the choice.
+            e.currentTarget.focus();
+            onSelect(o.value);
+          }}
         >{o.label}</button>
       ))}
     </div>

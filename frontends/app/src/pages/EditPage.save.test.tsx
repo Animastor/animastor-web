@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-// The editor screen over the one draft (EDITOR_LAYOUT_V2.md §6): one «Сохранить»
-// for every place, the unsaved list, a remount, and the timeline left alone.
+// The editor screen over the one draft (EDITOR_LAYOUT_V2.md §6): one save for
+// every place, the unsaved list, a remount, and the timeline left alone. What
+// starts a save — EditPage.autosave.test.tsx.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 
@@ -35,7 +36,7 @@ import { deleteJson } from '../api/client';
 import { clearPosition, navigateTo, position } from '../state/positionStore';
 import { editorPlaces } from '../features/editor/editorTestKit';
 import { tapeBook } from '../features/editor/tapeFixture';
-import { activateDraft, clearDraft, draftCount } from '../features/editor/draftStore';
+import { activateDraft, clearDraft, draftCount, setField } from '../features/editor/draftStore';
 import { openFrame, resetEditorPlace } from '../features/editor/editorPlace';
 
 const URL = '/book/b1/scene/ch-0/sc-1';
@@ -48,13 +49,12 @@ async function open() {
   await waitFor(() => expect(c.querySelector('.quick-block')).toBeTruthy());
   await settle();
   const places = editorPlaces(c, settle);
-  const save = async () => { await act(async () => { fireEvent.click(c.querySelector('.bottom-sheet .edit-save, .book-screen .edit-save') ?? c.querySelector('.edit-save')!); }); await settle(); };
-  const state = () => c.querySelector('.edit-header__state')!.textContent;
-  return { c, ...places, save, state, unmount };
+  return { c, ...places, unmount };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.patch.mockImplementation(async () => ({}));
   h.gets = [];
   installFakeHistory();
   activateDraft('b1'); clearDraft(); resetEditorPlace();
@@ -74,18 +74,21 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); clearPosition(); vi.unstubAllGlobals(); });
 
-describe('EditPage — one Save for the whole draft', () => {
-  it('one click sends every place: a request per target, changed fields only, one GET /book after them', async () => {
+describe('EditPage — one save for the whole draft', () => {
+  it('one save sends every place: a request per target, changed fields only, one GET /book after them', async () => {
     const e = await open();
     expect(e.state()).toBe('Сохранено');
-    await e.put('location:park|description', 'Пруд');
-    await e.put(`${SCENE}|audio.full_text`, 'Новый текст');
-    await e.put(`${SCENE}|scene_title`, 'Вечер'); await e.put(`${SCENE}|look_patch.anna.clothes`, 'no hat');
-    await e.put(`${UNIT}|image.shot`, 'close');
-    await e.put(`${CHAPTER}|title`, 'Начало');
+    // Without a trigger in between: closing a place would save its part alone.
+    act(() => {
+      setField('location:park', 'description', 'Пруд', 'Аллеи');
+      setField(SCENE, 'audio.full_text', 'Новый текст', 'Правка руками');
+      setField(SCENE, 'scene_title', 'Вечер', 'Утро'); setField(SCENE, 'look_patch.anna.clothes', 'no hat', 'a hat');
+      setField(UNIT, 'image.shot', 'close', 'wide');
+      setField(CHAPTER, 'title', 'Начало', 'Пролог');
+    });
     expect(e.state()).toBe('Не сохранено: 6');
     h.gets = [];
-    await e.save();
+    await e.ctrlS();
     expect(h.patch.mock.calls).toEqual([
       [URL, { fields: {}, title: 'Начало' }],
       [URL, { unit_id: 'iu0001', fields: { 'image.shot': 'close' } }],
@@ -97,7 +100,8 @@ describe('EditPage — one Save for the whole draft', () => {
     expect(e.state()).toBe('Сохранено');
   });
 
-  it('the edits survive units, places and a remount; typed back — nothing is unsaved', async () => {
+  it('edits that cannot be saved survive units, places and a remount; typed back — nothing is unsaved', async () => {
+    h.patch.mockRejectedValue(new TypeError('Failed to fetch'));
     const e = await open();
     await e.put(`${UNIT}|image.prompt`, 'a pond');
     await act(async () => { navigateTo({ unitIndex: 0 }); });
@@ -113,16 +117,15 @@ describe('EditPage — one Save for the whole draft', () => {
     await again.close();
     await again.put(`${UNIT}|image.prompt`, 'a park');
     expect(again.state()).toBe('Сохранено');
-    expect(h.patch).not.toHaveBeenCalled();
   });
 
-  it('the timeline is not reloaded by Save, but is by a finished generation', async () => {
+  it('the timeline is not reloaded by a save, but is by a finished generation', async () => {
     const e = await open();
     const waves = () => h.gets.filter((p) => p.includes('/waveform')).length;
     const before = waves();
     expect(before).toBeGreaterThan(0);
     await e.put(`${UNIT}|text`, 'Другой');
-    await e.save();
+    await e.leave(`${UNIT}|text`);
     expect(h.patch).toHaveBeenCalledTimes(1);
     expect(waves()).toBe(before);
     await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); });
@@ -131,10 +134,11 @@ describe('EditPage — one Save for the whole draft', () => {
   });
 
   it('a tap on «Не сохранено: N» lists target → field and opens the place', async () => {
+    h.patch.mockRejectedValue(new TypeError('Failed to fetch'));
     const e = await open();
     await e.put(`${UNIT}|image.shot`, 'close');
     await e.put('location:cafe|name', 'Чайная');
-    await act(async () => { fireEvent.click(e.c.querySelector('.edit-header__state')!); });
+    await act(async () => { fireEvent.click(e.c.querySelector('.draft-state')!); });
     expect([...e.c.querySelectorAll('.draft-list__title')].map((x) => x.textContent)).toEqual(['Пролог · Утро · Модуль 2', 'Локация · Кафе']);
     await act(async () => { navigateTo({ chapterId: 'ch-1', sceneId: 'sc-2', unitIndex: 0 }); });
     await settle();
@@ -145,17 +149,15 @@ describe('EditPage — one Save for the whole draft', () => {
     expect((document.activeElement as HTMLElement).dataset.draftKey).toBe(`${UNIT}|image.shot`);
   });
 
-  it('a check that fails sends nothing and opens the field', async () => {
+  it('Ctrl/Cmd+S opens the field that was held back; the rest is sent', async () => {
     const e = await open();
-    await e.put(`${UNIT}|image.shot`, 'close');
-    await e.put(`${CHAPTER}|title`, ' ');
-    await e.close();
-    await e.save();
-    expect(h.patch).not.toHaveBeenCalled();
+    act(() => { setField(UNIT, 'image.shot', 'close', 'wide'); setField(CHAPTER, 'title', ' ', 'Пролог'); });
+    await e.ctrlS();
+    expect(h.patch.mock.calls).toEqual([[URL, { unit_id: 'iu0001', fields: { 'image.shot': 'close' } }]]);
     expect(e.sheet()!.querySelector('.bottom-sheet__title')!.textContent).toBe('Глава');
     expect((document.activeElement as HTMLElement).dataset.draftKey).toBe(`${CHAPTER}|title`);
     expect(e.c.querySelector('.save-result')!.textContent).toContain('название главы не может быть пустым');
-    expect(e.state()).toBe('Ошибка · Не сохранено: 2');
+    expect(e.state()).toBe('Ошибка · Не сохранено: 1');
   });
 
   it('a look block without a hero id stays in the draft and asks for the hero', async () => {
@@ -163,22 +165,20 @@ describe('EditPage — one Save for the whole draft', () => {
     await e.press('scene');
     const free = () => [...e.c.querySelectorAll('.edit-card--override')].pop()!;
     await act(async () => { fireEvent.input(free().querySelector('textarea')!, { target: { value: 'pale' } }); });
-    await e.save();
+    await e.leave();
     expect(h.patch).not.toHaveBeenCalled();
     expect(e.c.querySelector('.save-result')!.textContent).toContain('укажите id персонажа');
     for (const id of ['y', 'yu', 'yur', 'yura']) {
       await act(async () => { fireEvent.input(free().querySelector('input')!, { target: { value: id } }); });
     }
     expect(draftCount.value).toBe(1);
-    await e.save();
+    await e.leave();
     expect(h.patch.mock.calls).toEqual([[URL, { fields: { 'look_patch.yura.appearance': 'pale' } }]]);
   });
 
   it('deleting an element says that its edits go too, and drops them', async () => {
     const e = await open();
-    await e.put(`${UNIT}|image.shot`, 'close');
-    await e.put('location:cafe|name', 'Чайная');
-    await e.close();
+    act(() => { setField(UNIT, 'image.shot', 'close', 'wide'); setField('location:cafe', 'name', 'Чайная', 'Кафе'); });
     await e.click(e.c.querySelector('.card-menu__button'));
     await e.click(e.c.querySelector('[data-action="delete-unit"]'));
     const modal = document.querySelector('.modal')!;

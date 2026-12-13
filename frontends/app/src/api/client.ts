@@ -253,7 +253,11 @@ export async function putJson<T>(path: string, body: unknown): Promise<T> {
   return request<T>(path, { method: 'PUT', body: JSON.stringify(body) });
 }
 export async function patchJson<T>(path: string, body: unknown): Promise<T> {
-  return request<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
+  const text = JSON.stringify(body);
+  // An edit sent while the page is hidden or closes must still arrive. The
+  // browser refuses `keepalive` bodies over 64 KB: those go as usual.
+  const keepalive = new TextEncoder().encode(text).length <= 60_000;
+  return request<T>(path, { method: 'PATCH', body: text, ...(keepalive ? { keepalive } : {}) });
 }
 export async function deleteJson<T>(path: string): Promise<T> { return request<T>(path, { method: 'DELETE' }); }
 // DELETE with a JSON body (SH-2: DELETE /workers/:id/share/users { username }).

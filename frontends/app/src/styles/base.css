@@ -354,8 +354,7 @@ button { font: inherit; color: inherit; }
 }
 .desktop-main .edit-page > .action-rail { grid-area: rail; overflow-y: auto; padding: 0 0.25rem 0 0; }
 /* Desktop editor header — breadcrumb left, unit count, prev/next, save state,
-   persistent Save (plan §5.1/§5.2). Text + colour for the state, never colour
-   alone; the mobile position bar is superseded on desktop. */
+   (plan §5.1/§5.2); the mobile position bar is superseded on desktop. */
 .desktop-main .edit-header {
   grid-area: header;
   margin-bottom: 0.625rem;
@@ -404,41 +403,26 @@ button { font: inherit; color: inherit; }
 }
 .desktop-main .edit-header__nav-btn:hover { background: var(--surface-2); }
 .desktop-main .edit-header__nav-btn:disabled { opacity: 0.4; cursor: default; }
-/* Draft state (EDITOR_LAYOUT_V2.md §6.4) — desktop header and mobile save row */
-.edit-header__state {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  border: 1px solid var(--outline-2);
-  cursor: pointer;
+/* Draft state (EDITOR_LAYOUT_V2.md §6.4): a shape of its own per state, the
+   colour only repeats it. Desktop header, place line, sheet, book screens. */
+.draft-state {
+  position: relative; flex-shrink: 0;
+  width: 2.25rem; height: 2.25rem; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius-pill);
+  background: transparent; cursor: pointer;
 }
-.edit-header__state:disabled { cursor: default; }
-.edit-header__state--saved { color: var(--success); }
-.edit-header__state--dirty { color: var(--accent); }
-.edit-header__state--busy { color: var(--text-2); }
-.edit-header__state--error { color: var(--error); }
-.desktop-main .edit-header__save {
-  flex-shrink: 0;
-  height: 2.5rem; /* 40px — plan §11 primary action target */
-  padding: 0 1rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  border: 0;
-  border-radius: 1rem;
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-.desktop-main .edit-header__save:hover { background: var(--primary-pressed); }
-.desktop-main .edit-header__save:disabled { opacity: 0.5; cursor: default; }
+/* a 44px target without a taller line */
+.draft-state::after { content: ''; position: absolute; inset: -0.25rem; }
+.draft-state:hover:not(:disabled) { background: var(--surface-2); }
+.draft-state:disabled { cursor: default; }
+.draft-state--saved { color: var(--success); }
+.draft-state--dirty { color: var(--accent); }
+.draft-state--busy { color: var(--text-2); }
+.draft-state--error { color: var(--error); }
+.draft-state--busy svg { animation: draft-busy 0.9s linear infinite; }
+@keyframes draft-busy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .draft-state--busy svg { animation: none; } }
 /* Simple confirm-dialog warning block — the notice panel used by the
    Settings "Удалить сториборд / визуальную книгу" dialogs (surface-2 panel,
    dashed outline), ported to every title+warning+buttons confirm dialog:
@@ -2117,7 +2101,7 @@ button { font: inherit; color: inherit; }
 
 /* ── BottomSheet — phone sheet of the editor (EDITOR_LAYOUT_V2.md §7.1) ── */
 .bottom-sheet-backdrop {
-  position: fixed; inset: 0 0 var(--keyboard, 0px); z-index: 90; /* over the screens (80), under the dialogs (100) */
+  position: fixed; inset: var(--view-top, 0px) 0 var(--keyboard, 0px); z-index: 90; /* over the screens (80), under the dialogs (100) */
   background: var(--scrim);
   display: flex; align-items: flex-end; justify-content: center;
 }
@@ -2613,9 +2597,9 @@ button { font: inherit; color: inherit; }
   background: var(--surface); /* ?attr/colorSurface */
   position: relative;
 }
-/* The phone (EDITOR_LAYOUT_V2.md §2): one scrolled column between the app bar
-   and «Сохранить»; on a tablet it is limited and centred (§7.1). With the
-   keyboard open «Сохранить» stands right above it (--keyboard: useKeyboardOpen;
+/* The phone (EDITOR_LAYOUT_V2.md §2): one scrolled column between the place
+   line and the rail; on a tablet it is limited and centred (§7.1). With the
+   keyboard open the column ends right above it (--keyboard: useKeyboardOpen;
    the app bar below is already covered). */
 .app-content > .edit-page {
   padding-bottom: max(0.25rem, calc(var(--keyboard, 0px) - var(--tabbar-h) - var(--safe-bottom)));
@@ -2626,7 +2610,17 @@ button { font: inherit; color: inherit; }
   overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
 .edit-preview > * { flex-shrink: 0; width: 100%; max-width: 42rem; margin-inline: auto; }
-.edit-place { display: flex; align-items: baseline; gap: 0.75rem; padding: 0 0.5rem; font-size: 0.8125rem; color: var(--accent); }
+/* Pinned above the column. The keyboard may push the page up (--view-top): the
+   line goes down by as much as it would be hidden (3.25rem — the app bar over it). */
+.edit-place {
+  flex-shrink: 0; width: 100%; max-width: 42rem; margin-inline: auto;
+  display: flex; align-items: center; gap: 0.5rem; padding: 0 0.25rem 0 0.5rem;
+  font-size: 0.8125rem; color: var(--accent);
+  position: relative; top: max(0px, calc(var(--view-top, 0px) - 3.25rem - var(--safe-top)));
+  background: var(--surface);
+}
+/* Only then over the column: a stacking context would trap the unsaved list. */
+:root[data-keyboard] :is(.edit-place, .book-screen__head) { z-index: 5; }
 .edit-place__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .edit-place__units { flex-shrink: 0; font-size: 0.75rem; }
 .edit-quick { padding: 0 0.5rem 0.5rem; }
@@ -2931,6 +2925,8 @@ button { font: inherit; color: inherit; }
   outline: none;
 }
 .edit-field__input:focus { border-color: var(--accent); }
+/* held back by the last save (§6.2) */
+.edit-field__input[aria-invalid] { border-color: var(--error); box-shadow: 0 0 0 1px var(--error); }
 .edit-field__input[readonly] {
   color: var(--text-2);
   background: var(--surface-2);
@@ -3017,38 +3013,11 @@ button { font: inherit; color: inherit; }
   text-align: center;
 }
 
-/* Bottom save row (MaterialButton 48dp, radius 18dp, primary) */
-.edit-bottom {
-  width: 100%; max-width: 42rem; margin-inline: auto;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.125rem 0.5rem 0;
-}
-.edit-bottom .edit-header__state { min-height: 3rem; padding: 0 0.75rem; max-width: 50%; }
-.edit-save {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 3rem; /* 48dp */
-  display: inline-flex; align-items: center; justify-content: center;
-  gap: 0.5rem;
-  border: 0;
-  border-radius: 1.125rem; /* 18dp */
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: 0.9375rem; /* 15sp */
-  font-weight: 500;
-  cursor: pointer;
-}
-.edit-save:active { background: var(--primary-pressed); }
-.edit-save:disabled { cursor: default; opacity: 0.5; }
-
 /* Full-screen views of the whole book (EDITOR_LAYOUT_V2.md §8): on the phone
    over the app bars, on desktop over the editor workspace only. The editor below
    keeps its layout but is neither seen nor reachable by keyboard. */
 .edit-page--covered { overflow: hidden; }
-.edit-page--covered > :is(.edit-header, .edit-preview, .edit-inspector, .edit-bottom, .action-rail, .edit-empty) { visibility: hidden; }
+.edit-page--covered > :is(.edit-header, .edit-place, .edit-preview, .edit-inspector, .action-rail, .edit-empty) { visibility: hidden; }
 .book-screen {
   position: fixed; inset: 0; z-index: 80; /* over the app bars, under the dialogs (100) */
   display: flex; flex-direction: column;
@@ -3062,6 +3031,7 @@ button { font: inherit; color: inherit; }
   padding: 0.5rem 0.75rem;
   background: var(--nav-scene-bg);
   border-bottom: 1px solid var(--outline-2);
+  position: relative; top: var(--view-top, 0px); /* stays in sight over the keyboard */
 }
 .book-screen__back {
   display: inline-flex; align-items: center; gap: 0.125rem; height: 2.75rem; padding: 0 0.625rem 0 0.25rem;
@@ -3081,9 +3051,6 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--outline); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--accent); cursor: pointer;
 }
-.book-screen__draft { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-left: auto; }
-.book-screen__draft .edit-header__state { min-height: 2.75rem; padding: 0 0.75rem; }
-.book-screen__save { flex: 0 0 auto; height: 2.75rem; padding: 0 1rem; font-size: 0.875rem; }
 .book-screen__body {
   position: relative; flex: 1; min-height: 0; overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -3796,6 +3763,7 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--outline-2); border-radius: var(--radius-md);
   background: var(--surface); overflow: hidden;
 }
+.quick-field--issue { border-color: var(--error); }
 .quick-field__head {
   display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.75rem;
   padding: 0.5rem 0.75rem; border: 0; background: transparent; color: var(--text);

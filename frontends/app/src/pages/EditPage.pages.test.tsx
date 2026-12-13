@@ -65,7 +65,7 @@ describe('EditPage on a page position', () => {
     expect(c.textContent).not.toContain('Пересобрать титул');
     await editorPlaces(c).click(c.querySelector('.quick-block__more'));
     expect(c.textContent).toContain('Пересобрать титул');
-    expect(c.querySelector('.edit-bottom .edit-save')).toBeTruthy();
+    expect(c.querySelector('.edit-place .draft-state')!.getAttribute('aria-label')).toBe('Сохранено');
   });
 
   it('«Не сгенерировано» when the page has no picture; the zoom opens the same file', async () => {
@@ -171,20 +171,17 @@ describe('EditPage desktop', () => {
     expect(h.seek).toHaveBeenLastCalledWith('_pages', 'pg-epi', 0, null);
   });
 
-  it('leaving a page with unsaved edits asks nothing; they wait in the draft and one Save sends them', async () => {
+  it('leaving a page with unsaved edits asks nothing and saves them', async () => {
     h.desktop = true;
     const c = await open('_pages', 'pg-pro');
     await waitFor(() => expect(c.querySelector('.quick-block--page')).toBeTruthy());
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     await act(async () => { fireEvent.input(c.querySelector('.quick-block--page textarea')!, { target: { value: 'Новый титул' } }); });
-    expect(c.querySelector('.edit-header__state')!.textContent).toBe('Не сохранено: 1');
+    expect(c.querySelector('.draft-state')!.getAttribute('aria-label')).toBe('Не сохранено: 1');
     await act(async () => { fireEvent.keyDown(window.document.body, { key: 'ArrowRight' }); });
     expect(position.value.sceneId).toBe('sc-1');
     expect(c.querySelector('.modal')).toBeNull();
-    await act(async () => {
-      fireEvent.keyDown(window, { code: 'KeyS', ctrlKey: true });
-      await new Promise((r) => setTimeout(r, 20));
-    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(h.patchPage.mock.calls).toEqual([['b1', 'pg-pro', { text: 'Новый титул' }]]);
   });
 });

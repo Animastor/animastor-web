@@ -73,14 +73,13 @@ async function open(chapterId = 'ch-0', sceneId = 'sc-1', unitIndex = 1) {
     browser: async (delta: number) => { history.go(delta); await settle(); },
     at: (key: string) => q<HTMLInputElement>(`[data-draft-key="${key}"]`),
     type: (key: string, value: string) => act(async () => { fireEvent.input(q(`[data-draft-key="${key}"]`), { target: { value } }); }),
-    state: () => q('.book-screen .edit-header__state').textContent,
-    save: () => click('.book-screen__save'),
     click,
   };
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.patch.mockImplementation(async () => ({}));
   h.desktop = false;
   hist = installFakeHistory();
   activateDraft('b1'); clearDraft(); resetEditorPlace();
@@ -179,6 +178,7 @@ describe('history', () => {
   });
 
   it('the layer survives a change of the shell (the page is mounted again)', async () => {
+    h.patch.mockRejectedValue(new TypeError('Failed to fetch'));
     let e = await open();
     await e.tab(HEROES);
     await e.entity('yura');
@@ -186,7 +186,7 @@ describe('history', () => {
     e.unmount();
     h.desktop = true;
     e = await open();
-    expect([e.screen(), e.title(), e.state()]).toEqual(['hero', 'Георгий', 'Не сохранено: 1']);
+    expect([e.screen(), e.title(), e.state()]).toEqual(['hero', 'Георгий', 'Ошибка · Не сохранено: 1']);
     await e.click('.book-screen__back');
     expect(e.screen()).toBe('heroes');
   });
@@ -241,22 +241,23 @@ describe('history', () => {
 });
 
 describe('one draft', () => {
-  it('edits of the layers and of the unit are one draft, saved by the button of the layer', async () => {
+  it('closing a layer saves what was typed in it; the card of a hero — when the field is left', async () => {
     const e = await open();
-    await e.put('unit:ch-0/sc-1/iu0001|text', 'Другой'); await e.close();
+    await e.put('unit:ch-0/sc-1/iu0001|text', 'Другой'); await e.close(); await settle();
+    expect(e.state()).toBe('Сохранено');
     await e.tab(GLOBAL);
     await e.type('book|author', 'Автор');
-    expect(e.state()).toBe('Не сохранено: 2');
+    expect([e.state(), h.patch.mock.calls.length]).toEqual(['Не сохранено: 1', 1]);
     await e.click('.book-screen__back');
     await e.tab(LOCATIONS); await e.entity('park');
     await e.type('location:park|description', 'Пруд');
     await e.click('.book-screen__back'); await e.click('.book-screen__back');
     await e.tab(HEROES); await e.entity('yura');
     await e.type('hero:yura|name', 'Георгий');
-    expect([e.title(), e.state()]).toEqual(['Георгий', 'Не сохранено: 4']);
-    await e.save();
+    expect([e.title(), e.state()]).toEqual(['Георгий', 'Не сохранено: 1']);
+    await e.leave('hero:yura|name');
     expect(h.patch.mock.calls.map((c) => c[0])).toEqual([
-      '/book/b1/metadata', '/book/b1/scene/ch-0/sc-1', '/book/b1/locations/park', '/book/b1/heroes/yura',
+      '/book/b1/scene/ch-0/sc-1', '/book/b1/metadata', '/book/b1/locations/park', '/book/b1/heroes/yura',
     ]);
     expect(draftCount.value).toBe(0);
     expect([e.screen(), e.state()]).toEqual(['hero', 'Сохранено']);
@@ -270,7 +271,7 @@ describe('one draft', () => {
       Object.assign((h.book as { heroes: Array<Record<string, unknown>> }).heroes[0] = structuredClone(yura) as never, { rev: 'fresh', notes: 'чужое' });
       throw new (ApiError as unknown as new (s: number, m: string, b: unknown) => Error)(409, 'conflict', { error: 'rev_conflict' });
     });
-    await e.save();
+    await e.leave('hero:yura|name');
     expect(e.screen()).toBe('hero');
     expect(e.q('.book-screen .save-result').textContent).toContain('Юра');
     expect(e.q('.hero-sheet .draft-conflict').textContent).toContain('Героя изменили в другом месте');
@@ -282,13 +283,14 @@ describe('one draft', () => {
   });
 
   it('the unsaved list jumps between the layers and the editor, with the focus in the field', async () => {
+    h.patch.mockRejectedValue(new TypeError('Failed to fetch'));
     const e = await open();
     await e.put('unit:ch-0/sc-1/iu0001|text', 'Другой'); await e.close();
     await e.tab(LOCATIONS); await e.entity('park');
     await e.type('location:park|name', 'Сад');
     await e.click('.book-screen__back'); await e.click('.book-screen__back');
     await act(async () => { openHero('yura'); }); await settle();
-    const jump = async (n: number) => { await e.click('.book-screen .edit-header__state'); await e.click(e.c.querySelectorAll('.draft-list__field')[n]); };
+    const jump = async (n: number) => { await e.click('.book-screen .draft-state'); await e.click(e.c.querySelectorAll('.draft-list__field')[n]); };
     const focused = () => (document.activeElement as HTMLElement).dataset.draftKey;
     await jump(1);
     expect([e.screen(), focused(), hist.entries.length]).toEqual(['location', 'location:park|name', 3]);
@@ -297,11 +299,12 @@ describe('one draft', () => {
   });
 
   it('a jump to a hero from a page does not move the position', async () => {
+    h.patch.mockRejectedValue(new TypeError('Failed to fetch'));
     const e = await open('_pages', 'pg-cover', 0);
     await act(async () => { openHero('yura'); }); await settle();
     await e.type('hero:yura|name', 'Георгий');
     await e.click('.book-screen__back');
-    await e.click('.edit-bottom .edit-header__state');
+    await e.click('.edit-place .draft-state');
     await e.click('.draft-list__field');
     expect([e.screen(), position.value.sceneId]).toEqual(['hero', 'pg-cover']);
   });

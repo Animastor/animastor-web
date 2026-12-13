@@ -26,7 +26,7 @@ vi.mock('../api/client', () => ({
     if (p.includes('/timings')) return { units: [], total_duration_ms: 0 };
     return {};
   }),
-  postJson: h.post, postJsonLong: h.post, patchJson: vi.fn(async () => ({})), putJson: vi.fn(async () => ({ units: [] })),
+  postJson: h.post, postJsonLong: h.post, patchJson: vi.fn(async () => { throw new TypeError('Failed to fetch'); }), putJson: vi.fn(async () => ({ units: [] })),
   deleteJson: h.del, deleteJsonBody: h.del, postForm: vi.fn(),
 }));
 

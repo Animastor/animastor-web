@@ -9,7 +9,7 @@ import type { BookScene } from '../../api/models';
 import { t, tf } from '../../app/i18n';
 import { HERO_ID_RE } from '../heroes/heroModel';
 import { LOOK_PATCH_FIELDS, NO_HERO_PREFIX, lookPatchText } from '../heroes/sceneLooks';
-import { ConflictNote } from './DraftControls';
+import { ConflictNote, issueProps } from './DraftControls';
 import { parseLookPatchKey } from './draftFields';
 import { fieldLabel } from './draftLabels';
 import { draftEntries, fieldValue, setField } from './draftStore';
@@ -67,7 +67,7 @@ export function SceneLookPatch({ target, scene, limit }: { target: string; scene
         <div class="edit-card edit-card--override" key={i}>
           <div class="edit-field">
             <label class="edit-field__label">{t('field_character_id')}</label>
-            <input class="edit-field__input" type="text" value={row.text}
+            <input class="edit-field__input" type="text" data-draft-part="look" value={row.text}
               onInput={(e) => rename(i, (e.target as HTMLInputElement).value)} />
           </div>
           {LOOK_PATCH_FIELDS.map((f) => {
@@ -75,7 +75,7 @@ export function SceneLookPatch({ target, scene, limit }: { target: string; scene
             return (
               <div class="edit-field" key={f}>
                 <label class="edit-field__label">{fieldLabel(target, `${LOOK_PATCH_PREFIX}${NO_HERO_PREFIX}.${f}`)}</label>
-                <textarea class="edit-field__input edit-field__input--area" rows={3} data-draft-key={`${target}|${key}`} value={valueOf(row.id, f)}
+                <textarea class="edit-field__input edit-field__input--area" rows={3} data-draft-key={`${target}|${key}`} value={valueOf(row.id, f)} {...issueProps(target, key)}
                   onInput={(e) => {
                     setRows(shown);
                     set(row.id, f, (e.target as HTMLTextAreaElement).value);

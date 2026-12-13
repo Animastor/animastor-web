@@ -10,8 +10,8 @@
 //    the hero card, edit ONE draft of the whole book (draftStore,
 //    EDITOR_LAYOUT_V2.md §6): it survives units, places, routes and a reload;
 //  - hooks/ — useEditorBook (reading and following the book), useTapeNavigation
-//    (the position on the editor tape), useTimeline, useDraftSave (ONE
-//    «Сохранить»: a request per target, changed fields only, one GET /book),
+//    (the position on the editor tape), useTimeline, useDraftSave (there is no
+//    «Сохранить»: leaving a field, a unit or a place saves the draft, §6.5),
 //    useEntityDialogs (add / delete), usePanels, useKeyboard, useImageZoom;
 //  - EditorRail + frames.ts — the buttons: of the frame (a sheet on the phone,
 //    the inspector on desktop; FramePanel) and of the book (full screens);
@@ -26,7 +26,7 @@ import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from
 import { PAGES_CHAPTER } from '../api/models';
 import { useDesktopShell } from '../app/desktop';
 import { t } from '../app/i18n';
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconSave } from '../app/icons';
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp } from '../app/icons';
 import { BookScreenLayer } from '../features/editor/BookScreenLayer';
 import { bookScreen, closeBookScreens, openHero, openLocation, returnFocus, sheetOpen } from '../features/editor/bookScreen';
 import { CardMenu } from '../features/editor/carousel/CardMenu';
@@ -34,9 +34,7 @@ import type { CardMenuItem } from '../features/editor/carousel/CardMenu';
 import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { ZoomDialog } from '../features/editor/carousel/ZoomDialog';
-import { DraftStatus, SaveResult } from '../features/editor/DraftControls';
-import { saving } from '../features/editor/draftSave';
-import { draftCount } from '../features/editor/draftStore';
+import { DraftStatus, SaveResult, hasSaveResult } from '../features/editor/DraftControls';
 import { EditorDialogs } from '../features/editor/EditorDialogs';
 import { findChapter, findScene } from '../features/editor/draftFields';
 import { openFrame } from '../features/editor/editorPlace';
@@ -76,7 +74,6 @@ export function EditPage(props: { path?: string }) {
   } = useEditorBook(resetTimeline);
   // input or textarea, per opened field (InputCard).
   const areaFields = useRef(new Map<string, boolean>());
-  const saveBusy = saving.value;
 
   const { carouselCollapsed, setCarouselCollapsed, timelineCollapsed, setTimelineCollapsed } = usePanels();
 
@@ -98,7 +95,7 @@ export function EditPage(props: { path?: string }) {
   } = useTapeNavigation({ bookData, chapters, loading, isDesktop, pendingPlace, seekToPosition });
   const timeline = useTimeline({ bookData, chapters, currentChIndex, currentScIndex, pageId, page, timelineEpoch });
   resetTimeline.current = timeline.resetTimeline;
-  const save = useDraftSave(openPlace);
+  useDraftSave(openPlace);
 
   const dialogs = useEntityDialogs({
     bookData, chapters, refreshBook, applyFreshBook, setErrorText, invalidateDeletedScene, invalidateDeletedChapter,
@@ -174,17 +171,13 @@ export function EditPage(props: { path?: string }) {
   };
 
   // Shown once: in the open full-screen view, else under the editor.
-  // Result of the last Save: what was not saved and why, what became stale.
-  const saveResult = <SaveResult onOpen={openPlace} />;
-  const saveButton = (cls: string, size: number): JSX.Element => (
-    <button type="button" class={cls} disabled={saveBusy || draftCount.value === 0} onClick={() => void save()}>
-      <IconSave width={size} height={size} />
-      {t('edit_save')}
-    </button>
-  );
+  // Result of the last save: what was not saved and why, what became stale.
+  // Made anew for each place: one element cannot be in two of them.
+  const saveResult = (): JSX.Element => <SaveResult onOpen={openPlace} />;
+  const draftStatus = (): JSX.Element => <DraftStatus onOpen={openPlace} />;
   // Update-retry notice (reload recovery layer): shown while a failed reload is
   // retrying with backoff — content on screen stays.
-  const notices = (<>
+  const notices = (): JSX.Element => (<>
     {updateNotice && <div class="edit-update-notice">{t('edit_update_retrying')}</div>}
     {errorText && <div class="edit-error">{errorText}</div>}
   </>);
@@ -192,7 +185,7 @@ export function EditPage(props: { path?: string }) {
   return (
     <section class={'page edit-page' + (screen ? ' edit-page--covered' : '')}>
       {/* Desktop editor header (plan §5.1/§5.2) — breadcrumb, unit ordinal,
-          previous/next, save state and a persistent Save action; desktop-only. */}
+          previous/next and the save state; desktop-only. */}
       {isDesktop && (
         <div class="edit-header">
           <span class="edit-header__pos" title={posLabel}>{posLabel}</span>
@@ -217,8 +210,17 @@ export function EditPage(props: { path?: string }) {
               <IconChevronRight width={18} height={18} />
             </button>
           </span>
-          <DraftStatus onOpen={openPlace} />
-          {saveButton('edit-header__save', 16)}
+          {draftStatus()}
+        </div>
+      )}
+
+      {/* Where we are: a text, not a button (the desktop has it in the header),
+          and the save state. Above the scrolled column, so it is always seen. */}
+      {!isDesktop && bookData && (
+        <div class="edit-place">
+          <span class="edit-place__label" title={posLabel}>{posLabel}</span>
+          {hasUnits && <span class="edit-place__units">{unitCountText}</span>}
+          {draftStatus()}
         </div>
       )}
 
@@ -227,17 +229,9 @@ export function EditPage(props: { path?: string }) {
       {/* Desktop editor columns: the preview column (stage, tracks, quick
           block) and the inspector each fill the workspace height
           on desktop (grid rows minmax(0,1fr)), so neither starves the other.
-          On the phone .edit-preview is the one scrolled column between the app
-          bar and «Сохранить» (§2). */}
+          On the phone .edit-preview is the one scrolled column between the place
+          line and the rail (§2). */}
       <div class="edit-preview">
-
-      {/* Where we are: a text, not a button (the desktop has it in the header). */}
-      {!isDesktop && bookData && (
-        <div class="edit-place">
-          <span class="edit-place__label">{posLabel}</span>
-          {hasUnits && <span class="edit-place__units">{unitCountText}</span>}
-        </div>
-      )}
 
       {/* Unit carousel — collapsible panel (web deviation: frees vertical
           space for the editor). Expanded = original carousel + a small
@@ -300,30 +294,17 @@ export function EditPage(props: { path?: string }) {
         </section>
       )}
 
-      {!screen && !sheet && saveResult}
+      {!screen && !sheet && saveResult()}
 
-      {!screen && !sheet && notices}
+      {!screen && !sheet && notices()}
 
-      {/* The phone: the one Save of the editor, always at hand, and the rail */}
-      {!isDesktop && (
-        <div class="edit-bottom">
-          <DraftStatus onOpen={openPlace} />
-          {saveButton('edit-save', 20)}
-        </div>
-      )}
       {!isDesktop && bookData && (
         <EditorRail orientation="horizontal" frames={frames} active={sheet ? frame : null} at={draftAt} hidden={keyboard && !sheet} />
       )}
       {!isDesktop && (
         <BottomSheet open={sheetWanted} title={t(FRAME_LABELS[frame ?? 'unit'])} onClose={() => { openFrame.value = null; }}
-          footer={<>
-            {saveResult}
-            {notices}
-            <div class="edit-bottom">
-              <DraftStatus onOpen={openPlace} />
-              {saveButton('edit-save', 20)}
-            </div>
-          </>}>
+          status={draftStatus()}
+          footer={hasSaveResult() || updateNotice || errorText ? <>{saveResult()}{notices()}</> : undefined}>
           {panel(frame ?? 'unit')}
         </BottomSheet>
       )}
@@ -339,9 +320,9 @@ export function EditPage(props: { path?: string }) {
       {screen && (
         <BookScreenLayer screen={screen} form={form} bookId={bid} bookData={bookData} loading={loading}
           empty={unsupported ? <UnsupportedBook info={unsupported} bookId={bid} /> : !bid && <div class="edit-empty-inline">{t('no_book_loaded')}</div>}
-          messages={<>{saveResult}{notices}</>}
+          messages={<>{saveResult()}{notices()}</>}
           isPlacePending={() => pendingPlace.current !== null}
-          onSave={() => void save()} onOpenPlace={openPlace}
+          onOpenPlace={openPlace}
           onBookChanged={refreshBook} onPagesChanged={reloadAfterPageChange}
           onOpenCover={openCover} onOpenScene={goToScene}
           onAddLocation={() => dialogs.askAddEntity('location')} onDeleteLocation={(id) => dialogs.askDeleteEntity('location', id)} />

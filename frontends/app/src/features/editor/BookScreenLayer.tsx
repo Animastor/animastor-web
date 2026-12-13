@@ -1,12 +1,12 @@
 // The full-screen layer over the editor (EDITOR_LAYOUT_V2.md §3, §8): one header
-// («‹ Назад», the title, the state of the draft, the one «Сохранить») over
+// («‹ Назад», the title, the state of the draft) over
 // «Книга», «Герои», «Локации» or the card of one of them. The editor stays
 // mounted below: its sound, pictures and place are kept.
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { BookData } from '../../api/models';
 import { t } from '../../app/i18n';
-import { IconAdd, IconChevronLeft, IconSave } from '../../app/icons';
+import { IconAdd, IconChevronLeft } from '../../app/icons';
 import { HeroesPanel } from '../heroes/HeroesPanel';
 import { findHero, isNarrator, orderHeroes } from '../heroes/heroModel';
 import { backFromBookScreen, openHero, openLocation } from './bookScreen';
@@ -14,8 +14,7 @@ import type { BookScreen } from './bookScreen';
 import { DraftStatus } from './DraftControls';
 import type { OpenPlace } from './DraftControls';
 import { bookLocations, targets } from './draftFields';
-import { saving } from './draftSave';
-import { draftCount, fieldValue } from './draftStore';
+import { fieldValue } from './draftStore';
 import { GlobalFields } from './fields/GlobalFields';
 import type { FieldForm } from './fields/InputCard';
 import { LocationCard, LocationsList, locationTitle } from './fields/LocationsFields';
@@ -30,7 +29,7 @@ function screenTitle(screen: BookScreen, bookData: BookData | null): string {
   return fieldValue(targets.hero(hero.id), 'name', hero.name ?? '').trim() || (isNarrator(hero) ? t('hero_kind_narrator') : hero.id);
 }
 
-export function BookScreenLayer({ screen, form, bookId, bookData, loading, empty, messages, isPlacePending, onSave, onOpenPlace, onBookChanged, onPagesChanged, onOpenCover, onOpenScene, onAddLocation, onDeleteLocation }: {
+export function BookScreenLayer({ screen, form, bookId, bookData, loading, empty, messages, isPlacePending, onOpenPlace, onBookChanged, onPagesChanged, onOpenCover, onOpenScene, onAddLocation, onDeleteLocation }: {
   screen: BookScreen;
   form: FieldForm;
   bookId: string;
@@ -42,7 +41,6 @@ export function BookScreenLayer({ screen, form, bookId, bookData, loading, empty
   messages: ComponentChildren;
   /** A jump to a draft field is on its way: it puts the focus itself. */
   isPlacePending: () => boolean;
-  onSave: () => void;
   onOpenPlace: OpenPlace;
   /** Read the book again after a hero action. */
   onBookChanged: () => Promise<void>;
@@ -105,13 +103,7 @@ export function BookScreenLayer({ screen, form, bookId, bookData, loading, empty
             <IconAdd width={20} height={20} />
           </button>
         )}
-        <div class="book-screen__draft">
-          <DraftStatus onOpen={onOpenPlace} />
-          <button type="button" class="edit-save book-screen__save" disabled={saving.value || draftCount.value === 0} onClick={onSave}>
-            <IconSave width={18} height={18} />
-            {t('edit_save')}
-          </button>
-        </div>
+        <DraftStatus onOpen={onOpenPlace} />
       </header>
       <div class="book-screen__body" ref={body} onScroll={(e) => scrolls.current.set(place, e.currentTarget.scrollTop)}>
         {bookData ? content() : loading ? <div class="progress"><div class="progress__bar" /></div> : empty}
