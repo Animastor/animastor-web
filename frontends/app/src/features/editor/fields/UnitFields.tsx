@@ -1,20 +1,17 @@
-// Unit tab («Модуль») — the fields of the current unit of the scene.
+// «Модуль» — the fields of the current unit of the scene, except the ones in
+// the quick block (QUICK_UNIT_FIELDS, П2).
 import type { JSX } from 'preact';
-import { EntityDeleteButton } from '@animastor/web-editor';
 import type { BookScene, SceneTiming } from '../../../api/models';
-import { editorPorts } from '../../../app/editorAdapters';
 import { IconClock } from '../../../app/icons';
 import { t, tf } from '../../../app/i18n';
 import { FullTextNotice } from '../FullTextNotice';
 import { readUnitField, targets } from '../draftFields';
 import { fieldLabel } from '../draftLabels';
-import { promptLimit } from '../draftStore';
-import type { StructureDeleteTarget } from '../structureTarget';
 import { InputCard, draftKey } from './InputCard';
 import type { FieldForm } from './InputCard';
 import { readonlyField, sectionLabel } from './parts';
 
-export function UnitFields({ form, bookId, chapterId: chId, scene: sc, unitIndex, timings, onDelete, onChanged }: {
+export function UnitFields({ form, bookId, chapterId: chId, scene: sc, unitIndex, timings, onChanged }: {
   form: FieldForm;
   bookId: string;
   chapterId: string | null | undefined;
@@ -23,7 +20,6 @@ export function UnitFields({ form, bookId, chapterId: chId, scene: sc, unitIndex
   unitIndex: number;
   /** Unit times as they are on the waveform now — a drag gives a new object. */
   timings: SceneTiming | null;
-  onDelete: (target: StructureDeleteTarget) => void;
   /** The voice text was rebuilt: read the book again. */
   onChanged: () => void;
 }): JSX.Element | null {
@@ -44,14 +40,7 @@ export function UnitFields({ form, bookId, chapterId: chId, scene: sc, unitIndex
     : 0;
   out.push(
     <div class="edit-section edit-section--row">
-      <span class="edit-section__label">
-        <span class="edit-section__delete">
-          <EntityDeleteButton ports={editorPorts} onClick={() => {
-            if (chId && sc.scene_id && u.id) onDelete({ kind: 'unit', chapterId: chId, sceneId: sc.scene_id, id: u.id });
-          }} />
-        </span>
-        {tf('edit_unit_label', idx + 1, units.length)}
-      </span>
+      <span class="edit-section__label">{tf('edit_unit_label', idx + 1, units.length)}</span>
       <span class="edit-section__meta">
         <IconClock width={14} height={14} />
         {tf('edit_unit_duration', (durTenths / 10).toFixed(1))}
@@ -62,8 +51,8 @@ export function UnitFields({ form, bookId, chapterId: chId, scene: sc, unitIndex
   out.push(readonlyField(t('field_type'), u.type ?? ''));
   // A unit without an id cannot be addressed: its fields would land in the scene.
   const target = chId && sc.scene_id && u.id ? targets.unit(chId, sc.scene_id, u.id) : null;
-  const field = (key: string, maxLength?: number): JSX.Element => target
-    ? <InputCard key={draftKey(target, key)} form={form} target={target} field={key} server={readUnitField(u, key)} maxLength={maxLength} />
+  const field = (key: string): JSX.Element => target
+    ? <InputCard key={draftKey(target, key)} form={form} target={target} field={key} server={readUnitField(u, key)} />
     : readonlyField(fieldLabel('unit:', key), readUnitField(u, key));
   out.push(
     field('text'),
@@ -72,8 +61,6 @@ export function UnitFields({ form, bookId, chapterId: chId, scene: sc, unitIndex
   out.push(sectionLabel(t('edit_section_audio')));
   out.push(field('audio.speaker'), field('audio.text'));
   out.push(sectionLabel(t('edit_section_image')));
-  out.push(field('image.shot'), field('image.prompt', promptLimit.value), field('image.negative'));
-  out.push(sectionLabel(t('edit_section_video')));
-  out.push(field('video.action', promptLimit.value));
+  out.push(field('image.negative'));
   return <>{out}</>;
 }

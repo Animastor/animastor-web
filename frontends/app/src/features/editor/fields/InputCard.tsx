@@ -8,21 +8,24 @@ import { fieldValue, setField } from '../draftStore';
 export interface FieldForm {
   isDesktop: boolean;
   /** `target|field` → textarea or input, chosen once per opened field. Lives as
-   *  long as the editor page, longer than a tab. */
+   *  long as the editor page, longer than a sheet. */
   areaFields: Map<string, boolean>;
 }
 
 /** Give it `key={draftKey(target, field)}`: another target is another element. */
 export const draftKey = (target: string, field: string): string => `${target}|${field}`;
 
-export function InputCard({ form, target, field, server, maxLength, hideLabel }: {
+export function InputCard({ form, target, field, server, maxLength, hideLabel, area, input }: {
   form: FieldForm;
   target: string;
   field: string;
   server: string;
   maxLength?: number;
-  /** The quick block shows the name on its own collapsed row. */
+  /** The quick block shows the name on its own row. */
   hideLabel?: boolean;
+  /** Always multiline: a text where line breaks are typed. */
+  area?: boolean;
+  input?: { placeholder?: string; inputMode?: 'decimal'; disabled?: boolean };
 }) {
   const { isDesktop, areaFields } = form;
   const key = draftKey(target, field);
@@ -36,7 +39,8 @@ export function InputCard({ form, target, field, server, maxLength, hideLabel }:
   const isPromptEditor = isDesktop && (field === 'image.prompt' || field === 'video.action');
   if (!areaFields.has(key)) areaFields.set(key, server.length > 80 || value.length > 80);
   if (value.includes('\n') || server.includes('\n')) areaFields.set(key, true);
-  const useTextarea = isPromptEditor || areaFields.get(key);
+  const useTextarea = area || isPromptEditor || areaFields.get(key);
+  const ariaLabel = hideLabel ? fieldLabel(target, field) : undefined;
   const onInput = (e: Event): void => setField(target, field, (e.target as HTMLInputElement | HTMLTextAreaElement).value, server);
   return (
     <div class={'edit-field' + (isPromptEditor ? ' edit-field--prompt' : '')}>
@@ -44,14 +48,16 @@ export function InputCard({ form, target, field, server, maxLength, hideLabel }:
       {useTextarea ? (
         <textarea
           class="edit-field__input edit-field__input--area"
-          rows={isPromptEditor ? 8 : 4}
+          rows={4}
           maxLength={maxLength}
           data-draft-key={key}
+          aria-label={ariaLabel}
           value={value}
           onInput={onInput}
+          {...input}
         />
       ) : (
-        <input class="edit-field__input" type="text" maxLength={maxLength} data-draft-key={key} value={value} onInput={onInput} />
+        <input class="edit-field__input" type="text" maxLength={maxLength} data-draft-key={key} aria-label={ariaLabel} value={value} onInput={onInput} {...input} />
       )}
       {maxLength !== undefined && <div class="edit-field__counter">{value.length}/{maxLength}</div>}
       <ConflictNote target={target} field={field} />

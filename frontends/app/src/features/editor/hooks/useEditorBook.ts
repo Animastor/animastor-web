@@ -25,6 +25,8 @@ export interface PendingPlace {
   ready: boolean;
   /** The full-screen view the field is on; null — the editor itself. */
   screen: BookScreen | null;
+  /** The field is in a bottom sheet. */
+  sheet: boolean;
 }
 
 /** `resetTimeline` — closes the timeline together with the book (the timeline
@@ -276,7 +278,7 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
   //    patch, another device). Re-read the canonical JSON so tables and fields
   //    show fresh values without any manual reload — including when the editor
   //    stayed mounted under the assistant dock, or the user just switched back
-  //    to the tab (the position observer alone never re-fires for those).
+  //    to the editor (the position observer alone never re-fires for those).
   //    LOCAL events are ignored on purpose: every save/entity/delete path here
   //    already re-fetches.
   useEffect(() => {
@@ -341,18 +343,17 @@ export function useEditorBook(resetTimeline: MutableRef<() => void>) {
       return;
     }
     const ch = chapters[currentChIndex];
-    const sc = chapters[currentChIndex]?.scenes?.[currentScIndex];
+    const sc = ch?.scenes?.[currentScIndex];
     const totalUnits = sc?.units?.length ?? 0;
     setHasUnits(totalUnits > 0);
-    setUnitCountText(totalUnits > 0 ? tf('navigate_units_count', totalUnits) : '');
+    setUnitCountText(totalUnits > 0 ? tf('edit_unit_label', Math.min(p.unitIndex, totalUnits - 1) + 1, totalUnits) : '');
     if (!p.chapterId || !ch) {
       setPosLabel(t('navigate_no_position'));
       return;
     }
     // VBook 5: chapter / scene labels from the server (display_label)
     const labels = positionLabels(bookData, ch.chapter_id ?? null, sc?.scene_id ?? null);
-    const full = labels ? formatPositionLabel(labels, `${t('navigate_unit')} ${p.unitIndex + 1}`) : '—';
-    setPosLabel(full);
+    setPosLabel(labels ? formatPositionLabel(labels, null) : '—');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentChIndex, currentScIndex, bookData, positionSignal.value]);
 

@@ -30,28 +30,22 @@ vi.mock('../api/client', () => ({
 import { EditPage } from './EditPage';
 import { postJson } from '../api/client';
 import { clearPosition, navigateTo } from '../state/positionStore';
+import { editorPlaces } from '../features/editor/editorTestKit';
 import { tapeBook } from '../features/editor/tapeFixture';
 import { activateDraft, clearDraft, draftCount, setField } from '../features/editor/draftStore';
 import { resetEditorPlace } from '../features/editor/editorPlace';
 
-const SCENE = 2, AUDIO = 3, UNIT = 4;
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
 async function open() {
   navigateTo({ chapterId: 'ch-0', sceneId: 'sc-1', unitId: null, chunkId: null, unitIndex: 1 });
   const { container: c, unmount } = render(<EditPage />);
-  await waitFor(() => expect(c.querySelector('.edit-tabs')).toBeTruthy());
+  await waitFor(() => expect(c.querySelector('.quick-block')).toBeTruthy());
   await settle();
-  const tab = (i: number) => act(async () => { fireEvent.click(c.querySelectorAll('.edit-tabs__item')[i]); });
+  const { press, find } = editorPlaces(c, settle);
   const field = (value: string) => [...c.querySelectorAll<HTMLInputElement>('input, textarea')].find((e) => e.value === value);
-  const type = (from: string, to: string) => act(async () => {
-    const el = field(from);
-    if (!el) throw new Error(`no field with «${from}»`);
-    fireEvent.input(el, { target: { value: to } });
-  });
-  const save = async () => { await act(async () => { fireEvent.click(c.querySelector('.edit-save')!); }); await settle(); };
   const state = () => c.querySelector('.edit-header__state')!.textContent;
-  return { c, tab, type, save, state, field, unmount };
+  return { c, press, find, state, field, unmount };
 }
 
 const REBUILD = '/book/b1/chapters/ch-0/scenes/sc-1/full-text/rebuild';
@@ -79,21 +73,21 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clearPosition(); });
 
 describe('EditPage — the voice text was edited by hand', () => {
-  it('in_sync: false → the offer is on «Аудио» and on the module, right after `text`; nowhere else', async () => {
+  it('in_sync: false → the offer is in «Аудио» and in «Модуль», right after `text`; nowhere else', async () => {
     const e = await open();
-    await e.tab(UNIT);
+    await e.press('unit');
     expect(notice(e.c)!.textContent).toContain(NOTICE);
     expect(notice(e.c)!.previousElementSibling!.contains(e.field('text 1')!)).toBe(true);
-    await e.tab(AUDIO);
+    await e.press('audio');
     expect(notice(e.c)!.textContent).toContain(NOTICE);
-    await e.tab(SCENE);
+    await e.press('scene');
     expect(notice(e.c)).toBeNull();
   });
 
   it.each([['true', true], ['null (a dialogue scene)', null], ['absent (an older backend)', undefined]])('%s → nothing', async (_n, value) => {
     if (value === undefined) delete scene().full_text_in_sync; else scene().full_text_in_sync = value;
     const e = await open();
-    for (const tab of [UNIT, AUDIO]) { await e.tab(tab); expect(notice(e.c)).toBeNull(); }
+    for (const id of ['unit', 'audio'] as const) { await e.press(id); expect(notice(e.c)).toBeNull(); }
   });
 
   it('asks first; confirmed → one command, the book is read again, the offer is gone', async () => {
@@ -101,7 +95,7 @@ describe('EditPage — the voice text was edited by hand', () => {
       Object.assign(scene(), { audio: { voice: 'narrator', full_text: 'text 0 text 1' }, full_text_in_sync: true });
     });
     const e = await open();
-    await e.tab(AUDIO);
+    await e.press('audio');
     await click(button(e.c));
     expect(document.querySelector('.modal')!.textContent).toContain('Ручная правка текста озвучки будет заменена');
     await click(inDialog('Отмена'));
@@ -120,7 +114,7 @@ describe('EditPage — the voice text was edited by hand', () => {
   it('a refusal stays in the dialog', async () => {
     onRebuild(() => { throw Object.assign(new Error('x'), { status: 409, code: 'no_unit_text' }); });
     const e = await open();
-    await e.tab(AUDIO);
+    await e.press('audio');
     await click(button(e.c));
     await click(inDialog('Пересобрать из модулей'));
     expect(document.querySelector('.modal [role="alert"]')!.textContent).toContain('У всех модулей сцены пустой текст');
@@ -128,7 +122,7 @@ describe('EditPage — the voice text was edited by hand', () => {
 
   it('unsaved `text` of any module or `audio.full_text` of THIS scene → «сначала сохраните»', async () => {
     const e = await open();
-    await e.tab(AUDIO);
+    await e.press('audio');
     const blocked = () => [button(e.c).disabled, notice(e.c)!.textContent!.includes('Сначала сохраните')];
     for (const [key, field] of [['unit:ch-0/sc-1/iu0000', 'text'], ['scene:ch-0/sc-1', 'audio.full_text']]) {
       expect(blocked()).toEqual([false, false]);

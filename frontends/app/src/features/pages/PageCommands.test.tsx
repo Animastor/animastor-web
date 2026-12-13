@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// VBook 5 page editor (VBOOK_V5_API.md §3): PATCH /pages/:pageId with only the
+// VBook 5 page fields and commands (VBOOK_V5_API.md §3): PATCH /pages/:pageId with only the
 // changed fields; «без озвучки» → audio: null; hold_seconds validation; cover
 // add / delete with a confirmation and the cleanup report; «Пересобрать титул».
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,9 +14,9 @@ vi.mock('../../api/vbookApi', () => ({
 
 import { addCover, deleteCover, rebuildTitlePage } from '../../api/vbookApi';
 import type { BookPage } from '../../api/models';
-import { CoverControls, PageEditor, RebuildTitleButton } from './PageEditor';
+import { CoverControls, RebuildTitleButton } from './PageCommands';
 import { pageFieldsDiff } from './pageFields';
-import { activateDraft, clearDraft, draftEntries } from '../editor/draftStore';
+import { activateDraft, clearDraft } from '../editor/draftStore';
 
 // The cover page of VBOOK_V5_API.md §2
 const COVER: BookPage = {
@@ -53,28 +53,6 @@ describe('pageFieldsDiff', () => {
     expect(pageFieldsDiff(EPIGRAPH, draft(EPIGRAPH, { hold: '2,5' }))).toEqual({ hold_seconds: 2.5 });
     expect(pageFieldsDiff(EPIGRAPH, draft(EPIGRAPH, { hold: '0' }))).toEqual({ error: 'hold' });
     expect(pageFieldsDiff(EPIGRAPH, draft(EPIGRAPH, { hold: '601' }))).toEqual({ error: 'hold' });
-  });
-});
-
-describe('PageEditor', () => {
-  it('edits the draft of the editor; there is no Save of its own', () => {
-    const { container } = render(<PageEditor page={COVER} />);
-    expect(screen.getByText('Обложка')).toBeTruthy();
-    expect(screen.queryByText('Сохранить')).toBeNull();
-    fireEvent.click(container.querySelector('input[type=checkbox]')!);
-    fireEvent.input(container.querySelector('textarea')!, { target: { value: 'Черновик' } });
-    expect(draftEntries.value).toEqual({ 'page:pg-5db6f80d': {
-      noAudio: { value: '1', base: '' }, text: { value: 'Черновик', base: COVER.text },
-    } });
-  });
-
-  it('a re-read keeps the typed text; an untouched field follows the server', () => {
-    const { container, rerender } = render(<PageEditor page={COVER} />);
-    const areas = () => container.querySelectorAll('textarea');
-    fireEvent.input(areas()[0], { target: { value: 'Черновик' } });
-    rerender(<PageEditor page={{ ...COVER, image: { prompt: 'с сервера' } }} />);
-    expect(areas()[0].value).toBe('Черновик');
-    expect(areas()[2].value).toBe('с сервера');
   });
 });
 

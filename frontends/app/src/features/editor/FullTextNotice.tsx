@@ -5,7 +5,7 @@ import { useState } from 'preact/hooks';
 import { t } from '../../app/i18n';
 import { rebuildFullText } from '../../api/vbookApi';
 import type { BookScene } from '../../api/models';
-import { ConfirmDialog } from '../pages/PageEditor';
+import { ConfirmDialog } from '../pages/PageCommands';
 import { pageErrorText } from '../pages/pageFields';
 import { parseTarget } from './draftFields';
 import { draftEntries, markBookStale } from './draftStore';

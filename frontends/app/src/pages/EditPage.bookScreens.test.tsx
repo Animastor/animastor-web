@@ -37,12 +37,14 @@ import type { FakeHistory } from '../app/fakeHistory';
 import { navigate } from '../app/router';
 import { openHero } from '../features/editor/bookScreen';
 import { activateDraft, clearDraft, draftCount } from '../features/editor/draftStore';
-import { editorTab, resetEditorPlace } from '../features/editor/editorPlace';
+import { openFrame, resetEditorPlace } from '../features/editor/editorPlace';
+import { editorPlaces } from '../features/editor/editorTestKit';
+import type { Button } from '../features/editor/editorTestKit';
 import { tapeBook } from '../features/editor/tapeFixture';
 import { narrator, yura } from '../features/heroes/heroFixtures';
 import { clearPosition, navigateTo, position } from '../state/positionStore';
 
-const GLOBAL = 0, UNIT = 4, HEROES = 5, LOCATIONS = 6;
+const GLOBAL = 'book', HEROES = 'heroes', LOCATIONS = 'locations';
 let hist: FakeHistory;
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 
@@ -62,16 +64,18 @@ async function open(chapterId = 'ch-0', sceneId = 'sc-1', unitIndex = 1) {
     return b;
   };
   return {
-    c, q, click, button, unmount,
+    q, button, unmount, c,
     screen: () => c.querySelector<HTMLElement>('.book-screen')?.dataset.screen ?? null,
     title: () => q('.book-screen__title').textContent,
-    tab: (i: number) => click(c.querySelectorAll('.edit-tabs__item')[i]),
+    ...editorPlaces(c, settle),
+    tab: (id: Button) => editorPlaces(c, settle).press(id),
     entity: (id: string) => click(`.book-screen [data-entity-id="${id}"]`),
     browser: async (delta: number) => { history.go(delta); await settle(); },
     at: (key: string) => q<HTMLInputElement>(`[data-draft-key="${key}"]`),
     type: (key: string, value: string) => act(async () => { fireEvent.input(q(`[data-draft-key="${key}"]`), { target: { value } }); }),
     state: () => q('.book-screen .edit-header__state').textContent,
     save: () => click('.book-screen__save'),
+    click,
   };
 }
 
@@ -95,7 +99,7 @@ describe.each([['mobile', false], ['desktop', true]] as const)('ways in, %s', (_
   beforeEach(() => { h.desktop = desktop; });
 
   it.each([[GLOBAL, 'book', 'Книга'], [HEROES, 'heroes', 'Герои'], [LOCATIONS, 'locations', 'Локации']] as const)(
-    'tab %i opens «%s» over the editor; «Назад» returns to the same tab and unit', async (tab, kind, title) => {
+    'the button «%s» opens «%s» over the editor; «Назад» returns to the same unit and the button', async (tab, kind, title) => {
       const e = await open();
       const carousel = e.q('.edit-panel--carousel');
       await e.tab(tab);
@@ -104,14 +108,15 @@ describe.each([['mobile', false], ['desktop', true]] as const)('ways in, %s', (_
       expect(e.q('.edit-panel--carousel')).toBe(carousel); // the editor is not remounted
       await e.click('.book-screen__back');
       expect(e.screen()).toBeNull();
-      expect([hist.index, editorTab.value, position.value.unitIndex]).toEqual([1, UNIT, 1]);
-      expect(document.activeElement).toBe(e.c.querySelectorAll('.edit-tabs__item')[tab]);
+      expect([hist.index, openFrame.value, position.value.unitIndex]).toEqual([1, null, 1]);
+      expect(document.activeElement).toBe(e.rail(tab));
     });
 
   it.each(['pg-cover', 'pg-pro', 'pg-part', 'pg-epi'])('the page %s has the three buttons', async (page) => {
     const e = await open('_pages', page, 0);
     for (const [label, kind] of [['Книга', 'book'], ['Герои', 'heroes'], ['Локации', 'locations']] as const) {
-      const b = e.button(label, e.q('.book-buttons'));
+      const b = e.rail(kind)!;
+      expect(b.textContent).toBe(label);
       await e.click(b);
       expect(e.screen()).toBe(kind);
       await e.click('.book-screen__back');
@@ -132,7 +137,7 @@ describe('history', () => {
   });
 
   it.each([[HEROES, 'yura', 'heroes', 'hero'], [LOCATIONS, 'park', 'locations', 'location']] as const)(
-    'card → list → editor (tab %i)', async (tab, id, list, card) => {
+    'card → list → editor (%s)', async (tab, id, list, card) => {
       const e = await open();
       await e.tab(tab);
       await e.entity(id);
@@ -238,7 +243,7 @@ describe('history', () => {
 describe('one draft', () => {
   it('edits of the layers and of the unit are one draft, saved by the button of the layer', async () => {
     const e = await open();
-    await e.type('unit:ch-0/sc-1/iu0001|text', 'Другой');
+    await e.put('unit:ch-0/sc-1/iu0001|text', 'Другой'); await e.close();
     await e.tab(GLOBAL);
     await e.type('book|author', 'Автор');
     expect(e.state()).toBe('Не сохранено: 2');
@@ -278,7 +283,7 @@ describe('one draft', () => {
 
   it('the unsaved list jumps between the layers and the editor, with the focus in the field', async () => {
     const e = await open();
-    await e.type('unit:ch-0/sc-1/iu0001|text', 'Другой');
+    await e.put('unit:ch-0/sc-1/iu0001|text', 'Другой'); await e.close();
     await e.tab(LOCATIONS); await e.entity('park');
     await e.type('location:park|name', 'Сад');
     await e.click('.book-screen__back'); await e.click('.book-screen__back');
@@ -288,7 +293,7 @@ describe('one draft', () => {
     await jump(1);
     expect([e.screen(), focused(), hist.entries.length]).toEqual(['location', 'location:park|name', 3]);
     await jump(0);
-    expect([e.screen(), focused(), hist.index]).toEqual([null, 'unit:ch-0/sc-1/iu0001|text', 1]);
+    expect([e.screen(), e.sheet() !== null, focused(), hist.index]).toEqual([null, true, 'unit:ch-0/sc-1/iu0001|text', 2]);
   });
 
   it('a jump to a hero from a page does not move the position', async () => {

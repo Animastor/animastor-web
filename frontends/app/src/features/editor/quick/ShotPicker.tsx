@@ -4,13 +4,15 @@ import type { JSX } from 'preact';
 import { t } from '../../../app/i18n';
 import { shotOptions } from './quickModel';
 
-export function ShotPicker({ value, onSelect }: {
+export function ShotPicker({ value, onSelect, draftKey }: {
   /** The value the book holds or the draft carries; '' — not set. */
   value: string;
   onSelect: (value: string) => void;
+  /** `target|field`: a jump from the unsaved list puts the focus here. */
+  draftKey?: string;
 }): JSX.Element {
   return (
-    <div class="shot-picker" role="group" aria-label={t('field_shot')}>
+    <div class="shot-picker" role="group" aria-label={t('field_shot')} data-draft-key={draftKey} tabIndex={-1}>
       {shotOptions(value).map((o) => (
         <button
           key={o.value || ':'}

@@ -1,4 +1,4 @@
-// Audio tab — the voice and the voice text of the scene.
+// «Аудио» — the voice and the voice text of the scene.
 import type { JSX } from 'preact';
 import type { BookScene } from '../../../api/models';
 import { FullTextNotice } from '../FullTextNotice';

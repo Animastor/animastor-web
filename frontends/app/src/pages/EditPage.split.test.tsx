@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
-// Characterization of the editor screen, written BEFORE EditPage.tsx was split
-// into features/editor/* (EDITOR_LAYOUT_V2.md §12, task 3): the markup of every
-// tab, the page panel, the carousel, the desktop stage, the dialogs, and every
-// request the screen sends. The split must not change one line of the snapshot;
-// a later change of behaviour updates it on purpose.
+// Characterization of the editor screen (EDITOR_LAYOUT_V2.md): the markup of
+// every place a button opens, the quick block, the carousel, the desktop stage,
+// the dialogs, and every request the screen sends. A change of the layout must
+// not change a request; a change of behaviour updates the snapshot on purpose.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 
@@ -78,14 +77,16 @@ import { bookId as bookIdSignal } from '../state/generateStore';
 import type { BookData } from '../api/models';
 import { yura, narrator } from '../features/heroes/heroFixtures';
 import { clearPosition, navigateTo, position } from '../state/positionStore';
+import { editorPlaces } from '../features/editor/editorTestKit';
+import type { Button } from '../features/editor/editorTestKit';
 import { tapeBook } from '../features/editor/tapeFixture';
 import { activateDraft, clearDraft, draftCount, promptLimit } from '../features/editor/draftStore';
 import { resetEditorPlace } from '../features/editor/editorPlace';
 
-const TABS = ['global', 'chapter', 'scene', 'audio', 'unit', 'heroes', 'locations'] as const;
-type Tab = typeof TABS[number];
-/** Their tabs open a full-screen view instead of the tab content. */
-const SCREENS: readonly Tab[] = ['global', 'heroes', 'locations'];
+const BUTTONS: readonly Button[] = ['unit', 'scene', 'audio', 'chapter', 'heroes', 'locations', 'book'];
+/** They open a full-screen view, the others — a sheet or the inspector. */
+const SCREENS: readonly Button[] = ['book', 'heroes', 'locations'];
+const U = 'unit:ch-0/sc-1/iu0001', S = 'scene:ch-0/sc-1';
 
 /** Markup plus what the attributes do not show: the live value / disabled state. */
 function markup(el: Element, depth = 0): string {
@@ -139,6 +140,8 @@ function book(): BookData {
   return b;
 }
 
+const type = (el: Element, value: string) => act(async () => { fireEvent.input(el, { target: { value } }); });
+
 async function open(chapterId: string | null = 'ch-0', sceneId: string | null = 'sc-1', unitIndex = 1) {
   if (chapterId) navigateTo({ chapterId, sceneId, unitId: null, chunkId: null, unitIndex });
   const { container: c, unmount } = render(<EditPage />);
@@ -149,24 +152,18 @@ async function open(chapterId: string | null = 'ch-0', sceneId: string | null = 
     return el;
   };
   const click = async (el: Element | string) => { await act(async () => { fireEvent.click(typeof el === 'string' ? q(el) : el); }); await settle(); };
-  const layer = () => c.querySelector('.book-screen');
-  // «Глобальные», «Герои», «Локации» open over the editor: back first.
-  const tab = async (name: Tab) => {
-    while (layer()) await click('.book-screen__back');
-    await click(c.querySelectorAll('.edit-tabs__item')[TABS.indexOf(name)]);
-  };
-  const location = (id: string) => click(`.location-row[data-entity-id="${id}"]`);
-  const at = (key: string) => q(`[data-draft-key="${key}"]`) as HTMLInputElement;
-  const type = (el: Element, value: string) => act(async () => { fireEvent.input(el, { target: { value } }); });
+  const { press: tab, put, reveal, find, close } = editorPlaces(c, settle);
+  /** The content of a «кадр» button: the sheet on the phone, the inspector on desktop. */
+  const frame = () => (h.desktop ? '.edit-inspector' : '.bottom-sheet');
   const press = async (text: string) => {
     const b = [...document.querySelectorAll('.modal button')].find((x) => x.textContent!.trim() === text);
     if (!b) throw new Error(`no button «${text}»: ${[...document.querySelectorAll('.modal button')].map((x) => x.textContent).join('|')}`);
     await click(b);
   };
-  const save = () => click(h.desktop ? '.edit-header__save' : '.edit-save');
+  const save = () => click(h.desktop ? '.edit-header__save' : c.querySelector('.bottom-sheet .edit-save, .book-screen .edit-save') ?? '.edit-save');
   const fails = (sel: string) => act(async () => { c.querySelectorAll(`${sel} img`).forEach((i) => fireEvent.error(i)); });
   const take = () => { const calls = h.calls; h.calls = []; return calls; };
-  return { c, q, click, tab, location, at, type, press, save, fails, take, unmount, html: (sel = '.edit-page') => `\n${markup(q(sel))}\n` };
+  return { c, q, click, tab, put, reveal, find, close, frame, press, save, fails, take, unmount, html: (sel = '.edit-page') => `\n${markup(q(sel))}\n` };
 }
 
 beforeEach(() => {
@@ -188,10 +185,10 @@ describe.each([['mobile', false], ['desktop', true]] as const)('markup, %s', (_n
     expect(e.html()).toMatchSnapshot();
   });
 
-  it.each(TABS)('tab «%s»', async (name) => {
+  it.each(BUTTONS)('button «%s»', async (name) => {
     const e = await open();
     await e.tab(name);
-    expect(e.html(SCREENS.includes(name) ? '.book-screen' : '.edit-inspector')).toMatchSnapshot();
+    expect(e.html(SCREENS.includes(name) ? '.book-screen' : e.frame())).toMatchSnapshot();
   });
 
   it.each(['pg-cover', 'pg-pro', 'pg-part', 'pg-epi'])('the whole screen on the page %s', async (id) => {
@@ -240,26 +237,29 @@ describe('markup, sparse data and states', () => {
   it('a scene without units, looks, participants and timeline; a chapter without a title page', async () => {
     h.fail = (_m, p) => (p.includes('/waveform') ? Object.assign(new Error('none'), { status: 404 }) : null);
     const e = await open('ch-1', 'sc-3', 0);
-    for (const name of ['unit', 'scene', 'audio'] as const) { await e.tab(name); expect(e.html('.edit-inspector')).toMatchSnapshot(name); }
+    expect(e.html('.edit-quick')).toMatchSnapshot('quick block');
+    expect(e.c.querySelector('[data-rail="unit"]')).toBeNull();
+    for (const name of ['scene', 'audio'] as const) { await e.tab(name); expect(e.html(e.frame())).toMatchSnapshot(name); }
     expect(e.c.querySelector('.edit-panel--timeline')).toBeNull();
     await act(async () => { navigateTo({ chapterId: 'ch-2', sceneId: 'sc-4', unitId: null, unitIndex: 0 }); });
     await settle();
     await e.tab('chapter');
-    expect(e.html('.edit-inspector')).toMatchSnapshot('chapter');
+    expect(e.html(e.frame())).toMatchSnapshot('chapter');
   });
 
   it('a unit without an id is read-only', async () => {
     delete (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes![0].units![1].id;
     const e = await open();
-    expect(e.html('.edit-content')).toMatchSnapshot();
+    await e.tab('unit');
+    expect(e.html(e.frame())).toMatchSnapshot();
   });
 
   it('no cover, no manifest, no locations', async () => {
     const b = tapeBook({ cover: false });
     h.book = b;
     const e = await open();
-    await e.tab('global');
-    expect(e.html('.book-screen__body')).toMatchSnapshot('global');
+    await e.tab('book');
+    expect(e.html('.book-screen__body')).toMatchSnapshot('book');
     await e.tab('locations');
     expect(e.html('.book-screen__body')).toMatchSnapshot('locations');
   });
@@ -283,38 +283,36 @@ describe('markup, sparse data and states', () => {
 describe('fields', () => {
   it('typing keeps the element, the focus and the tag; the counter follows; the kind is chosen on opening', async () => {
     const e = await open();
-    const shot = e.at('unit:ch-0/sc-1/iu0001|image.shot');
-    shot.focus();
-    await e.type(shot, 'c');
-    await e.type(shot, 'close '.repeat(20));
-    expect(e.at('unit:ch-0/sc-1/iu0001|image.shot')).toBe(shot);
-    expect(document.activeElement).toBe(shot);
-    expect(shot.tagName).toBe('INPUT');
-    const prompt = e.at('unit:ch-0/sc-1/iu0001|image.prompt');
-    await e.type(prompt, 'a long park');
-    expect(prompt.closest('.edit-field')!.querySelector('.edit-field__counter')!.textContent).toBe('11/500');
-    // the kind stays for this mount of the editor, through tabs too
+    const speaker = await e.reveal(`${U}|audio.speaker`);
+    speaker.focus();
+    await e.put(`${U}|audio.speaker`, 'c');
+    await e.put(`${U}|audio.speaker`, 'close '.repeat(20));
+    expect(e.find(`${U}|audio.speaker`)).toBe(speaker);
+    expect(document.activeElement).toBe(speaker);
+    expect(speaker.tagName).toBe('INPUT');
+    await e.put(`${U}|image.prompt`, 'a long park');
+    expect((await e.reveal(`${U}|image.prompt`)).closest('.edit-field')!.querySelector('.edit-field__counter')!.textContent).toBe('11/500');
+    // the kind stays for this mount of the editor, through other places too
     await e.tab('scene'); await e.tab('unit');
-    expect(e.at('unit:ch-0/sc-1/iu0001|image.shot').tagName).toBe('INPUT');
+    expect(e.find(`${U}|audio.speaker`)!.tagName).toBe('INPUT');
     e.unmount();
     const again = await open();
-    expect(again.at('unit:ch-0/sc-1/iu0001|image.shot').tagName).toBe('TEXTAREA');
+    expect((await again.reveal(`${U}|audio.speaker`)).tagName).toBe('TEXTAREA');
   });
 
   it('typed participants change the limit of the look blocks at once', async () => {
     const e = await open();
-    await e.tab('scene');
-    await e.type(e.at('scene:ch-0/sc-1|participants'), 'anna');
-    expect(e.html('.edit-content')).toMatchSnapshot();
+    await e.put(`${S}|participants`, 'anna');
+    expect(e.html(e.frame())).toMatchSnapshot();
   });
 
   it('the same field changed on the server → the conflict note', async () => {
     const e = await open();
-    await e.type(e.at('unit:ch-0/sc-1/iu0001|image.shot'), 'close');
+    await e.put(`${U}|image.shot`, 'close');
     (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes![0].units![1].image!.shot = 'medium';
     await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); });
     await settle();
-    expect(e.html('.edit-content')).toMatchSnapshot();
+    expect(e.html('.quick-field[data-field="image.shot"]')).toMatchSnapshot();
   });
 });
 
@@ -328,38 +326,34 @@ describe('requests', () => {
     const e = await open(null);
     expect(position.value).toMatchObject({ chapterId: '_pages', sceneId: 'pg-cover' });
     // The book of that first element must be loaded, not just the position set.
-    expect(e.q('.edit-content').textContent).not.toContain('Позиция не выбрана');
+    expect(e.q('.edit-quick').textContent).not.toContain('Позиция не выбрана');
     expect(e.take()).toMatchSnapshot();
     expect(e.html('.edit-page')).toMatchSnapshot('screen');
   });
 
   const cases: Array<[string, (e: Awaited<ReturnType<typeof open>>) => Promise<void>]> = [
     ['book', async (e) => {
-      await e.tab('global');
-      for (const f of ['title', 'author', 'language', 'country', 'epoch', 'render_style', 'lighting_default', 'narration_voice']) await e.type(e.at(`book|${f}`), `${f}!`);
+      await e.tab('book');
+      for (const f of ['title', 'author', 'language', 'country', 'epoch', 'render_style', 'lighting_default', 'narration_voice']) await e.put(`book|${f}`, `${f}!`);
     }],
-    ['chapter', async (e) => { await e.tab('chapter'); await e.type(e.at('chapter:ch-0|title'), 'Начало'); }],
+    ['chapter', async (e) => { await e.put('chapter:ch-0|title', 'Начало'); }],
     ['scene', async (e) => {
       await e.tab('scene');
       for (const f of ['scene_title', 'type', 'style', 'participants', 'location.id', 'env.time', 'env.lighting', 'env.weather', 'env.mood', 'env.atmosphere', 'env.country', 'env.epoch', 'look_patch.anna.clothes']) {
-        await e.type(e.at(`scene:ch-0/sc-1|${f}`), f === 'participants' ? 'anna' : `${f}!`);
+        await e.put(`${S}|${f}`, f === 'participants' ? 'anna' : `${f}!`);
       }
     }],
     ['audio', async (e) => {
-      await e.tab('audio');
-      await e.type(e.at('scene:ch-0/sc-1|audio.voice'), 'yura'); await e.type(e.at('scene:ch-0/sc-1|audio.full_text'), 'Новый\nтекст');
+      await e.put(`${S}|audio.voice`, 'yura'); await e.put(`${S}|audio.full_text`, 'Новый\nтекст');
     }],
     ['unit', async (e) => {
-      for (const f of ['text', 'audio.speaker', 'audio.text', 'image.shot', 'image.prompt', 'image.negative', 'video.action']) await e.type(e.at(`unit:ch-0/sc-1/iu0001|${f}`), `${f}!`);
+      for (const f of ['text', 'audio.speaker', 'audio.text', 'image.shot', 'image.prompt', 'image.negative', 'video.action']) await e.put(`${U}|${f}`, f === 'image.shot' ? 'close' : `${f}!`);
     }],
     ['location', async (e) => {
-      await e.tab('locations'); await e.location('park');
-      for (const f of ['name', 'description', 'environment.time', 'environment.mood']) await e.type(e.at(`location:park|${f}`), `${f}!`);
+      for (const f of ['name', 'description', 'environment.time', 'environment.mood']) await e.put(`location:park|${f}`, `${f}!`);
     }],
     ['hero', async (e) => {
-      await e.tab('heroes');
-      await e.click([...e.c.querySelectorAll('.hero-tile')].find((x) => x.textContent!.includes('Юра'))!);
-      await e.type(e.at('hero:yura|name'), 'Георгий');
+      await e.put('hero:yura|name', 'Георгий');
     }],
   ];
   it.each(cases)('«Сохранить»: %s', async (_target, edit) => {
@@ -375,8 +369,7 @@ describe('requests', () => {
 
   it('«Сохранить»: page', async () => {
     const e = await open('_pages', 'pg-cover', 0);
-    const fields = [...e.c.querySelectorAll<HTMLInputElement>('.page-editor [data-draft-key]')].filter((f) => f.type !== 'checkbox' && !f.disabled);
-    for (const f of fields) await e.type(f, f.dataset.draftKey!.endsWith('|hold') ? '7' : `${f.dataset.draftKey}!`);
+    for (const f of ['text', 'audioText', 'voice', 'style', 'prompt', 'hold']) await e.put(`page:pg-cover|${f}`, f === 'hold' ? '7' : `page:pg-cover|${f}!`);
     e.take();
     await e.save();
     expect(e.take()).toMatchSnapshot();
@@ -397,13 +390,19 @@ describe('requests', () => {
 });
 
 describe('add and delete', () => {
+  // Chapters — in «Глава» (П8), units and scenes — «⋮» of the current card (§5).
+  const choose = async (e: Awaited<ReturnType<typeof open>>, action: string) => {
+    if (action.endsWith('chapter')) await e.tab('chapter');
+    else { await e.close(); await e.click('.card-menu__button'); }
+    await e.click(`[data-action="${action}"]`);
+  };
+
   it.each(['chapter', 'scene', 'unit', 'locations'] as const)('the add dialog of «%s»', async (name) => {
     const e = await open();
-    await e.tab(name);
-    await e.click(name === 'locations' ? '.book-screen__add' : '.edit-entity-table > button');
+    if (name === 'locations') { await e.tab(name); await e.click('.book-screen__add'); } else await choose(e, `add-${name}`);
     expect(e.html('.modal')).toMatchSnapshot('dialog');
     const inputs = [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly);
-    for (const [i, el] of inputs.entries()) await e.type(el, i === 0 && name === 'locations' ? 'forest' : 'Новое');
+    for (const [i, el] of inputs.entries()) await type(el, i === 0 && name === 'locations' ? 'forest' : 'Новое');
     e.take(); h.player = [];
     const buttons = [...document.querySelectorAll('.modal button')];
     await e.click(buttons[buttons.length - 1]);
@@ -414,8 +413,7 @@ describe('add and delete', () => {
 
   it('the add module dialog has no name field: POST …/units takes only id', async () => {
     const e = await open();
-    await e.tab('unit');
-    await e.click('.edit-entity-table > button');
+    await choose(e, 'add-unit');
     expect(document.querySelector('#structure-title')).toBeNull();
     const editable = [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly);
     expect(editable).toHaveLength(0);
@@ -426,17 +424,15 @@ describe('add and delete', () => {
     expect(e.take()).toMatchSnapshot('requests');
   });
 
-  it.each([
-    ['chapter', '.edit-card__head button'], ['scene', '.edit-card__head button'],
-    ['unit', '.edit-section__delete button'], ['locations', '.book-screen .edit-card__head button'],
-  ] as const)('the delete dialog of «%s»', async (name, button) => {
+  it.each(['chapter', 'scene', 'unit', 'locations'] as const)('the delete dialog of «%s»', async (name) => {
+    if (name === 'scene') {
+      const ch = (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!;
+      ch.scenes!.push({ scene_id: 'sc-9', units: [{ id: 'iu0000', text: 'ещё' }] } as never);
+    }
     const e = await open();
-    await e.type(e.at('unit:ch-0/sc-1/iu0001|image.shot'), 'close');
-    await e.tab('locations'); await e.location('park');
-    await e.type(e.at('location:park|name'), 'Сад');
-    await e.tab(name);
-    if (name === 'locations') await e.location('park');
-    await e.click(button);
+    await e.put(`${U}|image.shot`, 'close');
+    await e.put('location:park|name', 'Сад');
+    if (name === 'locations') await e.click('.book-screen .edit-card__head button'); else await choose(e, `delete-${name}`);
     expect(e.html('.modal')).toMatchSnapshot('dialog');
     const buttons = () => [...document.querySelectorAll('.modal button')];
     h.fail = (m) => (m === 'DELETE' ? Object.assign(new Error('отказ'), { status: 409 }) : null);
@@ -469,6 +465,7 @@ describe('navigation and timeline', () => {
 
   it('dragging moves the selection and the duration at once, then PUT /timings; reset brings the times back', async () => {
     const e = await open();
+    await e.tab('unit');
     const wave = () => h.wave as WaveProps;
     const seen = () => [e.q('[data-wave]').dataset.wave, e.q('.edit-section__meta').textContent];
     const log: unknown[] = [seen()];
@@ -513,44 +510,22 @@ describe('navigation and timeline', () => {
     const { emitExternal, bookResource } = await import('../state/resourceInvalidations') as unknown as
       { emitExternal: (r: string) => void; bookResource: (b: string) => string };
     const e = await open();
-    const shot = e.at('unit:ch-0/sc-1/iu0001|image.shot');
-    (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes![0].units![1].image!.shot = 'medium';
+    const negative = await e.reveal(`${U}|image.negative`) as HTMLInputElement;
+    (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes![0].units![1].image!.negative = 'crowd';
     e.take();
     await act(async () => { emitExternal(bookResource('b1')); }); await settle();
-    expect(e.at('unit:ch-0/sc-1/iu0001|image.shot')).toBe(shot);
-    expect(shot.value).toBe('medium');
+    expect(e.find(`${U}|image.negative`)).toBe(negative);
+    expect(negative.value).toBe('crowd');
     expect(e.take()).toMatchSnapshot();
-  });
-
-  it('the tab strip: the arrows scroll, the selected tab is centred', async () => {
-    const scrolls: unknown[] = [];
-    Element.prototype.scrollBy = function (o: unknown) { scrolls.push(['by', o]); } as never;
-    Element.prototype.scrollTo = function (o: unknown) { scrolls.push(['to', o]); } as never;
-    const size = (name: string, of: (el: Element) => number) => vi.spyOn(HTMLElement.prototype, name as never, 'get').mockImplementation(function (this: Element) { return of(this); } as never);
-    const strip = (el: Element) => el.classList.contains('edit-tabs__scroll-x');
-    const spies = [size('clientWidth', (el) => (strip(el) ? 300 : 0)), size('scrollWidth', (el) => (strip(el) ? 700 : 0)), size('offsetWidth', () => 100)];
-    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      const i = [...(this.parentElement?.children ?? [])].indexOf(this);
-      return { left: this.classList.contains('edit-tabs__item') ? i * 100 : 0 } as DOMRect;
-    });
-    try {
-      const e = await open();
-      const arrows = () => [...e.c.querySelectorAll('.edit-tabs__scroll')].map((b) => (b as HTMLButtonElement).disabled);
-      scrolls.push(arrows());
-      await e.click(e.c.querySelectorAll('.edit-tabs__scroll')[1]);
-      await e.tab('audio');
-      await e.tab('chapter');
-      expect(scrolls).toMatchSnapshot();
-    } finally { [...spies, rect].forEach((s) => s.mockRestore()); }
   });
 });
 
-describe('fixes found before the split', () => {
+describe('fixed bugs', () => {
   it('a failed re-read after adding a location is shown', async () => {
     const e = await open();
     await e.tab('locations');
     await e.click('.book-screen__add');
-    for (const input of [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly)) await e.type(input, 'forest');
+    for (const input of [...document.querySelectorAll<HTMLInputElement>('.modal input')].filter((i) => !i.readOnly)) await type(input, 'forest');
     h.fail = (m, p) => (m === 'GET' && p === '/book/b1' ? new Error('нет связи') : null);
     const buttons = [...document.querySelectorAll('.modal button')];
     await e.click(buttons[buttons.length - 1]);
@@ -569,6 +544,7 @@ describe('fixes found before the split', () => {
   it('a failed re-read after deleting the cover is shown', async () => {
     const e = await open('_pages', 'pg-cover', 0);
     h.fail = (m, p) => (m === 'GET' && p === '/book/b1' ? new Error('нет связи') : null);
+    await e.click('.quick-block__more');
     await e.click('.cover-controls button.btn--danger');
     const buttons = [...document.querySelectorAll('.modal button')];
     await e.click(buttons[buttons.length - 1]);
@@ -594,42 +570,47 @@ describe('fixes found before the split', () => {
 
   it('closing the book during a load clears the progress bar', async () => {
     let release = () => {};
+    h.desktop = false;
     h.holdBook = new Promise<void>((r) => { release = r; });
     navigateTo({ chapterId: 'ch-0', sceneId: 'sc-1', unitId: null, chunkId: null, unitIndex: 1 });
     const { container } = render(<EditPage />);
     await wait(20);
-    expect(container.querySelector('.edit-content .progress')).toBeTruthy();
+    expect(container.querySelector('.edit-quick .progress')).toBeTruthy();
     act(() => { bookIdSignal.value = ''; });
     release();
     await settle();
-    expect(container.querySelector('.edit-content .progress')).toBeNull();
-  });
-
-  it('the tab scroll buttons have translated labels', async () => {
-    const e = await open();
-    const labels = () => [...e.c.querySelectorAll('.edit-tabs__scroll')].map((b) => b.getAttribute('aria-label'));
-    expect(labels()).toEqual(['Прокрутить вкладки влево', 'Прокрутить вкладки вправо']);
-    e.unmount();
-    document.documentElement.setAttribute('lang', 'en');
-    const en = await open();
-    const enLabels = [...en.c.querySelectorAll('.edit-tabs__scroll')].map((b) => b.getAttribute('aria-label'));
-    expect(enLabels).toEqual(['Scroll tabs left', 'Scroll tabs right']);
+    expect(container.querySelector('.edit-quick .progress')).toBeNull();
   });
 
   it('the delete warning agrees with the gender of chapter and scene', async () => {
+    (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes!.push({ scene_id: 'sc-9', units: [] } as never);
     const e = await open();
-    await e.type(e.at('unit:ch-0/sc-1/iu0001|image.shot'), 'close');
+    await e.put(`${U}|image.shot`, 'close');
     await e.tab('chapter');
-    await e.click('.edit-card__head button');
+    await e.click('[data-action="delete-chapter"]');
     expect(document.querySelector('.modal')!.textContent).toContain('правки в ней');
-    await e.click([...document.querySelectorAll('.modal button')].find((b) => b.textContent!.trim() === 'Отмена')!);
-    await e.tab('scene');
-    await e.click('.edit-card__head button');
+    await e.press('Отмена');
+    await e.close();
+    await e.click('.card-menu__button');
+    await e.click('[data-action="delete-scene"]');
     expect(document.querySelector('.modal')!.textContent).toContain('правки в ней');
+  });
+
+  it('bug 7: the book re-read under the open dialog — the chapter is cleared with the scenes it has now', async () => {
+    const e = await open();
+    await e.tab('chapter');
+    await e.click('[data-action="delete-chapter"]');
+    (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes!.push({ scene_id: 'sc-9', units: [] } as never);
+    await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); });
+    await settle();
+    h.player = [];
+    const buttons = [...document.querySelectorAll('.modal button')];
+    await e.click(buttons[buttons.length - 1]);
+    expect(h.player).toContainEqual(['chapter', 'ch-0', ['sc-1', 'sc-9'], 'build_b1']);
   });
 });
 
 it('the fixture is loaded', async () => {
   const e = await open();
-  await waitFor(() => expect(e.c.querySelector('.edit-tabs')).toBeTruthy());
+  await waitFor(() => expect(e.c.querySelector('.quick-block')).toBeTruthy());
 });

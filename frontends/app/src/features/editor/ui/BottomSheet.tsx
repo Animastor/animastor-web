@@ -17,18 +17,21 @@ const SWIPE_THRESHOLD = 60;
 /** One id per mounted sheet, so two sheets never mistake each other's layer. */
 let sheetSeq = 0;
 
-interface SheetView { kind: 'sheet'; id: string }
+/** `under` — the view the sheet lies over: it stays on screen (bookScreen.ts). */
+export interface SheetView { kind: 'sheet'; id: string; under: unknown }
 
 const isSheetView = (view: unknown): view is SheetView =>
   !!view && typeof view === 'object'
   && (view as { kind?: unknown }).kind === 'sheet'
   && typeof (view as { id?: unknown }).id === 'string';
 
-export function BottomSheet({ open, title, onClose, children }: {
+export function BottomSheet({ open, title, onClose, children, footer }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: JSX.Element | JSX.Element[];
+  /** Stays under the scrolled content. */
+  footer?: JSX.Element;
 }): JSX.Element | null {
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const [id] = useState(() => `sheet-${++sheetSeq}`);
@@ -59,7 +62,7 @@ export function BottomSheet({ open, title, onClose, children }: {
     if (open) {
       if (pushedRef.current || isTopMine()) { pushedRef.current = true; return; }
       pushedRef.current = true;
-      pushLayer({ kind: 'sheet', id } satisfies SheetView);
+      pushLayer({ kind: 'sheet', id, under: topView() ?? null } satisfies SheetView);
       return;
     }
     if (!pushedRef.current) return;
@@ -68,6 +71,11 @@ export function BottomSheet({ open, title, onClose, children }: {
     // isTopMine reads the current history; the effect follows the prop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, id]);
+
+  // Unmounted while open (the window became wide, §6.5): its entry goes too.
+  // The parent is not told — the open place is kept for the inspector.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (isTopMine()) popLayer(); }, []);
 
   // Browser Back, «‹ Назад» or leaveLayers closed our entry → tell the parent.
   useEffect(() => {
@@ -120,6 +128,7 @@ export function BottomSheet({ open, title, onClose, children }: {
           </button>
         </div>
         <div class="bottom-sheet__body">{children}</div>
+        {footer && <div class="bottom-sheet__foot">{footer}</div>}
       </div>
     </div>
   );

@@ -8,8 +8,16 @@ export type BookScreen =
   | { kind: 'book' } | { kind: 'heroes' } | { kind: 'locations' }
   | { kind: 'hero'; id: string } | { kind: 'location'; id: string };
 
-/** null — the editor itself. */
-export const bookScreen = computed(() => (historyLayer.value?.view ?? null) as BookScreen | null);
+type OpenView = BookScreen | { kind: 'sheet'; under: BookScreen | null };
+const openView = computed(() => (historyLayer.value?.view ?? null) as OpenView | null);
+
+/** A bottom sheet is the top layer (ui/BottomSheet). */
+export const sheetOpen = computed(() => openView.value?.kind === 'sheet');
+/** null — the editor itself. A sheet over a screen leaves the screen in place. */
+export const bookScreen = computed((): BookScreen | null => {
+  const view = openView.value;
+  return view?.kind === 'sheet' ? view.under : view;
+});
 
 export const sameScreen = (a: BookScreen | null, b: BookScreen | null): boolean =>
   a?.kind === b?.kind && (a && 'id' in a ? a.id : null) === (b && 'id' in b ? b.id : null);

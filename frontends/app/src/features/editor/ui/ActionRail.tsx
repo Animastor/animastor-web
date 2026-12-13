@@ -1,9 +1,8 @@
 // ActionRail — the editor button rail of EDITOR_LAYOUT_V2.md §3: two groups
 // («кадр» and «книга») with a separator; every button is an icon plus a short
 // label; the active button is marked by shape as well as colour. Horizontal on
-// the phone (scrolls), vertical on the desktop (width 3.75rem, §7.2). Arrow
-// keys move with a roving tabindex, Enter/Space choose. It is not connected to
-// EditPage yet — that is task 7.
+// the phone (scrolls), vertical on the desktop (width 4.5rem, §7.2). Arrow
+// keys move with a roving tabindex, Enter/Space choose.
 import { useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { t } from '../../../app/i18n';
@@ -28,11 +27,13 @@ export function ActionRail({ items, activeId = null, onSelect, orientation = 'ho
   activeId?: string | null;
   onSelect: (id: string) => void;
   orientation?: ActionRailOrientation;
-  /** The phone hides the rail while the keyboard is open (decided by task 7). */
+  /** The phone hides the rail while the keyboard is open. */
   hidden?: boolean;
   ariaLabel?: string;
 }): JSX.Element | null {
-  const [focusIndex, setFocusIndex] = useState(0);
+  const [focused, setFocusIndex] = useState(0);
+  // The set of buttons changes with the unit: one of them always takes Tab.
+  const focusIndex = Math.min(focused, Math.max(0, items.length - 1));
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   buttons.current.length = items.length;
 
@@ -93,12 +94,17 @@ export function ActionRail({ items, activeId = null, onSelect, orientation = 'ho
         key={item.id}
         ref={(el) => { buttons.current[index] = el; }}
         type="button"
+        data-rail={item.id}
         class={'action-rail__btn' + (active ? ' action-rail__btn--active' : '')}
         tabIndex={index === focusIndex ? 0 : -1}
         aria-label={label}
         aria-pressed={active}
         onFocus={() => setFocusIndex(index)}
-        onClick={() => onSelect(item.id)}
+        onClick={(event) => {
+          // Safari does not focus a clicked button, and the focus comes back here.
+          event.currentTarget.focus();
+          onSelect(item.id);
+        }}
         onKeyDown={(event) => onKeyDown(event, index, item)}
       >
         <span class="action-rail__icon" aria-hidden="true">{item.icon}</span>
@@ -116,7 +122,7 @@ export function ActionRail({ items, activeId = null, onSelect, orientation = 'ho
       aria-label={ariaLabel}
       data-orientation={orientation}
     >
-      {groups.map((group, groupIndex) => (
+      {groups.filter((group) => group.items.length > 0).map((group, groupIndex) => (
         <div key={group.key} class="action-rail__part">
           {groupIndex > 0 && <span class="action-rail__separator" aria-hidden="true" />}
           <div class="action-rail__group" role="group" aria-label={group.label}>

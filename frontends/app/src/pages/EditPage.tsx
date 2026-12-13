@@ -6,14 +6,16 @@
 //  - timeline/ — waveform, play/stop, range handles, reset;
 //  - BookScreenLayer — «Книга», «Герои», «Локации» over the whole editor, with
 //    their own history entries (bookScreen.ts, §8);
-//  - fields/ — the fields of every property tab and of a page. All of them, and
+//  - fields/ — the fields of every button. All of them, and
 //    the hero card, edit ONE draft of the whole book (draftStore,
-//    EDITOR_LAYOUT_V2.md §6): it survives units, tabs, routes and a reload;
+//    EDITOR_LAYOUT_V2.md §6): it survives units, places, routes and a reload;
 //  - hooks/ — useEditorBook (reading and following the book), useTapeNavigation
 //    (the position on the editor tape), useTimeline, useDraftSave (ONE
 //    «Сохранить»: a request per target, changed fields only, one GET /book),
-//    useEntityDialogs (add / delete), usePanels, useTabStrip, useImageZoom;
-//  - editorTabs.ts — the 7 property tabs; the default is the unit.
+//    useEntityDialogs (add / delete), usePanels, useKeyboard, useImageZoom;
+//  - EditorRail + frames.ts — the buttons: of the frame (a sheet on the phone,
+//    the inspector on desktop; FramePanel) and of the book (full screens);
+//  - quick/ — the fields at hand under the carousel, the same in both layouts.
 // Position changes (Navigate/AI) reload the editor; unit navigation calls the
 // player's seekToPosition like the Android carousel. This page is the only
 // editor file that imports the Player package (player-contour.guard).
@@ -21,15 +23,14 @@
 import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
-import { EntityAddButton } from '@animastor/web-editor';
 import { PAGES_CHAPTER } from '../api/models';
 import { useDesktopShell } from '../app/desktop';
-import { editorPorts } from '../app/editorAdapters';
 import { t } from '../app/i18n';
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconSave } from '../app/icons';
-import { navigate } from '../app/router';
 import { BookScreenLayer } from '../features/editor/BookScreenLayer';
-import { bookScreen, closeBookScreens, openBookScreen, returnFocus } from '../features/editor/bookScreen';
+import { bookScreen, closeBookScreens, openHero, openLocation, returnFocus, sheetOpen } from '../features/editor/bookScreen';
+import { CardMenu } from '../features/editor/carousel/CardMenu';
+import type { CardMenuItem } from '../features/editor/carousel/CardMenu';
 import { CarouselCard } from '../features/editor/carousel/CarouselCard';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { ZoomDialog } from '../features/editor/carousel/ZoomDialog';
@@ -37,32 +38,32 @@ import { DraftStatus, SaveResult } from '../features/editor/DraftControls';
 import { saving } from '../features/editor/draftSave';
 import { draftCount } from '../features/editor/draftStore';
 import { EditorDialogs } from '../features/editor/EditorDialogs';
-import { editorTab } from '../features/editor/editorPlace';
-import { AUDIO_TAB, CHAPTER_TAB, SCENE_TAB, SCREEN_OF_TAB, TABS, UNITS_TAB } from '../features/editor/editorTabs';
-import { AudioFields } from '../features/editor/fields/AudioFields';
-import { ChapterFields } from '../features/editor/fields/ChapterFields';
+import { findChapter, findScene } from '../features/editor/draftFields';
+import { openFrame } from '../features/editor/editorPlace';
+import { EditorRail, FRAME_LABELS, framesOf } from '../features/editor/EditorRail';
 import type { FieldForm } from '../features/editor/fields/InputCard';
-import { PagePanel } from '../features/editor/fields/PagePanel';
-import { SceneFields } from '../features/editor/fields/SceneFields';
-import { UnitFields } from '../features/editor/fields/UnitFields';
+import { FramePanel } from '../features/editor/FramePanel';
+import type { FrameId } from '../features/editor/frames';
 import { useDraftSave } from '../features/editor/hooks/useDraftSave';
 import { useEditorBook } from '../features/editor/hooks/useEditorBook';
 import { useEntityDialogs } from '../features/editor/hooks/useEntityDialogs';
 import { useImageZoom } from '../features/editor/hooks/useImageZoom';
+import { useKeyboardOpen } from '../features/editor/hooks/useKeyboard';
 import { usePanels } from '../features/editor/hooks/usePanels';
-import { useTabStrip } from '../features/editor/hooks/useTabStrip';
 import { useTapeNavigation } from '../features/editor/hooks/useTapeNavigation';
 import { useTimeline } from '../features/editor/hooks/useTimeline';
+import { PageMore, QuickBlock } from '../features/editor/quick/QuickBlock';
 import { TimelinePanel } from '../features/editor/timeline/TimelinePanel';
+import { BottomSheet } from '../features/editor/ui/BottomSheet';
+import { CoverControls, RebuildTitleButton } from '../features/pages/PageCommands';
 import { UnsupportedBook } from '../features/heroes/BookProblems';
 import { bookId as bookIdSignal, buildId as buildIdSignal } from '../state/generateStore';
-import { navigateTo, position as positionSignal } from '../state/positionStore';
+import { navigateTo } from '../state/positionStore';
 
 export function EditPage(props: { path?: string }) {
   void props;
-  // Desktop prompt editors (image.prompt / video.action) render as dedicated
-  // tall textareas ONLY in the desktop shell — mobile keeps the 1:1 Android
-  // field rendering (plan §5.4, §10: desktop gated by the shared breakpoint).
+  // One breakpoint for the whole app (app/desktop.ts): the rail, the inspector and
+  // the unfolded quick block — or the carousel, the sheet and the bottom rail.
   const isDesktop = useDesktopShell();
   // Closes the timeline of a closed book (set below, where the timeline is).
   const resetTimeline = useRef<() => void>(() => {});
@@ -75,16 +76,12 @@ export function EditPage(props: { path?: string }) {
   } = useEditorBook(resetTimeline);
   // input or textarea, per opened field (InputCard).
   const areaFields = useRef(new Map<string, boolean>());
-  const tab = editorTab.value;
-  const setTab = (i: number): void => { editorTab.value = i; };
   const saveBusy = saving.value;
 
   const { carouselCollapsed, setCarouselCollapsed, timelineCollapsed, setTimelineCollapsed } = usePanels();
 
   const bid = bookIdSignal.value;
   const bld = buildIdSignal.value;
-  const chapter = chapters[currentChIndex];
-  const scene = chapter?.scenes?.[currentScIndex] ?? null;
 
   // A full-screen view was closed → the focus goes back to the button it was
   // opened with, unless a jump to a draft field closed it. Stands BEFORE
@@ -102,46 +99,89 @@ export function EditPage(props: { path?: string }) {
   const timeline = useTimeline({ bookData, chapters, currentChIndex, currentScIndex, pageId, page, timelineEpoch });
   resetTimeline.current = timeline.resetTimeline;
   const save = useDraftSave(openPlace);
-  const { tabsScrollRef, canScrollLeft, canScrollRight, scrollTabs, updateTabScrollIndicators } = useTabStrip(tab);
 
   const dialogs = useEntityDialogs({
     bookData, chapters, refreshBook, applyFreshBook, setErrorText, invalidateDeletedScene, invalidateDeletedChapter,
   });
 
-  const isStructureTab = tab === CHAPTER_TAB || tab === SCENE_TAB || tab === UNITS_TAB;
-
   const form: FieldForm = { isDesktop, areaFields: areaFields.current };
 
-  // ── Tab content (rebuildContent) ──
-  const renderContent = (): JSX.Element => {
-    if (tab === CHAPTER_TAB) return (
-      <ChapterFields form={form} bookId={bid} chapter={chapter} onDelete={dialogs.askDeleteStructure} onChanged={reloadAfterPageChange} />
+  // ── The current unit with its scene and chapter. From the tape, not from the
+  //    indexes above: those follow the position only when the book is re-read.
+  const unitItem = currentItem?.kind === 'unit' ? currentItem : null;
+  const chapter = unitItem && findChapter(bookData, unitItem.chapterId);
+  const scene = unitItem && findScene(bookData, unitItem.chapterId, unitItem.sceneId);
+  const frames = framesOf(currentItem);
+  // A chosen button the unit does not have (a scene without units) → the first one.
+  const frameOf = (id: FrameId): FrameId => (frames.includes(id) ? id : frames[0] ?? id);
+  const frame = openFrame.value && frameOf(openFrame.value);
+  const inspected = frameOf(frame ?? 'unit');
+  const inspectorTitle = t(unitItem ? FRAME_LABELS[inspected] : 'quick_more');
+  const sheetWanted = !isDesktop && !screen && frame !== null && scene !== null;
+  const sheet = sheetOpen.value;
+  const keyboard = useKeyboardOpen(!isDesktop);
+  const draftAt = unitItem && { chapterId: unitItem.chapterId, sceneId: unitItem.sceneId, unitId: unitItem.unit?.id ?? '' };
+
+  const panel = (id: FrameId): JSX.Element => chapter && scene && unitItem ? (
+    <FramePanel frame={id} form={form} bookId={bid} bookData={bookData} chapter={chapter} scene={scene}
+      unitIndex={unitItem.unitIndex} timings={timeline.timings} dialogs={dialogs}
+      onChanged={reloadAfterPageChange} onOpenScene={goToScene} />
+  ) : <div class="edit-empty-inline" />;
+
+  // ── «⋮» of the current card (§5) — a page has its commands under «Ещё» ──
+  const menuItems = (item: NonNullable<typeof unitItem>): CardMenuItem[] => {
+    const { chapterId, sceneId, unit } = item;
+    const ask = (kind: 'scene' | 'unit', id: string) => () => dialogs.askDeleteStructure({ kind, chapterId, sceneId, id });
+    return [
+      { id: 'add-unit', label: t('structure_add_unit'), onSelect: () => dialogs.openStructureAdd('unit') },
+      { id: 'delete-unit', label: t('structure_remove_unit'), danger: true, disabled: !unit?.id, onSelect: ask('unit', unit?.id ?? '') },
+      { id: 'add-scene', label: t('structure_add_scene'), onSelect: () => dialogs.openStructureAdd('scene') },
+      // The only scene of a chapter: the server answers 400.
+      { id: 'delete-scene', label: t('structure_remove_scene'), danger: true, disabled: (chapter?.scenes ?? []).length < 2, onSelect: ask('scene', sceneId) },
+    ];
+  };
+  const cardMenu = unitItem && scene && <CardMenu key={unitItem.key} items={menuItems(unitItem)} />;
+
+  // ── The quick block (§4) ──
+  const pageCommands = page?.kind === 'cover' ? (
+    <CoverControls bookId={bid} cover={page} defaultTitle={bookData?.book?.title ?? ''} defaultAuthor={bookData?.book?.author ?? ''}
+      onChanged={reloadAfterPageChange} />
+  ) : page?.kind === 'chapter_title' && currentItem?.kind === 'page' && currentItem.ownerChapterId ? (
+    <RebuildTitleButton key={currentItem.ownerChapterId} bookId={bid} chapterId={currentItem.ownerChapterId} onChanged={reloadAfterPageChange} />
+  ) : null;
+  const quick = (): JSX.Element | null => {
+    if (!bookData) return loading ? <div class="progress"><div class="progress__bar" /></div> : null;
+    if (page) return <QuickBlock form={form} target={{ kind: 'page', page }} more={pageCommands} expanded={isDesktop} />;
+    if (unitItem?.unit && scene) return (
+      <QuickBlock form={form} target={{ kind: 'unit', bookId: bid, chapterId: unitItem.chapterId, scene, unit: unitItem.unit }} expanded={isDesktop}
+        chips={{ book: bookData, onOpenHero: openHero, onOpenLocation: openLocation, onOpenProblem: () => { openFrame.value = 'scene'; } }} />
     );
-    if (!scene) return <div class="edit-empty-inline" />;
-    if (tab === SCENE_TAB) return (
-      <SceneFields form={form} bookData={bookData} chapter={chapter} scene={scene} looksBusy={dialogs.entityBusy}
-        onAssignLook={dialogs.assignSceneLook} onDelete={dialogs.askDeleteStructure} onOpenScene={goToScene} />
+    if (unitItem && scene) return (
+      <div class="quick-empty">
+        <span>{t('quick_no_units')}</span>
+        <button type="button" class="btn btn--outlined" onClick={() => dialogs.openStructureAdd('unit')}>{t('structure_add_unit')}</button>
+      </div>
     );
-    if (tab === AUDIO_TAB) return (
-      <AudioFields form={form} bookId={bid} chapterId={chapter?.chapter_id} scene={scene} onChanged={reloadAfterPageChange} />
-    );
-    return (
-      <UnitFields form={form} bookId={bid} chapterId={chapter?.chapter_id} scene={scene}
-        unitIndex={positionSignal.value.unitIndex} timings={timeline.timings} onDelete={dialogs.askDeleteStructure} onChanged={reloadAfterPageChange} />
-    );
+    return currentItem || loading ? null : <div class="edit-empty-inline">{t('navigate_no_position')}</div>;
   };
 
   const { zoom, zoomFailed, openZoom, closeZoom, failZoom } = useImageZoom(bid, bld);
 
   // ── The full-screen views of the whole book ──
   const openCover = (id: string): void => {
-    closeBookScreens();
+    if (screen) closeBookScreens();
     navigateTo({ chapterId: PAGES_CHAPTER, sceneId: id, unitId: null, unitIndex: 0 });
   };
 
   // Shown once: in the open full-screen view, else under the editor.
   // Result of the last Save: what was not saved and why, what became stale.
   const saveResult = <SaveResult onOpen={openPlace} />;
+  const saveButton = (cls: string, size: number): JSX.Element => (
+    <button type="button" class={cls} disabled={saveBusy || draftCount.value === 0} onClick={() => void save()}>
+      <IconSave width={size} height={size} />
+      {t('edit_save')}
+    </button>
+  );
   // Update-retry notice (reload recovery layer): shown while a failed reload is
   // retrying with backoff — content on screen stays.
   const notices = (<>
@@ -152,8 +192,7 @@ export function EditPage(props: { path?: string }) {
   return (
     <section class={'page edit-page' + (screen ? ' edit-page--covered' : '')}>
       {/* Desktop editor header (plan §5.1/§5.2) — breadcrumb, unit ordinal,
-          previous/next, save state and a persistent Save action. Mobile keeps
-          the Android position bar; the header is desktop-only. */}
+          previous/next, save state and a persistent Save action; desktop-only. */}
       {isDesktop && (
         <div class="edit-header">
           <span class="edit-header__pos" title={posLabel}>{posLabel}</span>
@@ -179,28 +218,26 @@ export function EditPage(props: { path?: string }) {
             </button>
           </span>
           <DraftStatus onOpen={openPlace} />
-          <button type="button" class="edit-header__save" disabled={saveBusy || draftCount.value === 0} onClick={() => void save()}>
-            <IconSave width={16} height={16} />
-            {t('edit_save')}
-          </button>
+          {saveButton('edit-header__save', 16)}
         </div>
       )}
 
-      {/* Position bar — tappable → Navigate (mobile). On desktop the Navigator
-          is already a persistent right panel, so the bar is an informational
-          breadcrumb and must not route away and empty the workspace. */}
-      <button class="gen-posbar edit-posbar" type="button" onClick={() => { if (!isDesktop) navigate('/navigate'); }}>
-        <span class="gen-posbar__label">{posLabel}</span>
-        {hasUnits && <span class="gen-posbar__units">{unitCountText}</span>}
-      </button>
+      {isDesktop && bookData && <EditorRail orientation="vertical" frames={frames} active={unitItem && inspected} at={draftAt} />}
 
-      {/* Desktop editor columns: the preview column (carousel + timeline) and
-          the inspector column (tabs + fields) each fill the workspace height
+      {/* Desktop editor columns: the preview column (stage, tracks, quick
+          block) and the inspector each fill the workspace height
           on desktop (grid rows minmax(0,1fr)), so neither starves the other.
-          On mobile the wrappers are display:contents, keeping the flat 1:1
-          Android composition (the children stay direct flex children of
-          .edit-page). */}
+          On the phone .edit-preview is the one scrolled column between the app
+          bar and «Сохранить» (§2). */}
       <div class="edit-preview">
+
+      {/* Where we are: a text, not a button (the desktop has it in the header). */}
+      {!isDesktop && bookData && (
+        <div class="edit-place">
+          <span class="edit-place__label">{posLabel}</span>
+          {hasUnits && <span class="edit-place__units">{unitCountText}</span>}
+        </div>
+      )}
 
       {/* Unit carousel — collapsible panel (web deviation: frees vertical
           space for the editor). Expanded = original carousel + a small
@@ -222,6 +259,7 @@ export function EditPage(props: { path?: string }) {
              scrollable rail of its tape section (the scene's units and the
              pages right before them); selecting a rail thumb jumps through the
              shared position. */
+          <>
           <DesktopStage
             bid={bid}
             bld={bld}
@@ -230,10 +268,15 @@ export function EditPage(props: { path?: string }) {
             onZoom={() => openZoom(currentItem)}
             onJump={jumpToTapeItem}
           />
+          {cardMenu}
+          </>
         ) : (
           <div class="edit-carousel">
             <CarouselCard kind="prev" bid={bid} bld={bld} item={carousel.prev} onClick={() => carousel.prev && navigateUnit(-1)} />
-            <CarouselCard kind="current" bid={bid} bld={bld} item={carousel.current} onClick={() => openZoom(carousel.current)} />
+            <div class="edit-carousel__current">
+              <CarouselCard kind="current" bid={bid} bld={bld} item={carousel.current} onClick={() => openZoom(carousel.current)} />
+              {cardMenu}
+            </div>
             <CarouselCard kind="next" bid={bid} bld={bld} item={carousel.next} onClick={() => carousel.next && navigateUnit(1)} />
           </div>
         )}
@@ -242,72 +285,48 @@ export function EditPage(props: { path?: string }) {
       {timeline.visible && (
         <TimelinePanel timeline={timeline} fixed={!!pageId} collapsed={timelineCollapsed} onCollapse={setTimelineCollapsed} />
       )}
+
+      <div class="edit-quick">{quick()}</div>
       </div>
 
-      <div class="edit-inspector">
-      {pageId ? (
-        <div class="edit-content">
-          <PagePanel bookId={bid} bookData={bookData} page={page} loading={loading}
-            ownerChapterId={currentItem?.kind === 'page' ? currentItem.ownerChapterId : null} onChanged={reloadAfterPageChange} />
-        </div>
-      ) : (<>
-      {/* Property tabs with scroll indicators */}
-      <div class="edit-tabs">
-        <button class="edit-tabs__scroll" type="button" aria-label={t('edit_tabs_scroll_left')} disabled={!canScrollLeft} style={{ opacity: canScrollLeft ? 1 : 0.3 }} onClick={() => scrollTabs(-1)}>
-          <IconChevronLeft width={20} height={20} />
-        </button>
-        <div class="edit-tabs__scroll-x" ref={tabsScrollRef} onScroll={updateTabScrollIndicators}>
-          {TABS.map((key, i) => (
-            <button
-              key={key}
-              type="button"
-              class={'edit-tabs__item' + (i === tab ? ' edit-tabs__item--active' : '')}
-              onClick={(e) => {
-                const kind = SCREEN_OF_TAB[i];
-                if (kind) openBookScreen({ kind }, e.currentTarget);
-                else setTab(i);
-              }}
-            >
-              {t(key)}
-            </button>
-          ))}
-        </div>
-        <button class="edit-tabs__scroll" type="button" aria-label={t('edit_tabs_scroll_right')} disabled={!canScrollRight} style={{ opacity: canScrollRight ? 1 : 0.3 }} onClick={() => scrollTabs(1)}>
-          <IconChevronRight width={20} height={20} />
-        </button>
-      </div>
+      {/* The inspector of the desktop: what the chosen button opens, «Модуль» by
+          default; on a page — its «Ещё» (§7.2). */}
+      {isDesktop && bookData && currentItem && (
+        <section class="edit-inspector" aria-label={inspectorTitle}>
+          <h2 class="edit-inspector__title">{inspectorTitle}</h2>
+          <div class="edit-content">
+            {unitItem ? panel(inspected) : page && <PageMore key={page.page_id} form={form} page={page} expanded>{pageCommands}</PageMore>}
+          </div>
+        </section>
+      )}
 
-      {/* Content area — the structure tabs (chapter/scene/unit) get the floating "+" overlay in the
-          top-right corner (zero layout space). */}
-      <div class="edit-content">
-        {loading ? <div class="progress"><div class="progress__bar" /></div> : (
-          isStructureTab ? (
-            <div class="edit-entity-table">
-              <EntityAddButton ports={editorPorts}
-                onClick={() => dialogs.openStructureAdd(tab === CHAPTER_TAB ? 'chapter' : tab === SCENE_TAB ? 'scene' : 'unit')} />
-              {renderContent()}
-            </div>
-          ) : renderContent()
-        )}
-      </div>
-      </>)}
-      </div>
+      {!screen && !sheet && saveResult}
 
-      {!screen && saveResult}
+      {!screen && !sheet && notices}
 
-      {/* Bottom save row (mobile) — the one Save of the editor, on every tab,
-          the page panel and the hero card (решение П3) */}
+      {/* The phone: the one Save of the editor, always at hand, and the rail */}
       {!isDesktop && (
         <div class="edit-bottom">
           <DraftStatus onOpen={openPlace} />
-          <button class="edit-save" type="button" disabled={saveBusy || draftCount.value === 0} onClick={() => void save()}>
-            <IconSave width={20} height={20} />
-            {t('edit_save')}
-          </button>
+          {saveButton('edit-save', 20)}
         </div>
       )}
-
-      {!screen && notices}
+      {!isDesktop && bookData && (
+        <EditorRail orientation="horizontal" frames={frames} active={sheet ? frame : null} at={draftAt} hidden={keyboard && !sheet} />
+      )}
+      {!isDesktop && (
+        <BottomSheet open={sheetWanted} title={t(FRAME_LABELS[frame ?? 'unit'])} onClose={() => { openFrame.value = null; }}
+          footer={<>
+            {saveResult}
+            {notices}
+            <div class="edit-bottom">
+              <DraftStatus onOpen={openPlace} />
+              {saveButton('edit-save', 20)}
+            </div>
+          </>}>
+          {panel(frame ?? 'unit')}
+        </BottomSheet>
+      )}
 
       {/* Empty state */}
       {!bid && !loading && <div class="edit-empty">{t('no_book_loaded')}</div>}
