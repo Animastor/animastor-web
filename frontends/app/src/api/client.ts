@@ -14,6 +14,13 @@ const REQUEST_TIMEOUT_MS = 30_000; // OkHttp default read timeout
 const LONG_REQUEST_TIMEOUT_MS = 15 * 60_000;
 const BLOB_TIMEOUT_MS = 120_000;   // large media downloads
 
+/**
+ * This tab, for the server: every write carries it in X-Client-Id, the event
+ * «the book was changed» brings it back and the tab knows its own edits
+ * (features/editor/bookEvents.ts). New on every page load, stored nowhere.
+ */
+export const CLIENT_ID = `web-${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
+
 // Sign-in required: the server answers 401 on book data, import and export
 // for callers that are not signed in. One app-wide hook (set by authStore)
 // turns that into a login prompt instead of a bare error.
@@ -113,7 +120,7 @@ function notifyObservers(o: RequestObservation): void {
   });
 }
 
-async function request<T>(path: string, init: RequestInit = {}, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, timeoutMs: number = REQUEST_TIMEOUT_MS, quiet = false): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase();
   let observed = false;
   const observe = (status: number, ok: boolean, body?: unknown) => {
@@ -122,7 +129,7 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs: numbe
     if (requestObservers.size) notifyObservers({ method, path, status, ok, body });
   };
   try {
-    const value = await requestInner<T>(path, init, timeoutMs, observe);
+    const value = await requestInner<T>(path, init, timeoutMs, observe, quiet);
     observe(200, true, value);
     return value;
   } catch (e) {
@@ -136,6 +143,7 @@ async function requestInner<T>(
   init: RequestInit,
   timeoutMs: number,
   observe: (status: number, ok: boolean, body?: unknown) => void,
+  quiet = false,
 ): Promise<T> {
   const { signal, timedOut, clear } = withTimeout(init.signal, timeoutMs);
   try {
@@ -145,6 +153,7 @@ async function requestInner<T>(
       headers: {
         'Accept': 'application/json',
         ...(init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+        ...(init.method && init.method !== 'GET' ? { 'X-Client-Id': CLIENT_ID } : {}),
         ...(init.headers || {})
       }
     });
@@ -157,7 +166,7 @@ async function requestInner<T>(
       if ((body as any)?.error === 'unsupported_vbook_version') {
         msg = tf('vbook_unsupported_body', String((body as any)?.vbook_version ?? '?'), Number((body as any)?.supported ?? 4));
       }
-      notifyLoginRequired(path, res.status);
+      if (!quiet) notifyLoginRequired(path, res.status);
       throw new ApiError(msg, res.status, errorBodyCode(body), body);
     }
     if (res.status === 204) { observe(204, true, undefined); return undefined as T; }
@@ -187,9 +196,9 @@ const NO_STORE_GET_PATHS: readonly RegExp[] = [
   // bootstrap (reports/2026-12-02/book-structure-refresh.md). Anchored — the
   // media / download routes under /book/:id/<sub> keep the browser default.
   /^\/book\/[^/?]+\/?(?:\?|$)/,
-  // /book/:id/{progress-stream,assets-state,status,agent-status,layer-config}
+  // /book/:id/{progress-stream,assets-state,status,agent-status,layer-config,events,version}
   // (progress-panel and generation-state were removed 2026-11-28, ORCHESTRATION_V2 §11.3)
-  /^\/book\/[^/?]+\/(?:progress-stream|assets-state|status|agent-status|layer-config)(?:[/?]|$)/,
+  /^\/book\/[^/?]+\/(?:progress-stream|assets-state|status|agent-status|layer-config|events|version)(?:[/?]|$)/,
   // /scene/:book/:chapter/:scene/status
   /^\/scene\/[^/?]+\/[^/?]+\/[^/?]+\/status(?:[/?]|$)/,
   /^\/worker\/counts(?:[/?]|$)/,
@@ -230,6 +239,8 @@ export interface GetJsonInit {
   signal?: AbortSignal;
   /** Request timeout (default 30 s; polls pass POLL_REQUEST_TIMEOUT_MS). */
   timeoutMs?: number;
+  /** A background request: a 401 does not open the sign-in window. */
+  quiet?: boolean;
 }
 
 // `init.cache` — explicit override; otherwise polling/restore paths get
@@ -240,6 +251,7 @@ export async function getJson<T>(path: string, init?: GetJsonInit): Promise<T> {
     path,
     { ...(cache ? { cache } : {}), ...(init?.signal ? { signal: init.signal } : {}) },
     init?.timeoutMs ?? REQUEST_TIMEOUT_MS,
+    init?.quiet,
   );
 }
 export async function postJson<T>(path: string, body?: unknown, timeoutMs?: number): Promise<T> {
@@ -357,7 +369,7 @@ export interface ChatStreamHandlers {
 export async function postChatStream(path: string, body: unknown, handlers: ChatStreamHandlers, signal?: AbortSignal): Promise<void> {
   const res = await fetch(API_BASE + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
+    headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream', 'X-Client-Id': CLIENT_ID },
     body: JSON.stringify(body ?? {}),
     signal,
   });
@@ -412,14 +424,15 @@ export interface SseEvent {
   event?: string;
   data: string;
 }
-export async function* sse(path: string, signal?: AbortSignal): AsyncGenerator<SseEvent> {
+/** `quiet` — a background stream: a 401 does not open the sign-in window. */
+export async function* sse(path: string, signal?: AbortSignal, quiet = false): AsyncGenerator<SseEvent> {
   const res = await fetch(API_BASE + path, {
     headers: { 'Accept': 'text/event-stream' },
     cache: 'no-store',
     signal
   });
   if (!res.ok || !res.body) {
-    notifyLoginRequired(path, res.status);
+    if (!quiet) notifyLoginRequired(path, res.status);
     throw new ApiError(res.statusText, res.status);
   }
   const reader = res.body.getReader();

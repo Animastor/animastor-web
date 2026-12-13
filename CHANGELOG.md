@@ -3,6 +3,17 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-13 — события «книгу изменили» (ветка `feat/book-events`)
+
+- Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §6.3, `05-frontend/EDITOR_ENTITY_CRUD.md` «События
+  книги», задача 13г (web и Android).
+- `features/editor/bookEvents.ts`: пока открыт редактор — `GET /book/:id/events` (SSE). Чужое событие → книга
+  перечитывается, черновик сверяется по §6.3; своё — нет. Обрыв → снова через 3 с; поток не открылся дважды подряд →
+  `GET /book/:id/version` раз в 30 с. 401/403/404 (в том числе backend без событий) → подписка молча выключается.
+- `api/client`: `X-Client-Id` (случайный на вкладку) во всех записях; `quiet` — фоновый запрос не открывает окно входа.
+- Перечитывание по чужому событию ждёт конца своего сохранения: отправленное значение не становится ложным выбором.
+- На прод — после образа backend с событиями и nginx с location `/events`.
+
 ## 2026-12-13 — `if_rev` у сцены, страницы и локации (ветка `feat/entity-rev`)
 
 - Нормативно — `animastor-docs` `05-frontend/EDITOR_LAYOUT_V2.md` §6.3, задача 13в (web и Android).
