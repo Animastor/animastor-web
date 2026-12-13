@@ -9,7 +9,7 @@ import type { BookScene } from '../../api/models';
 import { t, tf } from '../../app/i18n';
 import { HERO_ID_RE } from '../heroes/heroModel';
 import { LOOK_PATCH_FIELDS, NO_HERO_PREFIX, lookPatchText } from '../heroes/sceneLooks';
-import { ConflictNote, issueProps } from './DraftControls';
+import { FieldConflict, issueProps } from './DraftControls';
 import { parseLookPatchKey } from './draftFields';
 import { fieldLabel } from './draftLabels';
 import { draftEntries, fieldValue, setField } from './draftStore';
@@ -80,7 +80,7 @@ export function SceneLookPatch({ target, scene, limit }: { target: string; scene
                     setRows(shown);
                     set(row.id, f, (e.target as HTMLTextAreaElement).value);
                   }} />
-                <ConflictNote target={target} field={key} />
+                <FieldConflict target={target} field={key} />
               </div>
             );
           })}

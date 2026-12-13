@@ -9,7 +9,7 @@ import { bookId as bookIdSignal, buildId as buildIdSignal } from '../../../state
 import { navigateTo, position as positionSignal } from '../../../state/positionStore';
 import { assignLook } from '../../heroes/heroApi';
 import { targets } from '../draftFields';
-import { dropTargets } from '../draftStore';
+import { dropTargets, markBookStale } from '../draftStore';
 import { structureTargets } from '../structureTarget';
 import type { StructureDeleteTarget } from '../structureTarget';
 
@@ -178,6 +178,7 @@ export function useEntityDialogs({ bookData, chapters, refreshBook, applyFreshBo
         position = { chapterId: chosenChapter, sceneId: values.sceneId ?? '', unitId: res.unit_id, unitIndex: res.unit_index };
       }
       setStructureAddKind(null);
+      markBookStale(); // the rev of the scene grew
       const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
       applyFreshBook(bId, fresh);
       if (position) {
@@ -232,6 +233,7 @@ export function useEntityDialogs({ bookData, chapters, refreshBook, applyFreshBo
         // (the scene still exists, but its cached blobs may reference the unit)
         invalidateDeletedScene(target.chapterId, target.sceneId ?? '', bld);
       }
+      markBookStale(); // the rev of the scene grew
       const fresh = await getJson<BookData>(`/book/${encodeURIComponent(bId)}`);
       applyFreshBook(bId, fresh);
       // Re-anchor the position to the neighbour: what now stands where the deleted

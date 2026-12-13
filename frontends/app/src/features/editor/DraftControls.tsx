@@ -13,7 +13,7 @@ import type { IconProps } from '../../app/icons';
 import { Modal } from '../../lib/ui';
 import { FLAG_FIELDS } from './draftFields';
 import { fieldLabel, targetLabel } from './draftLabels';
-import { autosave, isClean, saveDraft, saveReport, saving } from './draftSave';
+import { autosave, isClean, revConflictText, saveDraft, saveReport, saving } from './draftSave';
 import type { SaveReport } from './draftSave';
 import { clearDraft, draftBook, draftCount, draftEntries, entryOf, isGone, keepMine, revConflicts, takeServer } from './draftStore';
 import { leaveQuestion } from './leaveBook';
@@ -28,7 +28,19 @@ function useEscape(onEscape: () => void): void {
   });
 }
 
-/** The choice of §6.3 for one field, or for a hero changed elsewhere (no `field`). */
+/**
+ * The choice of §6.3 at a field: its own conflict, else — at the first edited
+ * field — the refusal of the whole target. With field conflicts in the target
+ * they are the question: the answer to the last one settles the target.
+ */
+export function FieldConflict({ target, field }: { target: string; field: string }): JSX.Element | null {
+  const fields = draftEntries.value[target] ?? {};
+  const whole = revConflicts.value.has(target) && Object.keys(fields)[0] === field
+    && Object.values(fields).every((e) => e.server === undefined);
+  return <ConflictNote target={target} field={whole ? undefined : field} />;
+}
+
+/** The choice of §6.3 for one field, or for a target changed elsewhere (no `field`). */
 export function ConflictNote({ target, field }: { target: string; field?: string }): JSX.Element | null {
   const server = field === undefined ? undefined : entryOf(target, field)?.server;
   if (field === undefined ? !revConflicts.value.has(target) : server === undefined) return null;
@@ -43,7 +55,7 @@ export function ConflictNote({ target, field }: { target: string; field?: string
   };
   return (
     <div class="draft-conflict" role="alert">
-      <span class="draft-conflict__text">{t(field === undefined ? 'hero_rev_conflict' : 'draft_conflict')}</span>
+      <span class="draft-conflict__text">{field === undefined ? revConflictText(target) : t('draft_conflict')}</span>
       {shown !== null && <q class="draft-conflict__server">{shown}</q>}
       <span class="draft-conflict__actions">
         <button type="button" class="hero-link" onClick={take}>{t('draft_take_server')}</button>

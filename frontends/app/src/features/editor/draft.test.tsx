@@ -25,7 +25,7 @@ import { ApiError } from '../../api/client';
 import type { BookData } from '../../api/models';
 import { bookId } from '../../state/generateStore';
 import { narrator, yura } from '../heroes/heroFixtures';
-import { ConflictNote, LeaveBookDialog } from './DraftControls';
+import { ConflictNote, FieldConflict, LeaveBookDialog } from './DraftControls';
 import { saveDraft, saveReport } from './draftSave';
 import {
   activateDraft, clearDraft, draftBookId, draftCount, draftEntries, entryOf, fieldValue, markBookStale, promptLimit, reconcileDraft, revConflicts, setField,
@@ -295,6 +295,126 @@ describe('conflicts', () => {
     markBookStale();
     expect((await saveDraft()).issues).toHaveLength(1);
     expect(sent()).toEqual([]);
+  });
+});
+
+// A backend with `rev`: counts writes, refuses a stale if_rev as editor 0.13.0 does.
+describe('rev of a scene, a page and a location', () => {
+  const PAGE = 'page:pg-pro', PARK = 'location:park';
+  type Revved = { rev?: number };
+  const holder = (url: string): Revved | null => (url === URL ? scene(book()) : url.includes('/pages/') ? book().chapters!.flatMap((c) => c.title_page ?? []).find((x) => url.endsWith(x.page_id))!
+    : url.includes('/locations/') ? book().locations!.park : null) as Revved | null;
+  const withRevs = () => {
+    scene(book()).rev = 4; holder('/pages/pg-pro')!.rev = 2; book().locations!.park.rev = 0;
+    reconcileDraft(structuredClone(book()));
+    h.patch = (url, b) => {
+      const at = holder(url);
+      const body = b as { if_rev?: number; title?: string; unit_id?: string; fields: Record<string, string> };
+      if (!at || body.title !== undefined) return {};
+      if (body.if_rev !== undefined && body.if_rev !== at.rev) throw new ApiError('x', 409, 'rev_conflict', { error: 'rev_conflict', code: 'rev_conflict', rev: at.rev, current: {} });
+      if (body.unit_id) scene(book()).units![0].text = body.fields.text;
+      else if (url.includes('/locations/')) Object.assign(at, body.fields);
+      return { saved: true, rev: (at.rev = at.rev! + 1) };
+    };
+  };
+  const ifRevs = () => sent().map(([p, b]) => [p, (b as { if_rev?: number }).if_rev]);
+  const click = (text: string) => act(async () => { fireEvent.click(screen.getByText(text)); await new Promise((r) => setTimeout(r, 10)); });
+
+  it('every guarded target sends its rev; the second request of a scene — the rev of the first answer', async () => {
+    withRevs();
+    setField('book', 'author', 'X', 'Иван Петров');
+    setField('chapter:ch-0', 'title', 'Начало', '');
+    setField(UNIT, 'text', 'Другой', 'text 0');
+    setField(SCENE, 'env.time', 'night', '');
+    setField(PAGE, 'noAudio', '1', '');
+    setField(PARK, 'name', 'Сад', 'Парк');
+    const r = await saveDraft();
+    expect([r.saved, r.total]).toEqual([6, 6]);
+    expect(ifRevs()).toEqual([
+      ['/book/b1/metadata', undefined], [URL, undefined], [URL, 4], [URL, 5], ['/book/b1/pages/pg-pro', 2], ['/book/b1/locations/park', 0]]);
+    expect(sent()[2][1]).toEqual({ unit_id: 'iu0000', fields: { text: 'Другой' }, if_rev: 4 });
+  });
+
+  it('the next save starts from the rev of the answer, even when the re-read failed or came late', async () => {
+    withRevs();
+    const old = structuredClone(book());
+    setField(UNIT, 'text', 'раз', 'text 0');
+    await saveDraft();
+    reconcileDraft(old); // a GET started before the save
+    setField(UNIT, 'text', 'два', 'раз');
+    h.calls = [];
+    await saveDraft();
+    expect(ifRevs()).toEqual([[URL, 5]]);
+  });
+
+  it('a backend without rev: no if_rev, with or without rev in the answer', async () => {
+    setField(UNIT, 'text', 'раз', 'text 0');
+    setField(PAGE, 'noAudio', '1', '');
+    setField(PARK, 'name', 'Сад', 'Парк');
+    await saveDraft();
+    for (const [, b] of sent()) expect(b).not.toHaveProperty('if_rev');
+    expect(sent()).toHaveLength(3);
+  });
+
+  // [target, field, typed, server value, the text of the refusal, the request of «Оставить моё»]
+  const CASES: Array<[string, string, string, string, string, unknown]> = [
+    [UNIT, 'text', 'моё', 'text 0', 'Сцену изменили в другом месте.', [URL, { unit_id: 'iu0000', fields: { text: 'моё' }, if_rev: 9 }]],
+    [SCENE, 'env.time', 'night', '', 'Сцену изменили в другом месте.', [URL, { fields: { 'env.time': 'night' }, if_rev: 9 }]],
+    [PAGE, 'noAudio', '1', '', 'Страницу изменили в другом месте.', ['/book/b1/pages/pg-pro', { fields: { audio: null }, if_rev: 9 }]],
+    [PARK, 'name', 'Сад', 'Парк', 'Локацию изменили в другом месте.', ['/book/b1/locations/park', { fields: { name: 'Сад' }, if_rev: 9 }]],
+  ];
+  for (const [target, field, value, server, text, repeat] of CASES) {
+    it(`409 at ${target}: the edit waits; «Оставить моё» repeats with the fresh rev`, async () => {
+      withRevs();
+      setField(target, field, value, server);
+      const at = holder((repeat as [string])[0])!;
+      at.rev = 9; // another field of the same element was saved elsewhere
+      const r = await saveDraft();
+      expect(r.failures).toEqual([{ key: target, message: text }]);
+      expect([[...revConflicts.value], entryOf(target, field)?.value]).toEqual([[target], value]);
+      h.calls = [];
+      expect((await saveDraft()).issues).toEqual([{ key: target, field, message: text, whole: true }]);
+      expect(h.calls).toEqual([]);
+      render(<FieldConflict target={target} field={field} />);
+      expect(screen.getByRole('alert').textContent).toContain(text);
+      await click('Оставить моё');
+      expect(sent()).toEqual([repeat]);
+      expect([draftCount.value, revConflicts.value.size]).toEqual([0, 0]);
+    });
+  }
+
+  it('409, «Взять с сервера» drops the edits of the element', async () => {
+    withRevs();
+    setField(SCENE, 'env.time', 'night', '');
+    scene(book()).rev = 9;
+    await saveDraft();
+    h.calls = [];
+    render(<FieldConflict target={SCENE} field="env.time" />);
+    await click('Взять с сервера');
+    expect([draftCount.value, revConflicts.value.size, h.calls.length]).toEqual([0, 0, 0]);
+  });
+
+  it('409 and the same field changed: one question — at the field; its answer releases the rest', async () => {
+    withRevs();
+    setField(PARK, 'description', 'Мои аллеи', 'Аллеи');
+    setField(PARK, 'name', 'Сад', 'Парк');
+    Object.assign(book().locations!.park, { rev: 9, name: 'Лес' });
+    await saveDraft();
+    render(<><FieldConflict target={PARK} field="description" /><FieldConflict target={PARK} field="name" /></>);
+    expect(screen.getAllByRole('alert').map((x) => x.textContent)).toEqual([expect.stringContaining('Лес')]);
+    h.calls = [];
+    await click('Оставить моё');
+    expect(sent()).toEqual([['/book/b1/locations/park', { fields: { description: 'Мои аллеи', name: 'Сад' }, if_rev: 9 }]]);
+    expect(draftCount.value).toBe(0);
+  });
+
+  it('changed elsewhere and already re-read, my fields untouched there → saved without a question', async () => {
+    withRevs();
+    setField(PARK, 'name', 'Сад', 'Парк');
+    Object.assign(book().locations!.park, { rev: 7, description: 'Другое' });
+    markBookStale();
+    expect((await saveDraft()).saved).toBe(1);
+    expect(ifRevs()).toEqual([['/book/b1/locations/park', 7]]);
   });
 });
 
