@@ -15,6 +15,7 @@ import { FrameChips } from './FrameChips';
 import { QuickBlock } from './QuickBlock';
 import { frameHeroIds, shotOptions } from './quickModel';
 import { ShotPicker } from './ShotPicker';
+import { resetEditorPlace } from '../editorPlace';
 
 const TARGET = 'unit:ch-0/sc-1/iu0000';
 const PAGE = 'page:pg-cover';
@@ -42,13 +43,14 @@ beforeEach(() => {
   activateDraft('');
   activateDraft('b1');
   clearDraft();
+  resetEditorPlace();
 });
 afterEach(cleanup);
 
 describe('QuickBlock — модуль', () => {
   const unitScreen = (b: BookData) => render(
     <>
-      <QuickBlock target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />
+      <QuickBlock form={form()} target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit: sceneOf(b).units![0] }} />
       <UnitFields form={form()} bookId="b1" chapterId="ch-0" scene={sceneOf(b)} unitIndex={0} timings={null}
         onDelete={() => {}} onChanged={() => {}} />
     </>,
@@ -120,7 +122,7 @@ describe('QuickBlock — модуль', () => {
 describe('QuickBlock — страница', () => {
   const pageScreen = (b: BookData) => render(
     <>
-      <QuickBlock target={{ kind: 'page', page: coverOf(b) }} />
+      <QuickBlock form={form()} target={{ kind: 'page', page: coverOf(b) }} />
       <PagePanel bookId="b1" bookData={b} page={coverOf(b)} loading={false} ownerChapterId={null} onChanged={() => {}} />
     </>,
   );

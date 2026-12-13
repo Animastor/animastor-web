@@ -41,7 +41,7 @@ export function FrameChips({ bookId, book, scene, unit, onOpenHero, onOpenLocati
                 class={'frame-chip' + (warning ? ' frame-chip--warn' : '')}
                 data-hero={id}
                 title={warning ? tf('quick_missing_hero', id) : undefined}
-                onClick={() => (warning && onOpenProblem ? onOpenProblem() : onOpenHero(id))}
+                onClick={(e) => { e.currentTarget.focus(); if (warning && onOpenProblem) onOpenProblem(); else onOpenHero(id); }}
               >
                 {hero
                   ? <Portrait bookId={bookId} hero={hero} size="grid" />
@@ -61,7 +61,7 @@ export function FrameChips({ bookId, book, scene, unit, onOpenHero, onOpenLocati
             class={'frame-chip frame-chip--place' + (warning ? ' frame-chip--warn' : '')}
             data-location={locationId}
             title={warning ? tf('quick_missing_location', locationId) : undefined}
-            onClick={() => (warning && onOpenProblem ? onOpenProblem() : onOpenLocation(locationId))}
+            onClick={(e) => { e.currentTarget.focus(); if (warning && onOpenProblem) onOpenProblem(); else onOpenLocation(locationId); }}
           >
             <span class="frame-chip__icon" aria-hidden="true">◎</span>
             <span class="frame-chip__name">{location?.name?.trim() || locationId}</span>

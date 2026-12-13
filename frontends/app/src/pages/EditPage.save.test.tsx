@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The editor screen over the one draft (EDITOR_LAYOUT_V2.md §6): one «Сохранить»
-// for every tab, the unsaved list, a remount, and the timeline left alone.
+// for every place, the unsaved list, a remount, and the timeline left alone.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 
@@ -33,31 +33,24 @@ import { installFakeHistory } from '../app/fakeHistory';
 import { bookScreen } from '../features/editor/bookScreen';
 import { deleteJson } from '../api/client';
 import { clearPosition, navigateTo, position } from '../state/positionStore';
+import { editorPlaces } from '../features/editor/editorTestKit';
 import { tapeBook } from '../features/editor/tapeFixture';
 import { activateDraft, clearDraft, draftCount } from '../features/editor/draftStore';
-import { editorTab, resetEditorPlace } from '../features/editor/editorPlace';
+import { openFrame, resetEditorPlace } from '../features/editor/editorPlace';
 
 const URL = '/book/b1/scene/ch-0/sc-1';
-const CHAPTER = 1, SCENE = 2, AUDIO = 3, UNIT = 4, LOCATIONS = 6;
+const UNIT = 'unit:ch-0/sc-1/iu0001', SCENE = 'scene:ch-0/sc-1', CHAPTER = 'chapter:ch-0';
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
 
 async function open() {
   navigateTo({ chapterId: 'ch-0', sceneId: 'sc-1', unitId: null, chunkId: null, unitIndex: 1 });
   const { container: c, unmount } = render(<EditPage />);
-  await waitFor(() => expect(c.querySelector('.edit-tabs')).toBeTruthy());
+  await waitFor(() => expect(c.querySelector('.quick-block')).toBeTruthy());
   await settle();
-  const back = async () => { while (c.querySelector('.book-screen')) { await act(async () => { fireEvent.click(c.querySelector('.book-screen__back')!); }); await settle(); } };
-  const tab = async (i: number) => { await back(); await act(async () => { fireEvent.click(c.querySelectorAll('.edit-tabs__item')[i]); }); await settle(); };
-  const location = (id: string) => act(async () => { fireEvent.click(c.querySelector(`.location-row[data-entity-id="${id}"]`)!); });
-  const field = (value: string) => [...c.querySelectorAll<HTMLInputElement>('input, textarea')].find((e) => e.value === value);
-  const type = (from: string, to: string) => act(async () => {
-    const el = field(from);
-    if (!el) throw new Error(`no field with «${from}»`);
-    fireEvent.input(el, { target: { value: to } });
-  });
-  const save = async () => { await act(async () => { fireEvent.click(c.querySelector('.edit-save')!); }); await settle(); };
+  const places = editorPlaces(c, settle);
+  const save = async () => { await act(async () => { fireEvent.click(c.querySelector('.bottom-sheet .edit-save, .book-screen .edit-save') ?? c.querySelector('.edit-save')!); }); await settle(); };
   const state = () => c.querySelector('.edit-header__state')!.textContent;
-  return { c, tab, location, type, save, state, field, unmount };
+  return { c, ...places, save, state, unmount };
 }
 
 beforeEach(() => {
@@ -82,14 +75,14 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clearPosition(); vi.unstubAllGlobals(); });
 
 describe('EditPage — one Save for the whole draft', () => {
-  it('one click sends every tab: a request per target, changed fields only, one GET /book after them', async () => {
+  it('one click sends every place: a request per target, changed fields only, one GET /book after them', async () => {
     const e = await open();
     expect(e.state()).toBe('Сохранено');
-    await e.tab(LOCATIONS); await e.location('park'); await e.type('Аллеи', 'Пруд');
-    await e.tab(AUDIO); await e.type('Правка руками', 'Новый текст');
-    await e.tab(SCENE); await e.type('Утро', 'Вечер'); await e.type('a hat', 'no hat');
-    await e.tab(UNIT); await e.type('wide', 'close');
-    await e.tab(CHAPTER); await e.type('Пролог', 'Начало');
+    await e.put('location:park|description', 'Пруд');
+    await e.put(`${SCENE}|audio.full_text`, 'Новый текст');
+    await e.put(`${SCENE}|scene_title`, 'Вечер'); await e.put(`${SCENE}|look_patch.anna.clothes`, 'no hat');
+    await e.put(`${UNIT}|image.shot`, 'close');
+    await e.put(`${CHAPTER}|title`, 'Начало');
     expect(e.state()).toBe('Не сохранено: 6');
     h.gets = [];
     await e.save();
@@ -104,21 +97,21 @@ describe('EditPage — one Save for the whole draft', () => {
     expect(e.state()).toBe('Сохранено');
   });
 
-  it('the edits survive units, tabs and a remount; typed back — nothing is unsaved', async () => {
+  it('the edits survive units, places and a remount; typed back — nothing is unsaved', async () => {
     const e = await open();
-    await e.type('wide', 'close');
+    await e.put(`${UNIT}|image.prompt`, 'a pond');
     await act(async () => { navigateTo({ unitIndex: 0 }); });
     await settle();
-    expect(e.field('close')).toBeUndefined();
+    expect(e.find(`${UNIT}|image.prompt`)).toBeUndefined();
     await act(async () => { navigateTo({ unitIndex: 1 }); });
     await settle();
-    expect(e.field('close')).toBeTruthy();
-    await e.tab(LOCATIONS);
+    expect(await e.value(`${UNIT}|image.prompt`)).toBe('a pond');
+    await e.press('locations');
     e.unmount();
     const again = await open();
     expect(bookScreen.value).toEqual({ kind: 'locations' });
-    await again.tab(UNIT);
-    await again.type('close', 'wide');
+    await again.close();
+    await again.put(`${UNIT}|image.prompt`, 'a park');
     expect(again.state()).toBe('Сохранено');
     expect(h.patch).not.toHaveBeenCalled();
   });
@@ -128,7 +121,7 @@ describe('EditPage — one Save for the whole draft', () => {
     const waves = () => h.gets.filter((p) => p.includes('/waveform')).length;
     const before = waves();
     expect(before).toBeGreaterThan(0);
-    await e.type('text 1', 'Другой');
+    await e.put(`${UNIT}|text`, 'Другой');
     await e.save();
     expect(h.patch).toHaveBeenCalledTimes(1);
     expect(waves()).toBe(before);
@@ -139,8 +132,8 @@ describe('EditPage — one Save for the whole draft', () => {
 
   it('a tap on «Не сохранено: N» lists target → field and opens the place', async () => {
     const e = await open();
-    await e.type('wide', 'close');
-    await e.tab(LOCATIONS); await e.location('cafe'); await e.type('Кафе', 'Чайная');
+    await e.put(`${UNIT}|image.shot`, 'close');
+    await e.put('location:cafe|name', 'Чайная');
     await act(async () => { fireEvent.click(e.c.querySelector('.edit-header__state')!); });
     expect([...e.c.querySelectorAll('.draft-list__title')].map((x) => x.textContent)).toEqual(['Пролог · Утро · Модуль 2', 'Локация · Кафе']);
     await act(async () => { navigateTo({ chapterId: 'ch-1', sceneId: 'sc-2', unitIndex: 0 }); });
@@ -148,25 +141,26 @@ describe('EditPage — one Save for the whole draft', () => {
     await act(async () => { fireEvent.click(e.c.querySelector('.draft-list__field')!); });
     await settle();
     expect(position.value).toMatchObject({ chapterId: 'ch-0', sceneId: 'sc-1', unitIndex: 1 });
-    expect(editorTab.value).toBe(UNIT);
-    expect((document.activeElement as HTMLElement).dataset.draftKey).toBe('unit:ch-0/sc-1/iu0001|image.shot');
+    expect([openFrame.value, e.sheet(), bookScreen.value]).toEqual([null, null, null]);
+    expect((document.activeElement as HTMLElement).dataset.draftKey).toBe(`${UNIT}|image.shot`);
   });
 
   it('a check that fails sends nothing and opens the field', async () => {
     const e = await open();
-    await e.type('wide', 'close');
-    await e.tab(CHAPTER); await e.type('Пролог', ' ');
-    await e.tab(UNIT);
+    await e.put(`${UNIT}|image.shot`, 'close');
+    await e.put(`${CHAPTER}|title`, ' ');
+    await e.close();
     await e.save();
     expect(h.patch).not.toHaveBeenCalled();
-    expect(editorTab.value).toBe(CHAPTER);
+    expect(e.sheet()!.querySelector('.bottom-sheet__title')!.textContent).toBe('Глава');
+    expect((document.activeElement as HTMLElement).dataset.draftKey).toBe(`${CHAPTER}|title`);
     expect(e.c.querySelector('.save-result')!.textContent).toContain('название главы не может быть пустым');
     expect(e.state()).toBe('Ошибка · Не сохранено: 2');
   });
 
   it('a look block without a hero id stays in the draft and asks for the hero', async () => {
     const e = await open();
-    await e.tab(SCENE);
+    await e.press('scene');
     const free = () => [...e.c.querySelectorAll('.edit-card--override')].pop()!;
     await act(async () => { fireEvent.input(free().querySelector('textarea')!, { target: { value: 'pale' } }); });
     await e.save();
@@ -182,9 +176,9 @@ describe('EditPage — one Save for the whole draft', () => {
 
   it('deleting an element says that its edits go too, and drops them', async () => {
     const e = await open();
-    await e.type('wide', 'close');
-    await e.tab(LOCATIONS); await e.location('cafe'); await e.type('Кафе', 'Чайная');
-    await e.tab(UNIT);
+    await e.put(`${UNIT}|image.shot`, 'close');
+    await e.put('location:cafe|name', 'Чайная');
+    await e.press('unit');
     await act(async () => { fireEvent.click(e.c.querySelector('.edit-section__delete button')!); });
     const modal = document.querySelector('.modal')!;
     expect(modal.textContent).toContain('Несохранённые правки в нём тоже пропадут: 1.');

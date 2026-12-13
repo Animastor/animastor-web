@@ -6,16 +6,15 @@ import { PAGES_CHAPTER, findPage } from '../../../api/models';
 import type { BookChapter, BookData } from '../../../api/models';
 import { navigateTo, position as positionSignal } from '../../../state/positionStore';
 import { unitId } from '../carousel/tapeItem';
-import { bookScreen, closeBookScreens, openBookScreen, sameScreen } from '../bookScreen';
+import { bookScreen, closeBookScreens, openBookScreen, sameScreen, sheetOpen } from '../bookScreen';
 import type { BookScreen } from '../bookScreen';
 import { findScene, parseTarget } from '../draftFields';
-import { editorTab } from '../editorPlace';
-import { AUDIO_TAB, CHAPTER_TAB, SCENE_TAB, UNITS_TAB } from '../editorTabs';
+import { openFrame, quickField, quickMore } from '../editorPlace';
 import { buildEditorTape, tapeIndexOf, tapeSection } from '../editorTape';
 import type { TapeItem } from '../editorTape';
+import { fieldHome } from '../frames';
+import type { FrameId } from '../frames';
 import type { PendingPlace } from './useEditorBook';
-
-const setTab = (i: number): void => { editorTab.value = i; };
 
 export function useTapeNavigation({ bookData, chapters, loading, isDesktop, pendingPlace, seekToPosition }: {
   bookData: BookData | null;
@@ -27,8 +26,8 @@ export function useTapeNavigation({ bookData, chapters, loading, isDesktop, pend
   /** Of the Player; only the page imports that package (player-contour.guard). Stable. */
   seekToPosition: (chapterId: string, sceneId: string, unitIndex: number, unitId: string | null) => Promise<void>;
 }) {
-  const tab = editorTab.value;
   const screen = bookScreen.value;
+  const sheet = sheetOpen.value;
 
   // ── Editor tape: the one order of the carousel, the arrows and the rail ──
   const tape = useMemo(() => buildEditorTape(bookData), [bookData]);
@@ -68,14 +67,22 @@ export function useTapeNavigation({ bookData, chapters, loading, isDesktop, pend
   }, [tape, goToTapeItem]);
 
   // ── Open the place of a draft field (the unsaved list, a failed check):
-  //    element → tab, or the full-screen view → focus. A move reloads the editor, so the focus
-  //    waits for that load.
+  //    element → button, quick row or full-screen view → focus. A move reloads
+  //    the editor, so the focus waits for that load.
   const openPlace = (key: string, field: string): void => {
     const p = parseTarget(key);
     const onScreen: BookScreen | null = p.kind === 'hero' || p.kind === 'location' ? { kind: p.kind, id: p.id }
       : p.kind === 'book' ? { kind: 'book' } : null;
+    const home = fieldHome(key, field);
+    const frame: FrameId | null = onScreen || home === 'quick' || home === 'more' ? null : home as FrameId;
+    // The phone shows either a sheet or what is under it; the inspector of the
+    // desktop keeps its button.
+    if (frame) openFrame.value = frame;
+    else if (!isDesktop) openFrame.value = null;
+    if (home === 'quick' || home === 'more') quickField.value = field;
+    if (home === 'more') quickMore.value = true;
     if (onScreen) openBookScreen(onScreen);
-    else closeBookScreens();
+    else if (screen) closeBookScreens();
     const before = positionSignal.value;
     const go = (item: TapeItem | undefined, chapterId: string, sceneId: string): void => {
       if (item) goToTapeItem(item);
@@ -88,29 +95,27 @@ export function useTapeNavigation({ bookData, chapters, loading, isDesktop, pend
       const index = findScene(bookData, p.chapterId, p.sceneId)?.units?.findIndex((u) => u.id === p.unitId) ?? -1;
       const item = tape.find((i) => i.kind === 'unit' && i.chapterId === p.chapterId && i.sceneId === p.sceneId && i.unitIndex === index);
       if (item && item.key !== currentItem?.key) goToTapeItem(item);
-      setTab(UNITS_TAB);
+      if (isDesktop) openFrame.value = 'unit'; // until the desktop has the quick block
     } else if (p.kind === 'scene') {
       if (before.chapterId !== p.chapterId || before.sceneId !== p.sceneId) go(unitOf(p.chapterId, p.sceneId), p.chapterId, p.sceneId);
-      setTab(field.startsWith('audio.') ? AUDIO_TAB : SCENE_TAB);
     } else if (p.kind === 'chapter') {
       const first = chapters.find((c) => c.chapter_id === p.chapterId)?.scenes?.[0]?.scene_id;
       if (before.chapterId !== p.chapterId && first) go(unitOf(p.chapterId, first), p.chapterId, first);
-      setTab(CHAPTER_TAB);
     }
     const now = positionSignal.value;
     const moved = now.chapterId !== before.chapterId || now.sceneId !== before.sceneId || now.unitIndex !== before.unitIndex;
-    pendingPlace.current = { place: `${key}|${field}`, ready: !moved, screen: onScreen };
+    pendingPlace.current = { place: `${key}|${field}`, ready: !moved, screen: onScreen, sheet: !isDesktop && frame !== null };
     setPlaceTick((n) => n + 1);
   };
   useEffect(() => {
     const want = pendingPlace.current;
-    // Opening and closing a full-screen view ends later, with the history.
-    if (!want?.ready || loading || !sameScreen(screen, want.screen)) return;
+    // Opening and closing a full-screen view or a sheet ends later, with the history.
+    if (!want?.ready || loading || !sameScreen(screen, want.screen) || sheet !== want.sheet) return;
     pendingPlace.current = null;
     const el = [...document.querySelectorAll<HTMLElement>('[data-draft-key]')].find((x) => x.dataset.draftKey === want.place);
     el?.scrollIntoView({ block: 'center' });
     el?.focus({ preventScroll: true });
-  }, [loading, placeTick, tab, bookData, screen]);
+  }, [loading, placeTick, bookData, screen, sheet]);
 
   // ── Arrow-key unit navigation (desktop, plan §5.3/§11): Left/Right move the
   //    active unit only when focus is NOT inside an editable control (input,
@@ -120,6 +125,7 @@ export function useTapeNavigation({ bookData, chapters, loading, isDesktop, pend
     if (!isDesktop) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (e.defaultPrevented) return; // the rail and the menus have arrows of their own
       if (bookScreen.peek() || document.querySelector('[aria-modal="true"]')) return;
       const target = e.target as HTMLElement | null;
       if (!target) return;
@@ -132,16 +138,16 @@ export function useTapeNavigation({ bookData, chapters, loading, isDesktop, pend
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isDesktop, navigateUnit]);
 
-  // «Where the look is in effect» → open that chapter / scene on the Scene tab
+  // «Where the look is in effect» → open that chapter / scene on «Сцена»
   // (sceneId null — the first scene of the chapter). The position observer
   // reloads the editor onto it, exactly like a tap in the Navigator.
   const goToSceneFromHero = (chapterId: string, sceneId: string | null): void => {
     const ch = chapters.find((c) => c.chapter_id === chapterId);
     const sc = sceneId ? ch?.scenes?.find((s) => s.scene_id === sceneId) : ch?.scenes?.[0];
     if (!ch || !sc?.scene_id) return;
-    closeBookScreens();
+    if (screen) closeBookScreens();
     navigateTo({ chapterId, sceneId: sc.scene_id, unitId: sc.units?.[0]?.id ?? null, unitIndex: 0 });
-    setTab(SCENE_TAB);
+    openFrame.value = 'scene';
   };
 
   // ── Carousel data — the neighbours of the current element on the tape ──

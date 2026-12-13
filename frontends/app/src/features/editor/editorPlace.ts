@@ -3,12 +3,19 @@
 // The full-screen views are kept by the history — bookScreen.ts.
 import { signal } from '@preact/signals';
 import { closeBookScreens } from './bookScreen';
+import type { FrameId } from './frames';
 
-/** Property tab; the default is the unit, like EditFragment. */
-export const DEFAULT_TAB = 4;
-export const editorTab = signal(DEFAULT_TAB);
+/** The chosen button of the frame: the open sheet on the phone, the inspector on
+ *  desktop. null — nothing chosen: no sheet, and the inspector shows «Модуль». */
+export const openFrame = signal<FrameId | null>(null);
+/** The opened row of the quick block, by field; a state of the screen, not of the draft. */
+export const quickField = signal<string | null>(null);
+/** «Ещё» of a page is open. */
+export const quickMore = signal(false);
 
 export function resetEditorPlace(): void {
-  editorTab.value = DEFAULT_TAB;
+  openFrame.value = null;
+  quickField.value = null;
+  quickMore.value = false;
   closeBookScreens();
 }

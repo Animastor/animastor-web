@@ -62,7 +62,7 @@ export function targetLabel(book: BookData | null, key: string): string {
     return sc?.scene_title?.trim() || sc?.display_label?.trim() || p.sceneId;
   };
   switch (p.kind) {
-    case 'book': return t('edit_global_tab');
+    case 'book': return t('edit_tabs_global_book');
     case 'chapter': return chapter();
     case 'scene': return `${chapter()} · ${scene()}`;
     case 'unit': {

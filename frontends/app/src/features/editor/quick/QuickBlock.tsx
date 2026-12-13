@@ -1,19 +1,21 @@
-// Быстрый блок (EDITOR_LAYOUT_V2.md §4, задача 6): the few most used fields of
-// the current unit under the carousel. Collapsed to one line each; a tap opens
-// the editor of that field, «Готово» or a second tap closes it.
+// Быстрый блок (EDITOR_LAYOUT_V2.md §4): the few most used fields of the
+// current unit under the carousel. On the phone every field is one line; a tap
+// opens its editor, «Готово» or a second tap closes it. On desktop the block is
+// unfolded, and «Ещё» of a page is in the inspector (PageMore).
 //
 // Values are read and written ONLY through the draft store (features/editor/
-// draftStore.ts) with the same target and field keys as the tab fields, so an
-// edit here and an edit in «Модуль» / the page panel are one edit.
-import type { JSX } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+// draftStore.ts). Which row is open is a state of the screen (editorPlace): a
+// jump from the unsaved list opens it too.
+import type { ComponentChildren, JSX } from 'preact';
 import type { BookData, BookPage, BookScene, BookUnit } from '../../../api/models';
 import { t } from '../../../app/i18n';
 import { pageDraftOf } from '../../pages/pageFields';
+import { ConflictNote } from '../DraftControls';
 import { pageToFields, readUnitField, targets } from '../draftFields';
 import { entryOf, fieldValue, formOf, promptLimit, setField } from '../draftStore';
 import { fieldLabel } from '../draftLabels';
-import { InputCard } from '../fields/InputCard';
+import { quickField, quickMore } from '../editorPlace';
+import { InputCard, draftKey } from '../fields/InputCard';
 import type { FieldForm } from '../fields/InputCard';
 import { FrameChips } from './FrameChips';
 import { ShotPicker } from './ShotPicker';
@@ -33,96 +35,130 @@ export type FrameChipHandlers = {
 /** One line of text for the collapsed row. */
 const firstLine = (text: string): string => (text.split('\n').find((l) => l.trim() !== '') ?? '').trim();
 
-function QuickField({ form, target, field, server, maxLength, open, onToggle }: {
+const toggle = (field: string): void => { quickField.value = quickField.value === field ? null : field; };
+
+/** A row: the name, a preview and the dot of unsaved edits; the editor under it. */
+function QuickRow({ target, field, expanded, preview, counter, children }: {
+  target: string;
+  field: string;
+  /** Always open (desktop). */
+  expanded: boolean;
+  /** null — no value. */
+  preview: string | null;
+  counter?: string;
+  children: ComponentChildren;
+}): JSX.Element {
+  const open = expanded || quickField.value === field;
+  const dot = entryOf(target, field) !== null
+    && <span class="quick-field__dot" role="img" aria-label={t('quick_unsaved_field')} title={t('quick_unsaved_field')} />;
+  const label = <span class="quick-field__label">{fieldLabel(target, field)}</span>;
+  return (
+    <div class={'quick-field' + (open ? ' quick-field--open' : '')} data-field={field}>
+      {expanded ? <div class="quick-field__head quick-field__head--static">{label}{dot}</div> : (
+        <button type="button" class="quick-field__head" aria-expanded={open} onClick={() => toggle(field)}>
+          {label}
+          <span class={'quick-field__preview' + (preview === null ? ' quick-field__preview--empty' : '')}>{preview ?? t('quick_empty')}</span>
+          {counter && <span class="quick-field__counter">{counter}</span>}
+          {dot}
+        </button>
+      )}
+      {open && (
+        <div class="quick-field__body">
+          {children}
+          {!expanded && <button type="button" class="btn btn--outlined quick-field__done" onClick={() => toggle(field)}>{t('quick_done')}</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function QuickField({ form, target, field, server, maxLength, expanded, area, input }: {
   form: FieldForm;
   target: string;
   field: string;
   server: string;
   maxLength?: number;
-  open: boolean;
-  onToggle: () => void;
+  expanded: boolean;
+  area?: boolean;
+  input?: Parameters<typeof InputCard>[0]['input'];
 }): JSX.Element {
   const value = fieldValue(target, field, server);
-  const changed = entryOf(target, field) !== null;
   return (
-    <div class={'quick-field' + (open ? ' quick-field--open' : '')} data-field={field}>
-      <button type="button" class="quick-field__head" aria-expanded={open} onClick={onToggle}>
-        <span class="quick-field__label">{fieldLabel(target, field)}</span>
-        <span class={'quick-field__preview' + (value.trim() ? '' : ' quick-field__preview--empty')}>
-          {value.trim() ? firstLine(value) : t('quick_empty')}
-        </span>
-        {maxLength !== undefined && <span class="quick-field__counter">{value.length}/{maxLength}</span>}
-        {changed && <span class="quick-field__dot" role="img" aria-label={t('quick_unsaved_field')} title={t('quick_unsaved_field')} />}
-      </button>
-      {open && (
-        <div class="quick-field__body">
-          <InputCard form={form} target={target} field={field} server={server} maxLength={maxLength} hideLabel />
-          <button type="button" class="btn btn--outlined quick-field__done" onClick={onToggle}>{t('quick_done')}</button>
-        </div>
-      )}
-    </div>
+    <QuickRow target={target} field={field} expanded={expanded} preview={value.trim() ? firstLine(value) : null}
+      counter={maxLength === undefined ? undefined : `${value.length}/${maxLength}`}>
+      <InputCard form={form} target={target} field={field} server={server} maxLength={maxLength} hideLabel area={area} input={input} />
+    </QuickRow>
   );
 }
 
 /** «План кадра»: a picker instead of a free text field. */
-function ShotField({ target, server, open, onToggle }: {
-  target: string;
-  server: string;
-  open: boolean;
-  onToggle: () => void;
-}): JSX.Element {
+function ShotField({ target, server, expanded }: { target: string; server: string; expanded: boolean }): JSX.Element {
   const value = fieldValue(target, 'image.shot', server);
-  const changed = entryOf(target, 'image.shot') !== null;
   return (
-    <div class={'quick-field quick-field--shot' + (open ? ' quick-field--open' : '')} data-field="image.shot">
-      <button type="button" class="quick-field__head" aria-expanded={open} onClick={onToggle}>
-        <span class="quick-field__label">{t('field_shot')}</span>
-        <span class="quick-field__preview">{shotLabel(value)}</span>
-        {changed && <span class="quick-field__dot" role="img" aria-label={t('quick_unsaved_field')} title={t('quick_unsaved_field')} />}
-      </button>
-      {open && (
-        <div class="quick-field__body">
-          <ShotPicker value={value} onSelect={(v) => setField(target, 'image.shot', v, server)} />
-          <button type="button" class="btn btn--outlined quick-field__done" onClick={onToggle}>{t('quick_done')}</button>
-        </div>
-      )}
+    <QuickRow target={target} field="image.shot" expanded={expanded} preview={shotLabel(value)}>
+      <ShotPicker value={value} draftKey={draftKey(target, 'image.shot')} onSelect={(v) => setField(target, 'image.shot', v, server)} />
+      <ConflictNote target={target} field="image.shot" />
+    </QuickRow>
+  );
+}
+
+/** What a page has under «Ещё»; `children` — the commands of its kind. */
+export function PageMore({ form, page, expanded, children }: {
+  form: FieldForm;
+  page: BookPage;
+  expanded: boolean;
+  children?: ComponentChildren;
+}): JSX.Element {
+  const target = targets.page(page.page_id);
+  const server = pageToFields(pageDraftOf(page));
+  const noAudio = formOf(target, server).noAudio === '1';
+  const row = (field: string, more: Partial<Parameters<typeof QuickField>[0]>) => (
+    <QuickField key={draftKey(target, field)} form={form} target={target} field={field} server={server[field]} expanded={expanded} {...more} />
+  );
+  return (
+    <div class="quick-block__extra">
+      {row('voice', { input: { placeholder: 'narrator', disabled: noAudio } })}
+      <label class="quick-field quick-field--flag">
+        <input
+          type="checkbox"
+          data-draft-key={draftKey(target, 'noAudio')}
+          checked={noAudio}
+          onChange={(e) => setField(target, 'noAudio', (e.target as HTMLInputElement).checked ? '1' : '', server.noAudio)}
+        />
+        {t('page_no_audio')}
+      </label>
+      <ConflictNote target={target} field="noAudio" />
+      {row('prompt', { area: true })}
+      {row('hold', { input: { placeholder: '5', inputMode: 'decimal' } })}
+      <div class="quick-field__hint">{t('page_hold_hint')}</div>
+      {children}
     </div>
   );
 }
 
-export function QuickBlock({ target, chips }: {
+export function QuickBlock({ target, form, chips, expanded = false, more }: {
   target: QuickBlockTarget;
+  form: FieldForm;
   /** The chips of the frame; absent — no chips (a page has none). */
   chips?: FrameChipHandlers;
+  /** Desktop: the fields are unfolded, «Ещё» of a page is elsewhere. */
+  expanded?: boolean;
+  /** The commands of the page under its «Ещё». */
+  more?: ComponentChildren;
 }): JSX.Element | null {
-  const [open, setOpen] = useState<string | null>(null);
-  const [more, setMore] = useState(false);
-  // The same shape the tab fields use; only the input / textarea choice lives here.
-  const form = useRef<FieldForm>({ isDesktop: false, areaFields: new Map() }).current;
-
-  const toggle = (field: string) => () => setOpen((now) => (now === field ? null : field));
-  const row = (draftTarget: string, field: string, server: string, maxLength?: number) => (
-    <QuickField
-      key={`${draftTarget}|${field}`}
-      form={form}
-      target={draftTarget}
-      field={field}
-      server={server}
-      maxLength={maxLength}
-      open={open === field}
-      onToggle={toggle(field)}
-    />
-  );
-
   if (target.kind === 'unit') {
     const { unit, scene, chapterId } = target;
     if (!chapterId || !scene.scene_id || !unit.id) return null;
     const draftTarget = targets.unit(chapterId, scene.scene_id, unit.id);
+    const prompt = (field: string) => (
+      <QuickField key={draftKey(draftTarget, field)} form={form} target={draftTarget} field={field} server={readUnitField(unit, field)}
+        maxLength={promptLimit.value} expanded={expanded} area />
+    );
     return (
       <div class="quick-block">
-        {row(draftTarget, 'image.prompt', readUnitField(unit, 'image.prompt'), promptLimit.value)}
-        {row(draftTarget, 'video.action', readUnitField(unit, 'video.action'), promptLimit.value)}
-        <ShotField target={draftTarget} server={readUnitField(unit, 'image.shot')} open={open === 'image.shot'} onToggle={toggle('image.shot')} />
+        {prompt('image.prompt')}
+        {prompt('video.action')}
+        <ShotField target={draftTarget} server={readUnitField(unit, 'image.shot')} expanded={expanded} />
         {chips && (
           <FrameChips
             bookId={target.bookId}
@@ -138,34 +174,24 @@ export function QuickBlock({ target, chips }: {
     );
   }
 
-  const draftTarget = targets.page(target.page.page_id);
-  const server = pageToFields(pageDraftOf(target.page));
+  const { page } = target;
+  const draftTarget = targets.page(page.page_id);
+  const server = pageToFields(pageDraftOf(page));
   const noAudio = formOf(draftTarget, server).noAudio === '1';
+  const row = (field: string, area: boolean) => (
+    <QuickField key={draftKey(draftTarget, field)} form={form} target={draftTarget} field={field} server={server[field]} expanded={expanded} area={area} />
+  );
   return (
-    <div class="quick-block quick-block--page">
-      {row(draftTarget, 'text', server.text)}
+    <div class="quick-block quick-block--page" data-page-id={page.page_id}>
+      {row('text', true)}
       {noAudio
         ? <div class="quick-field quick-field--off" data-field="audioText"><span class="quick-field__hint">{t('quick_audio_off')}</span></div>
-        : row(draftTarget, 'audioText', server.audioText)}
-      {row(draftTarget, 'style', server.style)}
-      <button type="button" class="quick-block__more" aria-expanded={more} onClick={() => setMore((v) => !v)}>{t('quick_more')}</button>
-      {more && (
-        <div class="quick-block__extra">
-          {row(draftTarget, 'voice', server.voice)}
-          <label class="quick-field quick-field--flag">
-            <input
-              type="checkbox"
-              data-draft-key={`${draftTarget}|noAudio`}
-              checked={noAudio}
-              onChange={(e) => setField(draftTarget, 'noAudio', (e.target as HTMLInputElement).checked ? '1' : '', server.noAudio)}
-            />
-            {t('page_no_audio')}
-          </label>
-          {row(draftTarget, 'prompt', server.prompt)}
-          {row(draftTarget, 'hold', server.hold)}
-          <div class="quick-field__hint">{t('page_hold_hint')}</div>
-        </div>
-      )}
+        : row('audioText', true)}
+      {row('style', false)}
+      {!expanded && (<>
+        <button type="button" class="quick-block__more" aria-expanded={quickMore.value} onClick={() => { quickMore.value = !quickMore.value; }}>{t('quick_more')}</button>
+        {quickMore.value && <PageMore form={form} page={page} expanded={false}>{more}</PageMore>}
+      </>)}
     </div>
   );
 }

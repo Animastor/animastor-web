@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The editor walks one tape (VBOOK_V5_API.md «Лента редактора»): a page is a
-// carousel card with its own picture and the page panel instead of the tabs.
+// carousel card with its own picture, the quick block and the buttons of the book.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 
@@ -27,10 +27,12 @@ vi.mock('../api/vbookApi', () => ({ patchPage: h.patchPage, addCover: vi.fn(), d
 
 import { EditPage } from './EditPage';
 import { clearPosition, navigateTo, position } from '../state/positionStore';
+import { editorPlaces } from '../features/editor/editorTestKit';
 import { tapeBook } from '../features/editor/tapeFixture';
 import { activateDraft, clearDraft } from '../features/editor/draftStore';
 import { resetEditorPlace } from '../features/editor/editorPlace';
 
+const rail = (c: Element) => [...c.querySelectorAll<HTMLElement>('[data-rail]')].map((b) => b.dataset.rail);
 const card = (c: Element, kind: string) => c.querySelector(`.edit-unit-card--${kind}`) as HTMLElement;
 const at = (chapterId: string, sceneId: string, unitIndex = 0) => navigateTo({ chapterId, sceneId, unitId: null, chunkId: null, unitIndex });
 
@@ -50,7 +52,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); clearPosition(); });
 
 describe('EditPage on a page position', () => {
-  it('shows the carousel with the page picture of scene-media and the page panel, no tabs', async () => {
+  it('shows the carousel with the page picture of scene-media and the quick block; the buttons of the book, none of the frame', async () => {
     const c = await open('_pages', 'pg-pro');
     expect(card(c, 'current').querySelector('img')!.getAttribute('src')).toBe('/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1');
     expect(card(c, 'current').querySelector('.edit-unit-card__label')!.textContent).toBe('Титул: Пролог');
@@ -58,9 +60,11 @@ describe('EditPage on a page position', () => {
     expect(card(c, 'current').querySelector('.edit-unit-card__paper')).toBeNull();
     expect(card(c, 'prev').dataset.tapeKey).toBe('_pages:pg-cover');
     expect(card(c, 'next').dataset.tapeKey).toBe('ch-0:sc-1:0');
-    expect(c.querySelector('[data-page-id="pg-pro"]')).toBeTruthy();
+    expect(c.querySelector('.quick-block[data-page-id="pg-pro"]')).toBeTruthy();
+    expect(rail(c)).toEqual(['heroes', 'locations', 'book']);
+    expect(c.textContent).not.toContain('Пересобрать титул');
+    await editorPlaces(c).click(c.querySelector('.quick-block__more'));
     expect(c.textContent).toContain('Пересобрать титул');
-    expect(c.querySelector('.edit-tabs')).toBeNull();
     expect(c.querySelector('.edit-bottom .edit-save')).toBeTruthy();
   });
 
@@ -79,7 +83,7 @@ describe('EditPage on a page position', () => {
     await act(async () => { fireEvent.click(card(c, 'next')); });
     expect(position.value).toMatchObject({ chapterId: 'ch-0', sceneId: 'sc-1', unitIndex: 0 });
     expect(h.seek).toHaveBeenLastCalledWith('ch-0', 'sc-1', 0, 'iu0000');
-    await waitFor(() => expect(c.querySelector('.edit-tabs')).toBeTruthy());
+    await waitFor(() => expect(rail(c)).toEqual(['unit', 'scene', 'audio', 'chapter', 'heroes', 'locations', 'book']));
     await act(async () => { fireEvent.click(card(c, 'prev')); });
     expect(position.value).toMatchObject({ chapterId: '_pages', sceneId: 'pg-pro', unitId: null, unitIndex: 0 });
     expect(h.seek).toHaveBeenLastCalledWith('_pages', 'pg-pro', 0, null);

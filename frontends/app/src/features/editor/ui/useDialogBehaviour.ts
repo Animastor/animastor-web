@@ -38,7 +38,13 @@ export function useDialogBehaviour({ open, containerRef, onClose }: {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    // A dialog opened from here (a confirmation, the unsaved list) is on top: the
+    // keys are its own, wherever in the page it is rendered.
+    const covered = (): boolean => [...document.querySelectorAll('[aria-modal="true"]')]
+      .some((el) => el !== root && !el.contains(root));
+
     const onKeyDown = (event: KeyboardEvent): void => {
+      if (covered()) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();

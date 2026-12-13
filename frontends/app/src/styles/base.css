@@ -440,9 +440,6 @@ button { font: inherit; color: inherit; }
 }
 .desktop-main .edit-header__save:hover { background: var(--primary-pressed); }
 .desktop-main .edit-header__save:disabled { opacity: 0.5; cursor: default; }
-/* The mobile position bar is not needed in the desktop shell: the header
-   breadcrumb above serves the same purpose. */
-.desktop-main .edit-posbar { display: none; }
 /* Simple confirm-dialog warning block — the notice panel used by the
    Settings "Удалить сториборд / визуальную книгу" dialogs (surface-2 panel,
    dashed outline), ported to every title+warning+buttons confirm dialog:
@@ -2147,13 +2144,13 @@ button { font: inherit; color: inherit; }
 
 /* ── BottomSheet — phone sheet of the editor (EDITOR_LAYOUT_V2.md §7.1) ── */
 .bottom-sheet-backdrop {
-  position: fixed; inset: 0; z-index: 101;
+  position: fixed; inset: 0 0 var(--keyboard, 0px); z-index: 90; /* over the screens (80), under the dialogs (100) */
   background: var(--scrim);
   display: flex; align-items: flex-end; justify-content: center;
 }
 .bottom-sheet {
   width: 100%; max-width: 42rem;
-  max-height: 90vh; /* П7 */
+  max-height: min(90vh, 100%); /* П7; 100% — with the keyboard open */
   background: var(--surface); color: var(--text);
   border: 1px solid var(--outline-2); border-bottom: 0;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
@@ -2189,6 +2186,10 @@ button { font: inherit; color: inherit; }
 .bottom-sheet__close:hover { background: var(--surface-2); color: var(--text); }
 .bottom-sheet__close:focus-visible { outline-offset: 2px; }
 .bottom-sheet__body { padding: 0.25rem 1.25rem 1.25rem; overflow-y: auto; min-height: 0; }
+.bottom-sheet__foot {
+  flex-shrink: 0; padding: 0.5rem 0.5rem 0.75rem;
+  border-top: 1px solid var(--outline-2);
+}
 @keyframes bottom-sheet-in {
   from { transform: translateY(1.5rem); opacity: 0.6; }
   to { transform: translateY(0); opacity: 1; }
@@ -2203,7 +2204,11 @@ button { font: inherit; color: inherit; }
   background: var(--surface); border-top: 1px solid var(--outline-2);
   padding: 0.25rem;
 }
-.action-rail--horizontal { flex-direction: row; overflow-x: auto; scrollbar-width: thin; }
+.action-rail--horizontal {
+  flex-shrink: 0; flex-direction: row; justify-content: safe center;
+  overflow-x: auto; scrollbar-width: none;
+}
+.action-rail--horizontal::-webkit-scrollbar { display: none; }
 .action-rail--vertical {
   flex-direction: column; width: 3.75rem; /* desktop rail width, base.css:302-312 */
   border-top: 0; border-right: 1px solid var(--outline-2);
@@ -2630,13 +2635,23 @@ button { font: inherit; color: inherit; }
   background: var(--surface); /* ?attr/colorSurface */
   position: relative;
 }
-/* Mobile keeps the flat 1:1 Android composition: the desktop column wrappers
-   are transparent to layout, so their children (carousel/timeline/tabs/fields)
-   remain direct flex children of .edit-page. The desktop shell block below
-   overrides these to real flex columns. */
-.edit-preview,
-.edit-inspector { display: contents; }
-.edit-posbar { flex-shrink: 0; }
+/* The phone (EDITOR_LAYOUT_V2.md §2): one scrolled column between the app bar
+   and «Сохранить»; on a tablet it is limited and centred (§7.1). With the
+   keyboard open «Сохранить» stands right above it (--keyboard: useKeyboardOpen;
+   the app bar below is already covered). */
+.app-content > .edit-page {
+  padding-bottom: max(0.25rem, calc(var(--keyboard, 0px) - var(--tabbar-h) - var(--safe-bottom)));
+}
+.edit-preview {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.edit-preview > * { flex-shrink: 0; width: 100%; max-width: 42rem; margin-inline: auto; }
+.edit-place { display: flex; align-items: baseline; gap: 0.75rem; padding: 0 0.5rem; font-size: 0.8125rem; color: var(--accent); }
+.edit-place__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.edit-place__units { flex-shrink: 0; font-size: 0.75rem; }
+.edit-quick { padding: 0 0.5rem 0.5rem; }
 
 /* Collapsible panels (web deviation — Edit carousel + waveform). Expanded:
    zero extra layout — a small collapse chevron floats in the top-right corner
@@ -2744,6 +2759,11 @@ button { font: inherit; color: inherit; }
   display: block;
   width: 100%;
   height: auto;
+  /* П7: the carousel takes at most 40 % of the screen; a tall picture is fitted
+     whole into its card. */
+  max-height: calc(40vh - 2px);
+  max-height: calc(40dvh - 2px);
+  object-fit: contain;
 }
 .edit-unit-card__icon {
   position: absolute; inset: 0;
@@ -3068,6 +3088,7 @@ button { font: inherit; color: inherit; }
 
 /* Bottom save row (MaterialButton 48dp, radius 18dp, primary) */
 .edit-bottom {
+  width: 100%; max-width: 42rem; margin-inline: auto;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -3096,7 +3117,7 @@ button { font: inherit; color: inherit; }
    over the app bars, on desktop over the editor workspace only. The editor below
    keeps its layout but is neither seen nor reachable by keyboard. */
 .edit-page--covered { overflow: hidden; }
-.edit-page--covered > :is(.edit-header, .edit-posbar, .edit-preview, .edit-inspector, .edit-bottom, .edit-empty) { visibility: hidden; }
+.edit-page--covered > :is(.edit-header, .edit-preview, .edit-inspector, .edit-bottom, .action-rail, .edit-empty) { visibility: hidden; }
 .book-screen {
   position: fixed; inset: 0; z-index: 80; /* over the app bars, under the dialogs (100) */
   display: flex; flex-direction: column;
@@ -3853,6 +3874,7 @@ button { font: inherit; color: inherit; }
   padding: 0.5rem 0.75rem; border: 0; background: transparent; color: var(--text);
   font: inherit; text-align: left; cursor: pointer;
 }
+.quick-field__head--static { min-height: 2rem; padding-bottom: 0.25rem; cursor: default; }
 .quick-field__head:focus-visible { outline-offset: -2px; }
 .quick-field__label { flex: 0 0 auto; font-size: 0.75rem; font-weight: 700; color: var(--text-2); }
 .quick-field__preview {
@@ -3862,6 +3884,7 @@ button { font: inherit; color: inherit; }
 .quick-field__preview--empty { color: var(--text-disabled); }
 .quick-field__counter { flex: 0 0 auto; font-size: 0.6875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .quick-field__dot { flex: 0 0 auto; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--warning); }
+.quick-field__body .edit-field { padding: 0; margin: 0; border: 0; }
 .quick-field__body { display: flex; flex-direction: column; gap: 0.5rem; padding: 0 0.75rem 0.75rem; }
 .quick-field__done { align-self: flex-end; }
 .quick-field__hint { padding: 0.25rem 0.75rem; font-size: 0.75rem; color: var(--text-2); }
