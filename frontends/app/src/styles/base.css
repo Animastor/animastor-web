@@ -2628,9 +2628,8 @@ button { font: inherit; color: inherit; }
 .edit-quick { padding: 0 0.5rem 0.5rem; }
 
 /* Collapsible panels (web deviation — Edit carousel + waveform). Expanded:
-   zero extra layout — a small collapse chevron floats in the top-right corner
-   (absolutely positioned, no height cost); the content keeps its own chrome
-   exactly as before. Collapsed: a thin title strip that re-expands on tap. */
+   a small collapse chevron in the top-right corner, absolutely positioned; the
+   carousel leaves it a line of its own (--head). Collapsed: a thin title strip that re-expands on tap. */
 .edit-panel {
   position: relative;
   flex-shrink: 0;
@@ -2673,9 +2672,7 @@ button { font: inherit; color: inherit; }
    grazes their top padding, never the icon). */
 .edit-panel__collapse {
   position: absolute; top: 0.25rem; right: 0.375rem;
-  /* Above «⋮» (z-index 4): a capped card can bring the menu into this
-     corner, and the collapse button stays reachable (§2, задача 7в). */
-  z-index: 5;
+  z-index: 5; /* above the content of the panel */
   width: 1.5rem; height: 1.5rem;
   border: 0; border-radius: var(--radius-pill);
   background: rgba(0, 0, 0, 0.55); /* scrim — readable over images/panels */
@@ -2702,6 +2699,8 @@ button { font: inherit; color: inherit; }
   --part: 1.8;
   --gap: 0.75rem;
   --carousel-max: 40dvh;
+  --head: 1.75rem; /* the line of the collapse button: it covers no card */
+  margin-top: var(--head);
   --slot: calc((100cqw - 0.5rem - 2 * var(--gap)) / (2 + var(--part)));
   --current-w: min(calc(var(--slot) * var(--part)), calc(var(--carousel-max) * var(--current-ar, 0.75)));
   --current-h: min(var(--carousel-max), calc(var(--slot) * var(--part) / var(--current-ar, 0.75)));
@@ -2712,6 +2711,7 @@ button { font: inherit; color: inherit; }
   user-select: none; -webkit-user-select: none;
   flex-shrink: 0;
 }
+.edit-panel--carousel .edit-panel__collapse { top: 0; }
 .edit-unit-card {
   --line: 1px;
   position: relative;
@@ -2744,8 +2744,8 @@ button { font: inherit; color: inherit; }
   .edit-carousel__current .edit-unit-card__paper-first { font-size: 1.5rem; }
 }
 /* A tablet in landscape (§7.1): the frame on the left, the quick block on the
-   right, each scrolls by itself. The carousel takes the height the chips and the
-   track (9.5rem) leave, at most 55 % of the window. The whole of the layout is
+   right, each scrolls by itself. The carousel takes the height the line of the
+   collapse button, the chips and the track (9.5rem) leave, at most 55 % of the window. The whole of the layout is
    here, so a turn mounts nothing again. */
 @media (min-width: 900px) and (max-width: 1179.98px) and (orientation: landscape) {
   .edit-place { max-width: none; }
@@ -2759,7 +2759,7 @@ button { font: inherit; color: inherit; }
     container-type: size;
   }
   .edit-quick { min-height: 0; max-width: none; margin: 0; overflow: hidden auto; -webkit-overflow-scrolling: touch; }
-  .edit-carousel { --part: 2.2; --carousel-max: clamp(8rem, 100cqh - 9.5rem, 55dvh); }
+  .edit-carousel { --part: 2.2; --carousel-max: clamp(8rem, 100cqh - 9.5rem - var(--head), 55dvh); }
 }
 /* The current card with its «⋮»: the menu opens over the card, not inside it. */
 .edit-carousel__current { position: relative; }
