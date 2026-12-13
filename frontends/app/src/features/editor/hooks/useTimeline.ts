@@ -31,6 +31,11 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   const timelineLoad = useRef(0);
   // The last read failed (a 404 is an answer, not a failure): the next unit tries again.
   const failed = useRef(false);
+  // The narration may have changed while its sound plays: the sound is not cut,
+  // the track is read when it stops or at the next unit (TrackLoads.stale, Android).
+  const stale = useRef(false);
+  /** The book and the place the last read was for. */
+  const readFor = useRef('');
   const [selection, setSelection] = useState<{ startMs: number; endMs: number } | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const originalTimings = useRef<Record<string, [number, number]>>({});
@@ -55,6 +60,8 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   /** The book is closed: nothing to show, nothing to play. */
   const resetTimeline = useCallback(() => {
     stopPlaybackInternal();
+    stale.current = false;
+    readFor.current = '';
     setWaveformData(null);
     timingDataRef.current = null;
     setSelection(null);
@@ -82,6 +89,8 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     // A slow answer for the previous element must not land on this one.
     const load = ++timelineLoad.current;
     failed.current = false;
+    stale.current = false;
+    readFor.current = `${bId}|${timelineKey}`;
     // 404 — «audio not ready»; any other failure says nothing about the narration.
     let missing = false;
     const readWave = (path: string) => getJson<WaveformData>(path).catch((e: unknown) => {
@@ -161,9 +170,17 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   }
 
   useEffect(() => {
-    if (timelineKey && bookIdSignal.value) void loadTimelineData();
+    if (!timelineKey || !bookIdSignal.value) return;
+    if (isPlaying && readFor.current === `${bookIdSignal.value}|${timelineKey}`) { stale.current = true; return; }
+    void loadTimelineData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timelineKey, timelineEpoch]);
+
+  // The sound has ended or was stopped: now the new track is read.
+  useEffect(() => {
+    if (!isPlaying && stale.current && timelineKey && bookIdSignal.value) void loadTimelineData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying]);
 
   // Another unit of the same scene: only the selection moves — the waveform
   // stays and the sound plays on. (A new scene is the effect above.)
@@ -173,7 +190,7 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
     if (seenUnit.current === unitIndex) return;
     seenUnit.current = unitIndex;
     if (pageId || !timelineScene || timelineScene.scene_id !== posSc || chapters[currentChIndex]?.chapter_id !== posCh) return;
-    if (failed.current) void loadTimelineData();
+    if (failed.current || stale.current) void loadTimelineData();
     else updateSelectionFromTimings(timingDataRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unitIndex]);
@@ -197,6 +214,8 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   }, []);
 
   const saveTimings = useCallback(async () => {
+    // The times on screen are of the old narration: not to be written over the new one.
+    if (stale.current) { stopPlaybackInternal(); return; }
     const td = timingDataRef.current;
     const sc = currentScene();
     const ch = chapters[currentChIndex];

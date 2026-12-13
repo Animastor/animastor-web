@@ -8,8 +8,8 @@ export function TapeImage({ src, alt = '', imgClass, missing, onRatio, children 
   alt?: string;
   imgClass: string;
   missing: JSX.Element;
-  /** The picture's width / height, once the browser knows it. */
-  onRatio?: (ratio: number) => void;
+  /** The picture's width / height, once the browser knows it; null — there is no picture. */
+  onRatio?: (ratio: number | null) => void;
   children?: ComponentChildren;
 }) {
   const [failed, setFailed] = useState(false);
@@ -24,7 +24,7 @@ export function TapeImage({ src, alt = '', imgClass, missing, onRatio, children 
           const { naturalWidth, naturalHeight } = e.currentTarget;
           if (naturalWidth > 0 && naturalHeight > 0) onRatio?.(naturalWidth / naturalHeight);
         }}
-        onError={() => setFailed(true)}
+        onError={() => { setFailed(true); onRatio?.(null); }}
       />
       {children}
     </>

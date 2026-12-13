@@ -250,6 +250,14 @@ describe('a change of the width mounts the page again', () => {
     expect(await e.value(`${U}|audio.speaker`)).toBe('anna');
   });
 
+  it('an opened field of the quick block and its text come back too', async () => {
+    let e = await open();
+    await e.put(`${U}|image.prompt`, 'сад');
+    e = await turn(e, true);
+    e = await turn(e, false);
+    expect((e.find(`${U}|image.prompt`) as HTMLTextAreaElement).value).toBe('сад');
+  });
+
   it('the inspector nobody chose does not open a sheet', async () => {
     h.desktop = true;
     const e = await turn(await open(), false);
@@ -267,6 +275,38 @@ describe('a change of the width mounts the page again', () => {
     expect([e.screen(), e.sheetTitle()]).toEqual([null, 'Аудио']);
     await e.browser(-1);
     expect([e.sheetTitle(), hist.index]).toEqual([null, 1]);
+  });
+});
+
+describe('a turn of a tablet under the desktop width mounts nothing again', () => {
+  const size = (width: number, height: number) => act(async () => {
+    (window as unknown as { happyDOM: { setViewport: (v: { width: number; height: number }) => void } }).happyDOM.setViewport({ width, height });
+    window.dispatchEvent(new Event('resize'));
+  });
+  afterEach(() => size(1024, 768));
+
+  it('the sheet, the opened field, its focus and what is typed stay', async () => {
+    await size(640, 1024);
+    const e = await open();
+    const key = `${U}|image.prompt`;
+    await e.put(key, 'сад');
+    const field = e.find(key)!;
+    field.focus();
+    for (const [w, hh] of [[1024, 640], [640, 1024]]) {
+      await size(w, hh);
+      expect([e.find(key), document.activeElement, (field as HTMLTextAreaElement).value]).toEqual([field, field, 'сад']);
+    }
+    await e.press('scene');
+    const sheet = e.sheet();
+    await size(1024, 640);
+    expect([e.sheet(), e.sheetTitle(), hist.index]).toEqual([sheet, 'Сцена', 2]);
+  });
+
+  it('the frame is one part, the quick block the other', async () => {
+    const e = await open();
+    const [frame, quick] = e.c.querySelector('.edit-preview')!.children;
+    expect([...frame.children].map((x) => x.className.split(' ')[0])).toEqual(expect.arrayContaining(['edit-panel']));
+    expect([frame.className, quick.className, !!frame.querySelector('.edit-carousel'), !!quick.querySelector('.quick-block')]).toEqual(['edit-preview__frame', 'edit-quick', true, true]);
   });
 });
 

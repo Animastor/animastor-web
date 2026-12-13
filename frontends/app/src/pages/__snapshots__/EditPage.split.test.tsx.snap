@@ -976,85 +976,86 @@ exports[`markup, desktop > button «unit» 1`] = `
 exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] = `
 "
 <div class="edit-preview">
-  <div class="edit-panel edit-panel--carousel edit-panel--collapsed">
-    <button aria-expanded="false" class="edit-panel__strip" type="button">
-      <span class="edit-panel__title">
-        "Карусель изображений"
-      <span aria-hidden="true" class="edit-panel__chev">
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-    <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-    <div class="edit-stage">
-      <div class="edit-stage__canvas" data-tape-key="ch-0:sc-1:1">
-        <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
-          <img alt="Модуль 2" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-          <span aria-hidden="true" class="edit-stage__zoom-hint">
-            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-              <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
-      <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
-        <button aria-label="Обложка" class="edit-stage__thumb" title="Обложка" type="button">
-          <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-          <span class="edit-stage__thumb-label">
-            "Обложка"
-        <button aria-label="Титул: Пролог" class="edit-stage__thumb" title="Титул: Пролог" type="button">
-          <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-          <span class="edit-stage__thumb-label">
-            "Титул: Пролог"
-        <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
-          <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-          <span class="edit-stage__thumb-label">
-            "1"
-        <button aria-current="true" aria-label="Модуль 2" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Модуль 2" type="button">
-          <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-          <span class="edit-stage__thumb-label">
-            "2"
-    <div class="card-menu">
-      <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
-  <div class="frame-chips">
-    <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-      <button class="frame-chip" data-hero="yura" type="button">
-        <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-          <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+  <div class="edit-preview__frame">
+    <div class="edit-panel edit-panel--carousel edit-panel--collapsed">
+      <button aria-expanded="false" class="edit-panel__strip" type="button">
+        <span class="edit-panel__title">
+          "Карусель изображений"
+        <span aria-hidden="true" class="edit-panel__chev">
+          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+      <div class="edit-stage">
+        <div class="edit-stage__canvas" data-tape-key="ch-0:sc-1:1">
+          <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
+            <img alt="Модуль 2" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+            <span aria-hidden="true" class="edit-stage__zoom-hint">
+              <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+                <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
+        <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
+          <button aria-label="Обложка" class="edit-stage__thumb" title="Обложка" type="button">
+            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+            <span class="edit-stage__thumb-label">
+              "Обложка"
+          <button aria-label="Титул: Пролог" class="edit-stage__thumb" title="Титул: Пролог" type="button">
+            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+            <span class="edit-stage__thumb-label">
+              "Титул: Пролог"
+          <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
+            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
+            <span class="edit-stage__thumb-label">
+              "1"
+          <button aria-current="true" aria-label="Модуль 2" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Модуль 2" type="button">
+            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+            <span class="edit-stage__thumb-label">
+              "2"
+      <div class="card-menu">
+        <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+            <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
+    <div class="frame-chips">
+      <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+        <button class="frame-chip" data-hero="yura" type="button">
+          <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+            <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+          <span class="frame-chip__name">
+            "Юра"
+        <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+          <span aria-hidden="true" class="frame-chip__mono">
+            "AN"
+          <span class="frame-chip__name">
+            "anna"
+      <button class="frame-chip frame-chip--place" data-location="park" type="button">
+        <span aria-hidden="true" class="frame-chip__icon">
+          "◎"
         <span class="frame-chip__name">
-          "Юра"
-      <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-        <span aria-hidden="true" class="frame-chip__mono">
-          "AN"
-        <span class="frame-chip__name">
-          "anna"
-    <button class="frame-chip frame-chip--place" data-location="park" type="button">
-      <span aria-hidden="true" class="frame-chip__icon">
-        "◎"
-      <span class="frame-chip__name">
-        "Парк"
-  <div class="edit-panel edit-panel--timeline edit-panel--collapsed">
-    <button aria-expanded="false" class="edit-panel__strip" type="button">
-      <span class="edit-panel__title">
-        "Голос"
-      <span aria-hidden="true" class="edit-panel__chev">
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-    <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-    <div class="edit-timeline">
-      <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-          <path d="M8 5v14l11-7z">
-      <div class="edit-timeline__wave">
-        <i data-wave="3000|1|1000-3000|drag">
-        <div class="edit-timeline__times">
-          <span>
-            "0:01.0 – 0:03.0"
-          <span>
-            "0:03.0"
-      <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-          <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
+          "Парк"
+    <div class="edit-panel edit-panel--timeline edit-panel--collapsed">
+      <button aria-expanded="false" class="edit-panel__strip" type="button">
+        <span class="edit-panel__title">
+          "Голос"
+        <span aria-hidden="true" class="edit-panel__chev">
+          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+      <div class="edit-timeline">
+        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+            <path d="M8 5v14l11-7z">
+        <div class="edit-timeline__wave">
+          <i data-wave="3000|1|1000-3000|drag">
+          <div class="edit-timeline__times">
+            <span>
+              "0:01.0 – 0:03.0"
+            <span>
+              "0:03.0"
+        <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-quick">
     <div class="quick-block">
       <div class="quick-field quick-field--open quick-field--text" data-field="text">
@@ -1123,85 +1124,86 @@ exports[`markup, desktop > collapsed panels and expanded again > collapsed 1`] =
 exports[`markup, desktop > collapsed panels and expanded again > expanded 1`] = `
 "
 <div class="edit-preview">
-  <div class="edit-panel edit-panel--carousel">
-    <button aria-expanded="true" class="edit-panel__strip" type="button">
-      <span class="edit-panel__title">
-        "Карусель изображений"
-      <span aria-hidden="true" class="edit-panel__chev">
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-    <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-    <div class="edit-stage">
-      <div class="edit-stage__canvas" data-tape-key="ch-0:sc-1:1">
-        <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
-          <img alt="Модуль 2" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-          <span aria-hidden="true" class="edit-stage__zoom-hint">
-            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-              <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
-      <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
-        <button aria-label="Обложка" class="edit-stage__thumb" title="Обложка" type="button">
-          <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-          <span class="edit-stage__thumb-label">
-            "Обложка"
-        <button aria-label="Титул: Пролог" class="edit-stage__thumb" title="Титул: Пролог" type="button">
-          <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-          <span class="edit-stage__thumb-label">
-            "Титул: Пролог"
-        <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
-          <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-          <span class="edit-stage__thumb-label">
-            "1"
-        <button aria-current="true" aria-label="Модуль 2" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Модуль 2" type="button">
-          <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-          <span class="edit-stage__thumb-label">
-            "2"
-    <div class="card-menu">
-      <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-          <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
-  <div class="frame-chips">
-    <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-      <button class="frame-chip" data-hero="yura" type="button">
-        <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-          <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+  <div class="edit-preview__frame">
+    <div class="edit-panel edit-panel--carousel">
+      <button aria-expanded="true" class="edit-panel__strip" type="button">
+        <span class="edit-panel__title">
+          "Карусель изображений"
+        <span aria-hidden="true" class="edit-panel__chev">
+          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+      <div class="edit-stage">
+        <div class="edit-stage__canvas" data-tape-key="ch-0:sc-1:1">
+          <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
+            <img alt="Модуль 2" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+            <span aria-hidden="true" class="edit-stage__zoom-hint">
+              <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+                <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
+        <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
+          <button aria-label="Обложка" class="edit-stage__thumb" title="Обложка" type="button">
+            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+            <span class="edit-stage__thumb-label">
+              "Обложка"
+          <button aria-label="Титул: Пролог" class="edit-stage__thumb" title="Титул: Пролог" type="button">
+            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+            <span class="edit-stage__thumb-label">
+              "Титул: Пролог"
+          <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
+            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
+            <span class="edit-stage__thumb-label">
+              "1"
+          <button aria-current="true" aria-label="Модуль 2" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Модуль 2" type="button">
+            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+            <span class="edit-stage__thumb-label">
+              "2"
+      <div class="card-menu">
+        <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+            <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
+    <div class="frame-chips">
+      <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+        <button class="frame-chip" data-hero="yura" type="button">
+          <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+            <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+          <span class="frame-chip__name">
+            "Юра"
+        <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+          <span aria-hidden="true" class="frame-chip__mono">
+            "AN"
+          <span class="frame-chip__name">
+            "anna"
+      <button class="frame-chip frame-chip--place" data-location="park" type="button">
+        <span aria-hidden="true" class="frame-chip__icon">
+          "◎"
         <span class="frame-chip__name">
-          "Юра"
-      <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-        <span aria-hidden="true" class="frame-chip__mono">
-          "AN"
-        <span class="frame-chip__name">
-          "anna"
-    <button class="frame-chip frame-chip--place" data-location="park" type="button">
-      <span aria-hidden="true" class="frame-chip__icon">
-        "◎"
-      <span class="frame-chip__name">
-        "Парк"
-  <div class="edit-panel edit-panel--timeline">
-    <button aria-expanded="true" class="edit-panel__strip" type="button">
-      <span class="edit-panel__title">
-        "Голос"
-      <span aria-hidden="true" class="edit-panel__chev">
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-    <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-    <div class="edit-timeline">
-      <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-          <path d="M8 5v14l11-7z">
-      <div class="edit-timeline__wave">
-        <i data-wave="3000|1|1000-3000|drag">
-        <div class="edit-timeline__times">
-          <span>
-            "0:01.0 – 0:03.0"
-          <span>
-            "0:03.0"
-      <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-          <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
+          "Парк"
+    <div class="edit-panel edit-panel--timeline">
+      <button aria-expanded="true" class="edit-panel__strip" type="button">
+        <span class="edit-panel__title">
+          "Голос"
+        <span aria-hidden="true" class="edit-panel__chev">
+          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+      <div class="edit-timeline">
+        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+            <path d="M8 5v14l11-7z">
+        <div class="edit-timeline__wave">
+          <i data-wave="3000|1|1000-3000|drag">
+          <div class="edit-timeline__times">
+            <span>
+              "0:01.0 – 0:03.0"
+            <span>
+              "0:03.0"
+        <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-quick">
     <div class="quick-block">
       <div class="quick-field quick-field--open quick-field--text" data-field="text">
@@ -1521,85 +1523,86 @@ exports[`markup, desktop > the whole screen on a unit 1`] = `
             "Книга"
           <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-stage">
-        <div class="edit-stage__canvas" data-tape-key="ch-0:sc-1:1">
-          <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
-            <img alt="Модуль 2" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-            <span aria-hidden="true" class="edit-stage__zoom-hint">
-              <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-                <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
-        <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
-          <button aria-label="Обложка" class="edit-stage__thumb" title="Обложка" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Обложка"
-          <button aria-label="Титул: Пролог" class="edit-stage__thumb" title="Титул: Пролог" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Титул: Пролог"
-          <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "1"
-          <button aria-current="true" aria-label="Модуль 2" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Модуль 2" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "2"
-      <div class="card-menu">
-        <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-            <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
-    <div class="frame-chips">
-      <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-        <button class="frame-chip" data-hero="yura" type="button">
-          <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-            <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-stage">
+          <div class="edit-stage__canvas" data-tape-key="ch-0:sc-1:1">
+            <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
+              <img alt="Модуль 2" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+              <span aria-hidden="true" class="edit-stage__zoom-hint">
+                <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+                  <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
+          <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
+            <button aria-label="Обложка" class="edit-stage__thumb" title="Обложка" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Обложка"
+            <button aria-label="Титул: Пролог" class="edit-stage__thumb" title="Титул: Пролог" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Титул: Пролог"
+            <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "1"
+            <button aria-current="true" aria-label="Модуль 2" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Модуль 2" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "2"
+        <div class="card-menu">
+          <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+              <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
+      <div class="frame-chips">
+        <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+          <button class="frame-chip" data-hero="yura" type="button">
+            <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+              <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+            <span class="frame-chip__name">
+              "Юра"
+          <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+            <span aria-hidden="true" class="frame-chip__mono">
+              "AN"
+            <span class="frame-chip__name">
+              "anna"
+        <button class="frame-chip frame-chip--place" data-location="park" type="button">
+          <span aria-hidden="true" class="frame-chip__icon">
+            "◎"
           <span class="frame-chip__name">
-            "Юра"
-        <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-          <span aria-hidden="true" class="frame-chip__mono">
-            "AN"
-          <span class="frame-chip__name">
-            "anna"
-      <button class="frame-chip frame-chip--place" data-location="park" type="button">
-        <span aria-hidden="true" class="frame-chip__icon">
-          "◎"
-        <span class="frame-chip__name">
-          "Парк"
-    <div class="edit-panel edit-panel--timeline">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Голос"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-timeline">
-        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M8 5v14l11-7z">
-        <div class="edit-timeline__wave">
-          <i data-wave="3000|1|1000-3000|drag">
-          <div class="edit-timeline__times">
-            <span>
-              "0:01.0 – 0:03.0"
-            <span>
-              "0:03.0"
-        <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
+            "Парк"
+      <div class="edit-panel edit-panel--timeline">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Голос"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-timeline">
+          <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M8 5v14l11-7z">
+          <div class="edit-timeline__wave">
+            <i data-wave="3000|1|1000-3000|drag">
+            <div class="edit-timeline__times">
+              <span>
+                "0:01.0 – 0:03.0"
+              <span>
+                "0:03.0"
+          <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
     <div class="edit-quick">
       <div class="quick-block">
         <div class="quick-field quick-field--open quick-field--text" data-field="text">
@@ -1736,60 +1739,61 @@ exports[`markup, desktop > the whole screen on the page pg-cover 1`] = `
             "Книга"
           <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-stage">
-        <div class="edit-stage__canvas" data-tape-key="_pages:pg-cover">
-          <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
-            <img alt="Обложка" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-            <span aria-hidden="true" class="edit-stage__zoom-hint">
-              <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-                <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
-        <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
-          <button aria-current="true" aria-label="Обложка" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Обложка" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Обложка"
-          <button aria-label="Титул: Пролог" class="edit-stage__thumb" title="Титул: Пролог" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Титул: Пролог"
-          <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "1"
-          <button aria-label="Модуль 2" class="edit-stage__thumb" title="Модуль 2" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "2"
-    <div class="edit-panel edit-panel--timeline">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Голос"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-timeline">
-        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M8 5v14l11-7z">
-        <div class="edit-timeline__wave">
-          <i data-wave="3000|1|none|fixed">
-          <div class="edit-timeline__times">
-            <span>
-            <span>
-              "0:03.0"
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-stage">
+          <div class="edit-stage__canvas" data-tape-key="_pages:pg-cover">
+            <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
+              <img alt="Обложка" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+              <span aria-hidden="true" class="edit-stage__zoom-hint">
+                <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+                  <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
+          <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
+            <button aria-current="true" aria-label="Обложка" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Обложка" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Обложка"
+            <button aria-label="Титул: Пролог" class="edit-stage__thumb" title="Титул: Пролог" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Титул: Пролог"
+            <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "1"
+            <button aria-label="Модуль 2" class="edit-stage__thumb" title="Модуль 2" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "2"
+      <div class="edit-panel edit-panel--timeline">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Голос"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-timeline">
+          <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M8 5v14l11-7z">
+          <div class="edit-timeline__wave">
+            <i data-wave="3000|1|none|fixed">
+            <div class="edit-timeline__times">
+              <span>
+              <span>
+                "0:03.0"
     <div class="edit-quick">
       <div class="quick-block quick-block--page" data-page-id="pg-cover">
         <div class="quick-field quick-field--open" data-field="text">
@@ -1893,44 +1897,45 @@ exports[`markup, desktop > the whole screen on the page pg-epi 1`] = `
             "Книга"
           <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-stage">
-        <div class="edit-stage__canvas" data-tape-key="_pages:pg-epi">
-          <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
-            <img alt="Эпиграф: ЧАСТЬ ПЕРВАЯ" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
-            <span aria-hidden="true" class="edit-stage__zoom-hint">
-              <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-                <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
-        <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
-          <button aria-label="Титул: ЧАСТЬ ПЕРВАЯ" class="edit-stage__thumb" title="Титул: ЧАСТЬ ПЕРВАЯ" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Титул: ЧАСТЬ ПЕРВАЯ"
-          <button aria-current="true" aria-label="Эпиграф: ЧАСТЬ ПЕРВАЯ" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Эпиграф: ЧАСТЬ ПЕРВАЯ" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Эпиграф: ЧАСТЬ ПЕРВАЯ"
-          <button aria-label="Титул: Глава первая" class="edit-stage__thumb" title="Титул: Глава первая" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-ch1/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Титул: Глава первая"
-          <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-1/sc-2/iu0000?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "1"
-          <button aria-label="Модуль 2" class="edit-stage__thumb" title="Модуль 2" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-1/sc-2/iu0001?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "2"
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-stage">
+          <div class="edit-stage__canvas" data-tape-key="_pages:pg-epi">
+            <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
+              <img alt="Эпиграф: ЧАСТЬ ПЕРВАЯ" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
+              <span aria-hidden="true" class="edit-stage__zoom-hint">
+                <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+                  <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
+          <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
+            <button aria-label="Титул: ЧАСТЬ ПЕРВАЯ" class="edit-stage__thumb" title="Титул: ЧАСТЬ ПЕРВАЯ" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Титул: ЧАСТЬ ПЕРВАЯ"
+            <button aria-current="true" aria-label="Эпиграф: ЧАСТЬ ПЕРВАЯ" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Эпиграф: ЧАСТЬ ПЕРВАЯ" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Эпиграф: ЧАСТЬ ПЕРВАЯ"
+            <button aria-label="Титул: Глава первая" class="edit-stage__thumb" title="Титул: Глава первая" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-ch1/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Титул: Глава первая"
+            <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-1/sc-2/iu0000?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "1"
+            <button aria-label="Модуль 2" class="edit-stage__thumb" title="Модуль 2" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-1/sc-2/iu0001?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "2"
     <div class="edit-quick">
       <div class="quick-block quick-block--page" data-page-id="pg-epi">
         <div class="quick-field quick-field--open" data-field="text">
@@ -2026,64 +2031,65 @@ exports[`markup, desktop > the whole screen on the page pg-part 1`] = `
             "Книга"
           <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-stage">
-        <div class="edit-stage__canvas" data-tape-key="_pages:pg-part">
-          <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
-            <img alt="Титул: ЧАСТЬ ПЕРВАЯ" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
-            <span aria-hidden="true" class="edit-stage__zoom-hint">
-              <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-                <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
-        <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
-          <button aria-current="true" aria-label="Титул: ЧАСТЬ ПЕРВАЯ" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Титул: ЧАСТЬ ПЕРВАЯ" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Титул: ЧАСТЬ ПЕРВАЯ"
-          <button aria-label="Эпиграф: ЧАСТЬ ПЕРВАЯ" class="edit-stage__thumb" title="Эпиграф: ЧАСТЬ ПЕРВАЯ" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Эпиграф: ЧАСТЬ ПЕРВАЯ"
-          <button aria-label="Титул: Глава первая" class="edit-stage__thumb" title="Титул: Глава первая" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-ch1/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Титул: Глава первая"
-          <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-1/sc-2/iu0000?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "1"
-          <button aria-label="Модуль 2" class="edit-stage__thumb" title="Модуль 2" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-1/sc-2/iu0001?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "2"
-    <div class="edit-panel edit-panel--timeline">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Голос"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-timeline">
-        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M8 5v14l11-7z">
-        <div class="edit-timeline__wave">
-          <i data-wave="3000|1|none|fixed">
-          <div class="edit-timeline__times">
-            <span>
-            <span>
-              "0:03.0"
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-stage">
+          <div class="edit-stage__canvas" data-tape-key="_pages:pg-part">
+            <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
+              <img alt="Титул: ЧАСТЬ ПЕРВАЯ" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
+              <span aria-hidden="true" class="edit-stage__zoom-hint">
+                <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+                  <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
+          <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
+            <button aria-current="true" aria-label="Титул: ЧАСТЬ ПЕРВАЯ" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Титул: ЧАСТЬ ПЕРВАЯ" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Титул: ЧАСТЬ ПЕРВАЯ"
+            <button aria-label="Эпиграф: ЧАСТЬ ПЕРВАЯ" class="edit-stage__thumb" title="Эпиграф: ЧАСТЬ ПЕРВАЯ" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Эпиграф: ЧАСТЬ ПЕРВАЯ"
+            <button aria-label="Титул: Глава первая" class="edit-stage__thumb" title="Титул: Глава первая" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-ch1/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Титул: Глава первая"
+            <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-1/sc-2/iu0000?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "1"
+            <button aria-label="Модуль 2" class="edit-stage__thumb" title="Модуль 2" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-1/sc-2/iu0001?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "2"
+      <div class="edit-panel edit-panel--timeline">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Голос"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-timeline">
+          <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M8 5v14l11-7z">
+          <div class="edit-timeline__wave">
+            <i data-wave="3000|1|none|fixed">
+            <div class="edit-timeline__times">
+              <span>
+              <span>
+                "0:03.0"
     <div class="edit-quick">
       <div class="quick-block quick-block--page" data-page-id="pg-part">
         <div class="quick-field quick-field--open" data-field="text">
@@ -2183,60 +2189,61 @@ exports[`markup, desktop > the whole screen on the page pg-pro 1`] = `
             "Книга"
           <span aria-hidden="true" class="action-rail__mark">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-stage">
-        <div class="edit-stage__canvas" data-tape-key="_pages:pg-pro">
-          <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
-            <img alt="Титул: Пролог" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-            <span aria-hidden="true" class="edit-stage__zoom-hint">
-              <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-                <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
-        <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
-          <button aria-label="Обложка" class="edit-stage__thumb" title="Обложка" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Обложка"
-          <button aria-current="true" aria-label="Титул: Пролог" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Титул: Пролог" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "Титул: Пролог"
-          <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "1"
-          <button aria-label="Модуль 2" class="edit-stage__thumb" title="Модуль 2" type="button">
-            <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-            <span class="edit-stage__thumb-label">
-              "2"
-    <div class="edit-panel edit-panel--timeline">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Голос"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-timeline">
-        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M8 5v14l11-7z">
-        <div class="edit-timeline__wave">
-          <i data-wave="3000|1|none|fixed">
-          <div class="edit-timeline__times">
-            <span>
-            <span>
-              "0:03.0"
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-stage">
+          <div class="edit-stage__canvas" data-tape-key="_pages:pg-pro">
+            <button aria-label="Увеличить превью" class="edit-stage__zoom" title="Увеличить превью" type="button">
+              <img alt="Титул: Пролог" class="edit-stage__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+              <span aria-hidden="true" class="edit-stage__zoom-hint">
+                <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+                  <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z">
+          <div aria-label="Модули сцены" class="edit-stage__rail" role="group">
+            <button aria-label="Обложка" class="edit-stage__thumb" title="Обложка" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Обложка"
+            <button aria-current="true" aria-label="Титул: Пролог" class="edit-stage__thumb edit-stage__thumb--active" data-active="true" title="Титул: Пролог" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "Титул: Пролог"
+            <button aria-label="Модуль 1" class="edit-stage__thumb" title="Модуль 1" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "1"
+            <button aria-label="Модуль 2" class="edit-stage__thumb" title="Модуль 2" type="button">
+              <img alt="" class="edit-stage__thumb-img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+              <span class="edit-stage__thumb-label">
+                "2"
+      <div class="edit-panel edit-panel--timeline">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Голос"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-timeline">
+          <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M8 5v14l11-7z">
+          <div class="edit-timeline__wave">
+            <i data-wave="3000|1|none|fixed">
+            <div class="edit-timeline__times">
+              <span>
+              <span>
+                "0:03.0"
     <div class="edit-quick">
       <div class="quick-block quick-block--page" data-page-id="pg-pro">
         <div class="quick-field quick-field--open" data-field="text">
@@ -2774,73 +2781,74 @@ exports[`markup, mobile > button «unit» 1`] = `
 exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = `
 "
 <div class="edit-preview">
-  <div class="edit-panel edit-panel--carousel edit-panel--collapsed">
-    <button aria-expanded="false" class="edit-panel__strip" type="button">
-      <span class="edit-panel__title">
-        "Карусель изображений"
-      <span aria-hidden="true" class="edit-panel__chev">
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-    <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-    <div class="edit-carousel">
-      <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
-        <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-      <div class="edit-carousel__current">
-        <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-          <span class="edit-unit-card__label">
-            "Модуль 2"
-        <div class="card-menu">
-          <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
-            <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-              <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
-      <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-part" role="button" tabindex="0">
-        <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
-        <span class="edit-unit-card__kind" data-page-kind="part_title">
-          "Титул части"
-  <div class="frame-chips">
-    <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-      <button class="frame-chip" data-hero="yura" type="button">
-        <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-          <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+  <div class="edit-preview__frame">
+    <div class="edit-panel edit-panel--carousel edit-panel--collapsed">
+      <button aria-expanded="false" class="edit-panel__strip" type="button">
+        <span class="edit-panel__title">
+          "Карусель изображений"
+        <span aria-hidden="true" class="edit-panel__chev">
+          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+      <div class="edit-carousel">
+        <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
+          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+            <span class="edit-unit-card__label">
+              "Модуль 2"
+          <div class="card-menu">
+            <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+              <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+                <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
+        <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-part" role="button" tabindex="0">
+          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
+          <span class="edit-unit-card__kind" data-page-kind="part_title">
+            "Титул части"
+    <div class="frame-chips">
+      <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+        <button class="frame-chip" data-hero="yura" type="button">
+          <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+            <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+          <span class="frame-chip__name">
+            "Юра"
+        <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+          <span aria-hidden="true" class="frame-chip__mono">
+            "AN"
+          <span class="frame-chip__name">
+            "anna"
+      <button class="frame-chip frame-chip--place" data-location="park" type="button">
+        <span aria-hidden="true" class="frame-chip__icon">
+          "◎"
         <span class="frame-chip__name">
-          "Юра"
-      <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-        <span aria-hidden="true" class="frame-chip__mono">
-          "AN"
-        <span class="frame-chip__name">
-          "anna"
-    <button class="frame-chip frame-chip--place" data-location="park" type="button">
-      <span aria-hidden="true" class="frame-chip__icon">
-        "◎"
-      <span class="frame-chip__name">
-        "Парк"
-  <div class="edit-panel edit-panel--timeline edit-panel--collapsed">
-    <button aria-expanded="false" class="edit-panel__strip" type="button">
-      <span class="edit-panel__title">
-        "Голос"
-      <span aria-hidden="true" class="edit-panel__chev">
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-    <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-    <div class="edit-timeline">
-      <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-          <path d="M8 5v14l11-7z">
-      <div class="edit-timeline__wave">
-        <i data-wave="3000|1|1000-3000|drag">
-        <div class="edit-timeline__times">
-          <span>
-            "0:01.0 – 0:03.0"
-          <span>
-            "0:03.0"
-      <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-          <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
+          "Парк"
+    <div class="edit-panel edit-panel--timeline edit-panel--collapsed">
+      <button aria-expanded="false" class="edit-panel__strip" type="button">
+        <span class="edit-panel__title">
+          "Голос"
+        <span aria-hidden="true" class="edit-panel__chev">
+          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+      <div class="edit-timeline">
+        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+            <path d="M8 5v14l11-7z">
+        <div class="edit-timeline__wave">
+          <i data-wave="3000|1|1000-3000|drag">
+          <div class="edit-timeline__times">
+            <span>
+              "0:01.0 – 0:03.0"
+            <span>
+              "0:03.0"
+        <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-quick">
     <div class="quick-block">
       <div class="quick-field quick-field--text" data-field="text">
@@ -2886,73 +2894,74 @@ exports[`markup, mobile > collapsed panels and expanded again > collapsed 1`] = 
 exports[`markup, mobile > collapsed panels and expanded again > expanded 1`] = `
 "
 <div class="edit-preview">
-  <div class="edit-panel edit-panel--carousel">
-    <button aria-expanded="true" class="edit-panel__strip" type="button">
-      <span class="edit-panel__title">
-        "Карусель изображений"
-      <span aria-hidden="true" class="edit-panel__chev">
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-    <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-    <div class="edit-carousel">
-      <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
-        <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-      <div class="edit-carousel__current">
-        <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-          <span class="edit-unit-card__label">
-            "Модуль 2"
-        <div class="card-menu">
-          <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
-            <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-              <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
-      <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-part" role="button" tabindex="0">
-        <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
-        <span class="edit-unit-card__kind" data-page-kind="part_title">
-          "Титул части"
-  <div class="frame-chips">
-    <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-      <button class="frame-chip" data-hero="yura" type="button">
-        <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-          <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+  <div class="edit-preview__frame">
+    <div class="edit-panel edit-panel--carousel">
+      <button aria-expanded="true" class="edit-panel__strip" type="button">
+        <span class="edit-panel__title">
+          "Карусель изображений"
+        <span aria-hidden="true" class="edit-panel__chev">
+          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+      <div class="edit-carousel">
+        <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
+          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
+        <div class="edit-carousel__current">
+          <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+            <span class="edit-unit-card__label">
+              "Модуль 2"
+          <div class="card-menu">
+            <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+              <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+                <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
+        <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-part" role="button" tabindex="0">
+          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
+          <span class="edit-unit-card__kind" data-page-kind="part_title">
+            "Титул части"
+    <div class="frame-chips">
+      <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+        <button class="frame-chip" data-hero="yura" type="button">
+          <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+            <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+          <span class="frame-chip__name">
+            "Юра"
+        <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+          <span aria-hidden="true" class="frame-chip__mono">
+            "AN"
+          <span class="frame-chip__name">
+            "anna"
+      <button class="frame-chip frame-chip--place" data-location="park" type="button">
+        <span aria-hidden="true" class="frame-chip__icon">
+          "◎"
         <span class="frame-chip__name">
-          "Юра"
-      <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-        <span aria-hidden="true" class="frame-chip__mono">
-          "AN"
-        <span class="frame-chip__name">
-          "anna"
-    <button class="frame-chip frame-chip--place" data-location="park" type="button">
-      <span aria-hidden="true" class="frame-chip__icon">
-        "◎"
-      <span class="frame-chip__name">
-        "Парк"
-  <div class="edit-panel edit-panel--timeline">
-    <button aria-expanded="true" class="edit-panel__strip" type="button">
-      <span class="edit-panel__title">
-        "Голос"
-      <span aria-hidden="true" class="edit-panel__chev">
-        <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-    <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-      <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-        <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-    <div class="edit-timeline">
-      <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-          <path d="M8 5v14l11-7z">
-      <div class="edit-timeline__wave">
-        <i data-wave="3000|1|1000-3000|drag">
-        <div class="edit-timeline__times">
-          <span>
-            "0:01.0 – 0:03.0"
-          <span>
-            "0:03.0"
-      <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-          <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
+          "Парк"
+    <div class="edit-panel edit-panel--timeline">
+      <button aria-expanded="true" class="edit-panel__strip" type="button">
+        <span class="edit-panel__title">
+          "Голос"
+        <span aria-hidden="true" class="edit-panel__chev">
+          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+      <div class="edit-timeline">
+        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+            <path d="M8 5v14l11-7z">
+        <div class="edit-timeline__wave">
+          <i data-wave="3000|1|1000-3000|drag">
+          <div class="edit-timeline__times">
+            <span>
+              "0:01.0 – 0:03.0"
+            <span>
+              "0:03.0"
+        <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
   <div class="edit-quick">
     <div class="quick-block">
       <div class="quick-field quick-field--text" data-field="text">
@@ -3156,73 +3165,74 @@ exports[`markup, mobile > the whole screen on a unit 1`] = `
         <circle cx="12" cy="12" r="9">
         <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-carousel">
-        <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-        <div class="edit-carousel__current">
-          <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
-            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-            <span class="edit-unit-card__label">
-              "Модуль 2"
-          <div class="card-menu">
-            <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
-              <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
-                <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
-        <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-part" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
-          <span class="edit-unit-card__kind" data-page-kind="part_title">
-            "Титул части"
-    <div class="frame-chips">
-      <div aria-label="Герои кадра" class="frame-chips__group" role="group">
-        <button class="frame-chip" data-hero="yura" type="button">
-          <div class="hero-portrait hero-portrait--grid hero-portrait--character">
-            <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-carousel">
+          <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
+          <div class="edit-carousel__current">
+            <div class="edit-unit-card edit-unit-card--current" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
+              <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+              <span class="edit-unit-card__label">
+                "Модуль 2"
+            <div class="card-menu">
+              <button aria-expanded="false" aria-haspopup="menu" aria-label="Действия с модулем и сценой" class="card-menu__button" title="Действия с модулем и сценой" type="button">
+                <svg aria-hidden="true" fill="currentColor" height="20" viewBox="0 0 24 24" width="20">
+                  <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z">
+          <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-part" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
+            <span class="edit-unit-card__kind" data-page-kind="part_title">
+              "Титул части"
+      <div class="frame-chips">
+        <div aria-label="Герои кадра" class="frame-chips__group" role="group">
+          <button class="frame-chip" data-hero="yura" type="button">
+            <div class="hero-portrait hero-portrait--grid hero-portrait--character">
+              <img alt="" class="hero-portrait__img" loading="lazy" src="/api/v1/book/b1/heroes/yura/image-refs/1/file?v=bbbbbbbbbbbb">
+            <span class="frame-chip__name">
+              "Юра"
+          <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
+            <span aria-hidden="true" class="frame-chip__mono">
+              "AN"
+            <span class="frame-chip__name">
+              "anna"
+        <button class="frame-chip frame-chip--place" data-location="park" type="button">
+          <span aria-hidden="true" class="frame-chip__icon">
+            "◎"
           <span class="frame-chip__name">
-            "Юра"
-        <button class="frame-chip frame-chip--warn" data-hero="anna" title="Героя «anna» нет в книге" type="button">
-          <span aria-hidden="true" class="frame-chip__mono">
-            "AN"
-          <span class="frame-chip__name">
-            "anna"
-      <button class="frame-chip frame-chip--place" data-location="park" type="button">
-        <span aria-hidden="true" class="frame-chip__icon">
-          "◎"
-        <span class="frame-chip__name">
-          "Парк"
-    <div class="edit-panel edit-panel--timeline">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Голос"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-timeline">
-        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M8 5v14l11-7z">
-        <div class="edit-timeline__wave">
-          <i data-wave="3000|1|1000-3000|drag">
-          <div class="edit-timeline__times">
-            <span>
-              "0:01.0 – 0:03.0"
-            <span>
-              "0:03.0"
-        <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
+            "Парк"
+      <div class="edit-panel edit-panel--timeline">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Голос"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-timeline">
+          <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M8 5v14l11-7z">
+          <div class="edit-timeline__wave">
+            <i data-wave="3000|1|1000-3000|drag">
+            <div class="edit-timeline__times">
+              <span>
+                "0:01.0 – 0:03.0"
+              <span>
+                "0:03.0"
+          <button aria-label="Сбросить тайминги" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z">
     <div class="edit-quick">
       <div class="quick-block">
         <div class="quick-field quick-field--text" data-field="text">
@@ -3331,49 +3341,50 @@ exports[`markup, mobile > the whole screen on the page pg-cover 1`] = `
         <circle cx="12" cy="12" r="9">
         <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-carousel">
-        <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-carousel__current">
-          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
-            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-            <span class="edit-unit-card__label">
-              "Обложка"
-            <span class="edit-unit-card__kind" data-page-kind="cover">
-              "Обложка"
-        <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-          <span class="edit-unit-card__kind" data-page-kind="chapter_title">
-            "Титул главы"
-    <div class="edit-panel edit-panel--timeline">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Голос"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-timeline">
-        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M8 5v14l11-7z">
-        <div class="edit-timeline__wave">
-          <i data-wave="3000|1|none|fixed">
-          <div class="edit-timeline__times">
-            <span>
-            <span>
-              "0:03.0"
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-carousel">
+          <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
+          <div class="edit-carousel__current">
+            <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
+              <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+              <span class="edit-unit-card__label">
+                "Обложка"
+              <span class="edit-unit-card__kind" data-page-kind="cover">
+                "Обложка"
+          <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+            <span class="edit-unit-card__kind" data-page-kind="chapter_title">
+              "Титул главы"
+      <div class="edit-panel edit-panel--timeline">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Голос"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-timeline">
+          <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M8 5v14l11-7z">
+          <div class="edit-timeline__wave">
+            <i data-wave="3000|1|none|fixed">
+            <div class="edit-timeline__times">
+              <span>
+              <span>
+                "0:03.0"
     <div class="edit-quick">
       <div class="quick-block quick-block--page" data-page-id="pg-cover">
         <div class="quick-field" data-field="text">
@@ -3434,32 +3445,33 @@ exports[`markup, mobile > the whole screen on the page pg-epi 1`] = `
         <circle cx="12" cy="12" r="9">
         <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-carousel">
-        <div class="edit-unit-card edit-unit-card--prev" data-tape-key="_pages:pg-part" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
-          <span class="edit-unit-card__kind" data-page-kind="part_title">
-            "Титул части"
-        <div class="edit-carousel__current">
-          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-epi" role="button" tabindex="0">
-            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
-            <span class="edit-unit-card__label">
-              "Эпиграф: ЧАСТЬ ПЕРВАЯ"
-            <span class="edit-unit-card__kind" data-page-kind="epigraph">
-              "Эпиграф"
-        <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-ch1" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-ch1/image?build_id=build_b1">
-          <span class="edit-unit-card__kind" data-page-kind="chapter_title">
-            "Титул главы"
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-carousel">
+          <div class="edit-unit-card edit-unit-card--prev" data-tape-key="_pages:pg-part" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
+            <span class="edit-unit-card__kind" data-page-kind="part_title">
+              "Титул части"
+          <div class="edit-carousel__current">
+            <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-epi" role="button" tabindex="0">
+              <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
+              <span class="edit-unit-card__label">
+                "Эпиграф: ЧАСТЬ ПЕРВАЯ"
+              <span class="edit-unit-card__kind" data-page-kind="epigraph">
+                "Эпиграф"
+          <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-ch1" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-ch1/image?build_id=build_b1">
+            <span class="edit-unit-card__kind" data-page-kind="chapter_title">
+              "Титул главы"
     <div class="edit-quick">
       <div class="quick-block quick-block--page" data-page-id="pg-epi">
         <div class="quick-field" data-field="text">
@@ -3517,50 +3529,51 @@ exports[`markup, mobile > the whole screen on the page pg-part 1`] = `
         <circle cx="12" cy="12" r="9">
         <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-carousel">
-        <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
-        <div class="edit-carousel__current">
-          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-part" role="button" tabindex="0">
-            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
-            <span class="edit-unit-card__label">
-              "Титул: ЧАСТЬ ПЕРВАЯ"
-            <span class="edit-unit-card__kind" data-page-kind="part_title">
-              "Титул части"
-        <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-epi" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
-          <span class="edit-unit-card__kind" data-page-kind="epigraph">
-            "Эпиграф"
-    <div class="edit-panel edit-panel--timeline">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Голос"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-timeline">
-        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M8 5v14l11-7z">
-        <div class="edit-timeline__wave">
-          <i data-wave="3000|1|none|fixed">
-          <div class="edit-timeline__times">
-            <span>
-            <span>
-              "0:03.0"
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-carousel">
+          <div class="edit-unit-card edit-unit-card--prev" data-tape-key="ch-0:sc-1:1" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0001?build_id=build_b1">
+          <div class="edit-carousel__current">
+            <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-part" role="button" tabindex="0">
+              <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-part/image?build_id=build_b1">
+              <span class="edit-unit-card__label">
+                "Титул: ЧАСТЬ ПЕРВАЯ"
+              <span class="edit-unit-card__kind" data-page-kind="part_title">
+                "Титул части"
+          <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-epi" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-epi/image?build_id=build_b1">
+            <span class="edit-unit-card__kind" data-page-kind="epigraph">
+              "Эпиграф"
+      <div class="edit-panel edit-panel--timeline">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Голос"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-timeline">
+          <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M8 5v14l11-7z">
+          <div class="edit-timeline__wave">
+            <i data-wave="3000|1|none|fixed">
+            <div class="edit-timeline__times">
+              <span>
+              <span>
+                "0:03.0"
     <div class="edit-quick">
       <div class="quick-block quick-block--page" data-page-id="pg-part">
         <div class="quick-field" data-field="text">
@@ -3621,50 +3634,51 @@ exports[`markup, mobile > the whole screen on the page pg-pro 1`] = `
         <circle cx="12" cy="12" r="9">
         <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-carousel">
-        <div class="edit-unit-card edit-unit-card--prev" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-          <span class="edit-unit-card__kind" data-page-kind="cover">
-            "Обложка"
-        <div class="edit-carousel__current">
-          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
-            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-            <span class="edit-unit-card__label">
-              "Титул: Пролог"
-            <span class="edit-unit-card__kind" data-page-kind="chapter_title">
-              "Титул главы"
-        <div class="edit-unit-card edit-unit-card--next" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
-    <div class="edit-panel edit-panel--timeline">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Голос"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-timeline">
-        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M8 5v14l11-7z">
-        <div class="edit-timeline__wave">
-          <i data-wave="3000|1|none|fixed">
-          <div class="edit-timeline__times">
-            <span>
-            <span>
-              "0:03.0"
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-carousel">
+          <div class="edit-unit-card edit-unit-card--prev" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+            <span class="edit-unit-card__kind" data-page-kind="cover">
+              "Обложка"
+          <div class="edit-carousel__current">
+            <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
+              <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+              <span class="edit-unit-card__label">
+                "Титул: Пролог"
+              <span class="edit-unit-card__kind" data-page-kind="chapter_title">
+                "Титул главы"
+          <div class="edit-unit-card edit-unit-card--next" data-tape-key="ch-0:sc-1:0" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/preview/b1/ch-0/sc-1/iu0000?build_id=build_b1">
+      <div class="edit-panel edit-panel--timeline">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Голос"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-timeline">
+          <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M8 5v14l11-7z">
+          <div class="edit-timeline__wave">
+            <i data-wave="3000|1|none|fixed">
+            <div class="edit-timeline__times">
+              <span>
+              <span>
+                "0:03.0"
     <div class="edit-quick">
       <div class="quick-block quick-block--page" data-page-id="pg-pro">
         <div class="quick-field" data-field="text">
@@ -3970,24 +3984,25 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
 "
 <section class="page edit-page">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-carousel">
-        <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-carousel__current">
-          <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
-            <span class="edit-unit-card__icon">
-              <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
-                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
-        <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-carousel">
+          <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
+          <div class="edit-carousel__current">
+            <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
+              <span class="edit-unit-card__icon">
+                <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
+                  <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
+          <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
     <div class="edit-quick">
   <div class="edit-error">
     "Не удалось загрузить данные книги"
@@ -3998,24 +4013,25 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
 "
 <section class="page edit-page">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-carousel">
-        <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-carousel__current">
-          <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
-            <span class="edit-unit-card__icon">
-              <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
-                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
-        <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-carousel">
+          <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
+          <div class="edit-carousel__current">
+            <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
+              <span class="edit-unit-card__icon">
+                <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
+                  <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
+          <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
     <div class="edit-quick">
   <div class="edit-empty">
     "Книга не загружена"
@@ -4026,24 +4042,25 @@ exports[`markup, sparse data and states > no book / an unsupported book / a load
 "
 <section class="page edit-page">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-carousel">
-        <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-carousel__current">
-          <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
-            <span class="edit-unit-card__icon">
-              <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
-                <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
-        <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-carousel">
+          <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
+          <div class="edit-carousel__current">
+            <div class="edit-unit-card edit-unit-card--current edit-unit-card--hidden" tabindex="-1">
+              <span class="edit-unit-card__icon">
+                <svg aria-hidden="true" fill="currentColor" height="28" viewBox="0 0 24 24" width="28">
+                  <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM19 19H5V5h14v14zM3.27 2L2 3.27 5 6.27V21h14.73l2.73 2.73L23.73 22.46 3.27 2z">
+          <div class="edit-unit-card edit-unit-card--next edit-unit-card--hidden" tabindex="-1">
     <div class="edit-quick">
   <div class="edit-empty edit-empty--unsupported" data-testid="vbook-unsupported" role="alert">
     <strong>
@@ -4293,49 +4310,50 @@ exports[`requests > opening with no position goes to the first element > screen 
         <circle cx="12" cy="12" r="9">
         <path d="M8 12.5l2.7 2.7L16 9.5">
   <div class="edit-preview">
-    <div class="edit-panel edit-panel--carousel">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Карусель изображений"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-carousel">
-        <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
-        <div class="edit-carousel__current">
-          <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
-            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
-            <span class="edit-unit-card__label">
-              "Обложка"
-            <span class="edit-unit-card__kind" data-page-kind="cover">
-              "Обложка"
-        <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
-          <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
-          <span class="edit-unit-card__kind" data-page-kind="chapter_title">
-            "Титул главы"
-    <div class="edit-panel edit-panel--timeline">
-      <button aria-expanded="true" class="edit-panel__strip" type="button">
-        <span class="edit-panel__title">
-          "Голос"
-        <span aria-hidden="true" class="edit-panel__chev">
-          <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
-            <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
-      <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
-          <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
-      <div class="edit-timeline">
-        <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
-          <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
-            <path d="M8 5v14l11-7z">
-        <div class="edit-timeline__wave">
-          <i data-wave="3000|1|none|fixed">
-          <div class="edit-timeline__times">
-            <span>
-            <span>
-              "0:03.0"
+    <div class="edit-preview__frame">
+      <div class="edit-panel edit-panel--carousel">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Карусель изображений"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-carousel">
+          <div class="edit-unit-card edit-unit-card--prev edit-unit-card--hidden" tabindex="-1">
+          <div class="edit-carousel__current">
+            <div class="edit-unit-card edit-unit-card--current" data-tape-key="_pages:pg-cover" role="button" tabindex="0">
+              <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-cover/image?build_id=build_b1">
+              <span class="edit-unit-card__label">
+                "Обложка"
+              <span class="edit-unit-card__kind" data-page-kind="cover">
+                "Обложка"
+          <div class="edit-unit-card edit-unit-card--next" data-tape-key="_pages:pg-pro" role="button" tabindex="0">
+            <img alt="" class="edit-unit-card__img" decoding="async" loading="lazy" src="/api/v1/scene/b1/_pages/pg-pro/image?build_id=build_b1">
+            <span class="edit-unit-card__kind" data-page-kind="chapter_title">
+              "Титул главы"
+      <div class="edit-panel edit-panel--timeline">
+        <button aria-expanded="true" class="edit-panel__strip" type="button">
+          <span class="edit-panel__title">
+            "Голос"
+          <span aria-hidden="true" class="edit-panel__chev">
+            <svg aria-hidden="true" fill="currentColor" height="18" viewBox="0 0 24 24" width="18">
+              <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6-6-6 6z">
+        <button aria-label="Свернуть" class="edit-panel__collapse" type="button">
+          <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 24 24" width="16">
+            <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z">
+        <div class="edit-timeline">
+          <button aria-label="Воспроизвести аудио сцены" class="edit-timeline__btn" type="button">
+            <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22">
+              <path d="M8 5v14l11-7z">
+          <div class="edit-timeline__wave">
+            <i data-wave="3000|1|none|fixed">
+            <div class="edit-timeline__times">
+              <span>
+              <span>
+                "0:03.0"
     <div class="edit-quick">
       <div class="quick-block quick-block--page" data-page-id="pg-cover">
         <div class="quick-field" data-field="text">

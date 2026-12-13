@@ -141,6 +141,21 @@ describe('QuickBlock — модуль', () => {
     expect(parts()).toBe(closed);
   });
 
+  it('a unit without an id: the prompt to read, nothing to type into', () => {
+    const b = book();
+    const unit = sceneOf(b).units![0];
+    delete unit.id;
+    unit.image = { prompt: 'Девушка у окна' };
+    const show = () => render(<QuickBlock form={form()} target={{ kind: 'unit', bookId: 'b1', chapterId: 'ch-0', scene: sceneOf(b), unit }} />).container;
+    const c = show();
+    expect(c.querySelector('.quick-field__readonly')!.textContent).toBe('Девушка у окна');
+    expect(c.querySelectorAll('.quick-field')).toHaveLength(1);
+    expect(c.querySelector('input, textarea, button, [data-draft-key]')).toBeNull();
+    cleanup();
+    unit.image = {};
+    expect(show().querySelector('.quick-field__readonly')!.textContent).toBe('Не задано');
+  });
+
   it('a second tap on the row closes the editor too', async () => {
     const view = unitScreen(book());
     await act(async () => { fireEvent.click(head(view.container, 'video.action')); });

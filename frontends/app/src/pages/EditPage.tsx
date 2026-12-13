@@ -1,8 +1,7 @@
 // EditPage — 1:1 with EditFragment.kt + fragment_edit.xml (stage 6). Here is
 // only the composition of the screen; the parts live in features/editor:
 //  - carousel/ — the cards (mobile), the stage with the rail (desktop), the
-//    zoom. The img sits in normal flow (width:100%, height:auto) so its own
-//    aspect ratio sets the card height (Android loadPreviewImage parity);
+//    zoom;
 //  - timeline/ — waveform, play/stop, range handles, reset;
 //  - BookScreenLayer — «Книга», «Герои», «Локации» over the whole editor, with
 //    their own history entries (bookScreen.ts, §8);
@@ -21,7 +20,7 @@
 // editor file that imports the Player package (player-contour.guard).
 
 import type { JSX } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { seekToPosition, invalidateDeletedScene, invalidateDeletedChapter } from '@animastor/web-player';
 import { PAGES_CHAPTER } from '../api/models';
 import { useDesktopShell } from '../app/desktop';
@@ -32,7 +31,7 @@ import { BookScreenLayer } from '../features/editor/BookScreenLayer';
 import { bookScreen, closeBookScreens, openHero, openLocation, returnFocus, sheetOpen } from '../features/editor/bookScreen';
 import { CardMenu } from '../features/editor/carousel/CardMenu';
 import type { CardMenuItem } from '../features/editor/carousel/CardMenu';
-import { CarouselCard } from '../features/editor/carousel/CarouselCard';
+import { Carousel } from '../features/editor/carousel/Carousel';
 import { DesktopStage } from '../features/editor/carousel/DesktopStage';
 import { ZoomDialog } from '../features/editor/carousel/ZoomDialog';
 import { DraftStatus, SaveResult, hasSaveResult } from '../features/editor/DraftControls';
@@ -43,7 +42,6 @@ import { EditorRail, FRAME_LABELS, framesOf } from '../features/editor/EditorRai
 import type { FieldForm } from '../features/editor/fields/InputCard';
 import { FramePanel } from '../features/editor/FramePanel';
 import type { FrameId } from '../features/editor/frames';
-import { useCarouselSwipe } from '../features/editor/hooks/useCarouselSwipe';
 import { useDraftSave } from '../features/editor/hooks/useDraftSave';
 import { useEditorBook } from '../features/editor/hooks/useEditorBook';
 import { useEntityDialogs } from '../features/editor/hooks/useEntityDialogs';
@@ -102,11 +100,6 @@ export function EditPage(props: { path?: string }) {
   useDraftSave(openPlace);
   // Edits made on another device: the book is re-read while the editor is open (§6.3).
   useEffect(() => (bid ? followBook(bid, () => emitExternal(bookResource(bid))) : undefined), [bid]);
-  const swipe = useCarouselSwipe({ hasPrev: !!carousel.prev, hasNext: !!carousel.next, onStep: navigateUnit });
-  // The current card's picture ratio: its wrapper (the «⋮» rides on it) is
-  // capped to the picture's width at 40 % of the window height (П7).
-  const [currentAspect, setCurrentAspect] = useState<{ key: string; ratio: number } | null>(null);
-  const currentRatio = carousel.current && currentAspect?.key === carousel.current.key ? currentAspect.ratio : null;
 
   const dialogs = useEntityDialogs({
     bookData, chapters, refreshBook, applyFreshBook, setErrorText, invalidateDeletedScene, invalidateDeletedChapter,
@@ -241,8 +234,11 @@ export function EditPage(props: { path?: string }) {
           block) and the inspector each fill the workspace height
           on desktop (grid rows minmax(0,1fr)), so neither starves the other.
           On the phone .edit-preview is the one scrolled column between the place
-          line and the rail (§2). */}
+          line and the rail (§2); on a tablet in landscape — two columns, the
+          frame and the quick block (§7.1). That is only base.css: a turn keeps
+          the sheet, the opened field and what is typed. */}
       <div class="edit-preview">
+      <div class="edit-preview__frame">
 
       {/* Unit carousel — collapsible panel (web deviation: frees vertical
           space for the editor). Expanded = original carousel + a small
@@ -276,21 +272,9 @@ export function EditPage(props: { path?: string }) {
           {cardMenu}
           </>
         ) : (
-          <div class="edit-carousel" {...swipe}>
-            <CarouselCard kind="prev" bid={bid} bld={bld} item={carousel.prev} onClick={() => carousel.prev && navigateUnit(-1)} />
-            <div
-              class={'edit-carousel__current' + (currentRatio ? ' edit-carousel__current--aspect' : '')}
-              style={currentRatio ? ({ '--card-ar': String(currentRatio) } as JSX.CSSProperties) : undefined}
-            >
-              <CarouselCard
-                kind="current" bid={bid} bld={bld} item={carousel.current}
-                onClick={() => openZoom(carousel.current)}
-                onRatio={(ratio) => { if (carousel.current) setCurrentAspect({ key: carousel.current.key, ratio }); }}
-              />
-              {cardMenu}
-            </div>
-            <CarouselCard kind="next" bid={bid} bld={bld} item={carousel.next} onClick={() => carousel.next && navigateUnit(1)} />
-          </div>
+          <Carousel bid={bid} bld={bld} {...carousel} onStep={navigateUnit} onZoom={() => openZoom(carousel.current)}>
+            {cardMenu}
+          </Carousel>
         )}
       </div>
 
@@ -303,6 +287,7 @@ export function EditPage(props: { path?: string }) {
         <TimelinePanel timeline={timeline} fixed={!!pageId} collapsed={timelineCollapsed} onCollapse={setTimelineCollapsed} />
       )}
       {!timeline.visible && timeline.missing && <TimelineMissing />}
+      </div>
 
       <div class="edit-quick">{quick()}</div>
       </div>

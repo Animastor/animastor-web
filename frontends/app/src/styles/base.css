@@ -580,7 +580,7 @@ button { font: inherit; color: inherit; }
 /* Preview column: the stage, the tracks and the unfolded quick block. It scrolls;
    the stage keeps a height of its own and never shrinks to nothing. */
 .desktop-main .edit-preview { grid-area: preview; gap: 0.625rem; }
-.desktop-main .edit-preview > * { max-width: none; }
+.desktop-main :is(.edit-preview, .edit-preview__frame) > * { max-width: none; }
 .desktop-main .edit-panel--carousel {
   height: clamp(18rem, 48vh, 36rem);
   display: flex;
@@ -2610,7 +2610,8 @@ button { font: inherit; color: inherit; }
   overflow-y: auto; -webkit-overflow-scrolling: touch;
   overflow-x: hidden; /* the cards move aside under the finger */
 }
-.edit-preview > * { flex-shrink: 0; width: 100%; max-width: 42rem; margin-inline: auto; }
+.edit-preview__frame { display: contents; } /* the carousel, the chips and the track; a column of its own in landscape */
+:is(.edit-preview, .edit-preview__frame) > * { flex-shrink: 0; width: 100%; max-width: 42rem; margin-inline: auto; }
 /* Pinned above the column. The keyboard may push the page up (--view-top): the
    line goes down by as much as it would be hidden (3.25rem — the app bar over it). */
 .edit-place {
@@ -2686,65 +2687,82 @@ button { font: inherit; color: inherit; }
 .edit-panel__collapse:hover { background: rgba(0, 0, 0, 0.72); }
 .edit-panel__collapse:active { background: rgba(0, 0, 0, 0.85); }
 
-/* Unit carousel — 3 cards like fragment_edit.xml carouselRow
-   (android:gravity="center" — cards vertically centered on one axis; card
-   heights are set per-card from each image's aspect ratio, Android
-   loadPreviewImage: hDp = cardWDp * h/w). The current card is wider and
-   proportionally taller; portrait images keep their proportions.
-   Web deviation: 6% side insets + a wide 20dp gap spread the cards across
-   the row (the ~20% smaller windows stay, but the space is redistributed so
-   cards aren't bunched in the center), per user tuning. */
+/* Unit carousel (EDITOR_LAYOUT_V2.md §7.1): three slots of fixed width, counted
+   from the width of the carousel — the middle one is --part times wider, so the
+   current card is always in the middle. A card lies inside its slot in the
+   proportions of its picture (--card-ar = width / height, from <img> onLoad);
+   without a picture — 3:4. The height limit (--carousel-max, П7) narrows the
+   card, so there are no empty strips. A neighbour is never higher than the
+   current card and at most 0.8 of its width. */
+.edit-panel--carousel:has(> .edit-carousel) {
+  container-type: inline-size;
+  z-index: 1; /* a container is a stacking context: «⋮» opens over the track */
+}
 .edit-carousel {
-  display: flex;
-  align-items: center; /* gravity="center": card centers on the same line */
-  justify-content: center; /* a capped card leaves the row centered */
-  gap: 1.25rem; /* 20dp — cards spread apart, not bunched in the center */
-  padding: 0 6%; /* windows stay ~20% smaller, sides less empty */
+  --part: 1.8;
+  --gap: 0.75rem;
+  --carousel-max: 40dvh;
+  --slot: calc((100cqw - 0.5rem - 2 * var(--gap)) / (2 + var(--part)));
+  --current-w: min(calc(var(--slot) * var(--part)), calc(var(--carousel-max) * var(--current-ar, 0.75)));
+  --current-h: min(var(--carousel-max), calc(var(--slot) * var(--part) / var(--current-ar, 0.75)));
+  display: grid; grid-template-columns: var(--slot) calc(var(--slot) * var(--part)) var(--slot);
+  justify-content: center; align-items: center; justify-items: center;
+  gap: var(--gap);
   touch-action: pan-y pinch-zoom; /* sideways — hooks/useCarouselSwipe.ts */
   user-select: none; -webkit-user-select: none;
   flex-shrink: 0;
 }
 .edit-unit-card {
+  --line: 1px;
   position: relative;
+  box-sizing: content-box; /* the proportions are those of the picture, without the outline */
+  width: min(
+    calc(min(var(--slot), var(--current-w) * 0.8) - 2 * var(--line)),
+    calc((var(--current-h) * var(--lower, 1) - 2 * var(--line)) * var(--card-ar, 0.75)));
+  aspect-ratio: var(--card-ar, 0.75);
   overflow: hidden;
   border-radius: var(--radius-sm); /* 12dp side cards */
   background: var(--surface-dim); /* colorSurfaceDim */
-  border: 1px solid var(--outline-2);
+  border: var(--line) solid var(--outline-2);
   cursor: pointer;
-  flex: 1; /* weight 1 */
-  min-height: 8.75rem; /* 140dp floor while the image loads / missing */
-  min-width: 0;
 }
 .edit-unit-card--current {
-  /* Web deviation: weight 1.2 instead of Android's 1.5 — the browser UI
-     leaves less viewport than Android, so the central card is ~20% smaller
-     overall (two 10% steps per user feedback); still 20% wider than the side
-     cards (1.2 vs 1.0) so the active unit stays clearly emphasized. The
-     height is driven by the image itself (img in normal flow), so both
-     dimensions scale together with the aspect ratio. */
-  flex: 1.2;
+  --line: 2px;
+  width: min(calc(var(--slot) * var(--part) - 2 * var(--line)), calc((var(--carousel-max) - 2 * var(--line)) * var(--card-ar, 0.75)));
   border-radius: 1rem; /* 16dp */
   background: var(--nav-scene-bg); /* colorSurfaceVariant */
   border: 2px solid var(--accent); /* the gold of the active buttons */
   box-shadow: var(--elev-1);
-  min-height: 8.75rem; /* 140dp floor */
 }
-/* A tablet: the current card takes the free height, up to 40 % of the window (П7).
-   Its width follows from that height for a 3:2 picture; the neighbours share the
-   rest. Wider than the column of the fields below. */
+/* Two tall pictures side by side: the neighbour is visibly smaller. Paper keeps the height — its text has to be read. */
+.edit-unit-card--aspect { --lower: 0.8; }
+/* A tablet: wider than the column of the fields below; the current card is larger still. */
 @media (min-width: 600px) and (max-width: 1179.98px) {
-  .edit-preview > .edit-panel--carousel { max-width: none; }
-  .edit-panel--carousel .edit-carousel { gap: 1rem; padding: 0 0.25rem; }
-  .edit-carousel > .edit-unit-card { flex: 1 1 0; min-width: 5.5rem; }
-  .edit-carousel > .edit-unit-card:has(img) { min-height: 0; }
-  .edit-carousel > .edit-carousel__current { flex: 0 0 auto; width: min(100% - 13rem, 60dvh); }
-  .edit-carousel__current > .edit-unit-card:not(:has(img)) { min-height: min(40dvh, 24rem); }
-  .edit-carousel__current .edit-unit-card__paper { font-size: 1rem; padding: 2rem 2rem 2.5rem; }
+  .edit-preview__frame > .edit-panel--carousel { max-width: none; }
+  .edit-carousel { --part: 2.5; --gap: 1rem; }
+  .edit-carousel__current .edit-unit-card__paper { font-size: 1rem; padding: 2rem 1rem 2.5rem; }
   .edit-carousel__current .edit-unit-card__paper-first { font-size: 1.5rem; }
 }
+/* A tablet in landscape (§7.1): the frame on the left, the quick block on the
+   right, each scrolls by itself. The carousel takes the height the chips and the
+   track (9.5rem) leave, at most 55 % of the window. The whole of the layout is
+   here, so a turn mounts nothing again. */
+@media (min-width: 900px) and (max-width: 1179.98px) and (orientation: landscape) {
+  .edit-place { max-width: none; }
+  .edit-preview {
+    display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); grid-template-rows: minmax(0, 1fr);
+    gap: 0.75rem; overflow: hidden;
+  }
+  .edit-preview__frame {
+    display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; max-width: none; margin: 0;
+    overflow: hidden auto; -webkit-overflow-scrolling: touch;
+    container-type: size;
+  }
+  .edit-quick { min-height: 0; max-width: none; margin: 0; overflow: hidden auto; -webkit-overflow-scrolling: touch; }
+  .edit-carousel { --part: 2.2; --carousel-max: clamp(8rem, 100cqh - 9.5rem, 55dvh); }
+}
 /* The current card with its «⋮»: the menu opens over the card, not inside it. */
-.edit-carousel__current { position: relative; flex: 1.2; min-width: 0; }
-.edit-carousel__current > .edit-unit-card { width: 100%; }
+.edit-carousel__current { position: relative; }
 .card-menu { position: absolute; top: 0.25rem; right: 0.25rem; z-index: 4; }
 .card-menu__button {
   width: 2.25rem; height: 2.25rem; margin-left: auto;
@@ -2773,20 +2791,7 @@ button { font: inherit; color: inherit; }
 .quick-empty { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 1.5rem 0.5rem; color: var(--text-2); font-size: 0.875rem; }
 .edit-unit-card--hidden { visibility: hidden; }
 .edit-unit-card:active { filter: brightness(0.92); }
-.edit-unit-card__img {
-  /* In normal flow so the image's own aspect ratio sets the card height
-     (Android loadPreviewImage parity: portrait stays portrait, no cropping;
-     the box always matches the intrinsic ratio, so object-fit is irrelevant). */
-  display: block;
-  width: 100%;
-  height: auto;
-  /* П7: the carousel takes at most 40 % of the screen; a tall picture is fitted
-     whole into its card. */
-  max-height: calc(40vh - 2px);
-  max-height: calc(40dvh - 2px);
-  object-fit: contain;
-}
-.edit-unit-card--current .edit-unit-card__img { max-height: calc(40vh - 4px); max-height: calc(40dvh - 4px); }
+.edit-unit-card__img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .edit-unit-card__icon {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
@@ -2801,23 +2806,6 @@ button { font: inherit; color: inherit; }
   font-weight: 500;
   padding: 2px 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-
-/* П7 on the phone and the tablet: a card has its slot width until the
-   picture's height would pass 40 % of the window. Then the card shrinks to the
-   picture's width (ratio = width / height, from <img> onLoad) and the picture
-   has no empty strips at the sides or below its bottom edge. A card without a
-   picture keeps its slot and its 140dp floor. The current card's wrapper holds
-   both the card and «⋮», so its cap moves them together. */
-@media (max-width: 1179.98px) {
-  .edit-carousel > .edit-unit-card--aspect,
-  .edit-carousel__current--aspect {
-    max-width: calc(40dvh * var(--card-ar));
-  }
-  .edit-carousel > .edit-unit-card--aspect,
-  .edit-carousel__current > .edit-unit-card--aspect {
-    min-height: 0;
-  }
 }
 
 /* A card without a picture: the typed text on paper (page text, or the first
@@ -3842,6 +3830,7 @@ button { font: inherit; color: inherit; }
 .quick-field__body .edit-field { padding: 0; margin: 0; border: 0; }
 .quick-field__body { display: flex; flex-direction: column; gap: 0.5rem; padding: 0 0.75rem 0.75rem; }
 .quick-field__done { align-self: flex-end; }
+.quick-field__readonly { padding: 0 0.75rem 0.75rem; font-size: 0.875rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .quick-field__hint { padding: 0.25rem 0.75rem; font-size: 0.75rem; color: var(--text-2); }
 .quick-field--off .quick-field__hint { padding: 0.625rem 0.75rem; }
 .quick-field--flag { display: flex; align-items: center; gap: 0.5rem; padding: 0.625rem 0.75rem; font-size: 0.875rem; }
