@@ -23,6 +23,10 @@ export type StartErrorKind =
   // AUTO_VOICE_REFERENCE.md (2026-12-06): 409 { code: 'auto_exhausted', character_ids } —
   // the automatic voice failed twice today; a person acts in the hero card
   | { kind: 'auto_exhausted'; characterIds: string[] }
+  // IMAGE_REFERENCES.md §5.2: 409 image_reference_required (a broken pinned reference) and
+  // image_reference_auto_exhausted (two failed series today) — a person acts in the hero card
+  | { kind: 'image_reference_required'; characterIds: string[] }
+  | { kind: 'image_reference_auto_exhausted'; characterIds: string[] }
   // 422 { error/code: 'book_has_no_text', message } — nothing to generate
   | { kind: 'book_has_no_text' }
   | { kind: 'other'; message: string };
@@ -37,6 +41,10 @@ export function classifyStartError(e: unknown, requested: string[]): StartErrorK
   if (err.status === 409 && body && (body.code === 'voice_reference_required' || body.code === 'auto_exhausted')) {
     const ids = Array.isArray(body.character_ids) ? body.character_ids.filter((x): x is string => typeof x === 'string') : [];
     return body.code === 'auto_exhausted' ? { kind: 'auto_exhausted', characterIds: ids } : { kind: 'voice_reference_required', characterIds: ids };
+  }
+  if (err.status === 409 && body && (body.code === 'image_reference_required' || body.code === 'image_reference_auto_exhausted')) {
+    const ids = Array.isArray(body.character_ids) ? body.character_ids.filter((x): x is string => typeof x === 'string') : [];
+    return { kind: body.code, characterIds: ids };
   }
   if (err.status === 422 && body && (body.code === 'book_has_no_text' || body.error === 'book_has_no_text')) {
     return { kind: 'book_has_no_text' };

@@ -845,6 +845,9 @@ export interface LayerConfigResponse {
   video_timeout_minutes?: number | null;
   analysis_mode?: 'sequential' | 'parallel';
   analysis_parallelism?: number | null;
+  /** IMAGE_REFERENCES.md §2; absent on a server before stage 2. */
+  image_profile?: 'passport' | 'reference';
+  image_reference_mode?: 'quality' | 'draft';
 }
 
 export interface LayerConfigUpdate {
@@ -858,6 +861,8 @@ export interface LayerConfigUpdate {
   video_timeout_minutes?: number | null;
   analysis_mode?: 'sequential' | 'parallel' | null;
   analysis_parallelism?: number | null;
+  image_profile?: 'passport' | 'reference';
+  image_reference_mode?: 'quality' | 'draft';
 }
 
 // GET /book/{id}/status — BookStatus (lazy book; served camelCase by backend)

@@ -24,6 +24,8 @@ import {
   formatLastTested,
 } from '@animastor/web-settings';
 import type { ProviderType, ProviderStatus } from '@animastor/web-settings';
+import { ImageProfileCard } from '../features/imageProfile/ImageProfileCard';
+import { imageProfileOf } from '../features/imageProfile/imageProfileApi';
 
 // SettingsPage covers: /settings (general), /settings/vbook (section="vbook"),
 // /settings/worker (section="worker"), /settings/ai (section="ai"),
@@ -456,6 +458,9 @@ type LayerConfig = {
   // {'sequential','parallel'}, `analysis_parallelism` ∈ [1,8]).
   analysis_mode?: 'sequential' | 'parallel';
   analysis_parallelism?: number | null;
+  // IMAGE_REFERENCES.md §2; absent on a server before stage 2.
+  image_profile?: 'passport' | 'reference';
+  image_reference_mode?: 'quality' | 'draft';
 };
 
 const DEFAULT_CHUNK_SIZE = 3;
@@ -726,6 +731,7 @@ function WorkerSection() {
   };
 
   const timeoutOptions = TIMEOUT_OPTIONS[type];
+  const imageProfile = imageProfileOf(cfg);
   const selectedTimeoutIdx = Math.max(0, timeoutOptions.findIndex((v) => v >= timeoutMinutes));
 
   // Coerce to an existing option (Android: options.indexOf(current).coerceAtLeast(0)).
@@ -817,6 +823,12 @@ function WorkerSection() {
           )}
         </div>
 
+        {/* ── Image profile of THIS book (IMAGE_REFERENCES.md §2) ── */}
+        {type === 'image' && currentBook && imageProfile && (
+          <ImageProfileCard key={currentBook} bookId={currentBook} profile={imageProfile} onOpenGenerator={() => navigate('/generate')}
+            onSaved={(p) => setCfg((c) => ({ ...(c ?? {}), ...p }))} />
+        )}
+
         {/* ── Profile ── */}
         <div class="card">
           <h3 class="card__title">{t('settings_prompt_profiles')}</h3>
@@ -837,6 +849,7 @@ function WorkerSection() {
           {/* The profile is the ONE global override (PUT /connectors/profiles —
               admin only since step 6): others see it read-only. */}
           <p class="card__hint">{canEditProfile ? t('settings_profiles_saved_and_applied') : t('connector_profile_admin_only')}</p>
+          {type === 'image' && imageProfile?.image_profile === 'reference' && <p class="card__hint">{t('image_profile_global_off')}</p>}
         </div>
 
         {/* ── Timeout ── */}

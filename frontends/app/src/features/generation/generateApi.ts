@@ -74,6 +74,8 @@ export interface GenCommand {
   skipped?: Record<string, string[]>;
   /** AUTO_VOICE_REFERENCE.md: voices whose auto reference this audio command waits for (name null = narrator) */
   voices_preparing?: { hero_id: string; name: string | null; status: string }[];
+  /** IMAGE_REFERENCES.md §5: hero references the images of this command wait for */
+  image_refs_preparing?: { hero_id: string; look?: string; name: string | null; status: string }[];
   labels?: { chapter_label?: string | null; scene_label?: string | null; scene_count?: number | null };
   totals: GenCounters;
   by_layer: Record<string, GenLayerProgress>;
@@ -238,4 +240,19 @@ export function voiceSkippedCount(c: GenCommand | null | undefined): number {
   const ids = new Set<string>();
   for (const r of VOICE_SKIP_REASONS) for (const id of sk[r] ?? []) ids.add(id);
   return ids.size;
+}
+
+// ── IMAGE_REFERENCES.md §5 (2026-12-17) ──────────────────────────────────
+/** skip reasons of scenes whose hero reference could not be made / is broken / was lost */
+export const IMAGE_REF_SKIP_REASONS = ['skipped_image_reference_failed', 'skipped_image_reference_broken', 'skipped_image_reference_wait_lost'] as const;
+
+/** «Юра, Анна» — the heroes whose references an image command prepares, each once (null: none). Pure. */
+export function imageRefsPreparingNames(c: GenCommand | null | undefined): string | null {
+  const names = new Map((c?.image_refs_preparing ?? []).map((v) => [v.hero_id, v.name || v.hero_id]));
+  return names.size ? [...names.values()].join(', ') : null;
+}
+
+/** Number of scenes the command skipped for want of a hero reference. Pure. */
+export function imageRefSkippedCount(c: GenCommand | null | undefined): number {
+  return new Set(IMAGE_REF_SKIP_REASONS.flatMap((r) => c?.skipped?.[r] ?? [])).size;
 }

@@ -1044,7 +1044,12 @@ export interface ImageCandidate {
   model?: string | null;
   seed?: number | null;
   verdict?: ImageVerdict | string | null;
-  /** Machine codes: blank | no_check | no_face | multiple_faces | face_too_small. */
+  /** portrait | full_body (the look reference A — the hero in the clothes of the look). */
+  kind?: string;
+  /** A only: the file of the waist crop; null — no crop, the candidate cannot be pinned. */
+  waist_name?: string | null;
+  check?: { similarity?: number | null; feet_in_frame?: boolean | null; [key: string]: unknown } | null;
+  /** Machine codes: blank | no_check | no_face | multiple_faces | face_too_small | feet_cut | waist_failed. */
   problems?: string[];
   warnings?: string[];
   score?: number | null;
@@ -1079,10 +1084,79 @@ export interface ImageCandidatesResponse {
   series?: { in_window?: number | null; per_day?: number | null } | null;
 }
 
+/** A mark the model may put on the wrong side (Р25); side_clear false — the text does not say whose side. */
+export interface AppearanceMark {
+  text: string;
+  side?: 'left' | 'right' | string | null;
+  side_clear?: boolean;
+}
+
+/** The look reference A: the candidate list plus what it is made from (HERO_CARD.md §6). */
+export interface OutfitCandidatesResponse extends ImageCandidatesResponse {
+  clothes?: string;
+  clothes_empty?: boolean;
+  portrait_ready?: boolean;
+  /** outfit_changed | portrait_changed */
+  stale_reasons?: string[];
+}
+
+/** GET …/looks/:lookId/image-refs — both references of a look. */
+export interface LookImageRefs {
+  look?: string;
+  episodic?: string | null;
+  check_marks?: boolean;
+  marks?: AppearanceMark[];
+  portrait?: ImageCandidatesResponse | null;
+  outfit?: OutfitCandidatesResponse | null;
+}
+
+/** Ready frames that are out of date (GET …/image-refs/affected, GET …/image-profile/affected). */
+export interface ImagesAffected {
+  /** frames + video_scenes */
+  affected_count?: number;
+  frames: number;
+  video_scenes?: number;
+  scenes: { chapter_id: string; scene_id: string; unit_ids?: string[]; video_ready?: boolean }[];
+}
+
+/**
+ * The server answers 409 reference_locked only for a usable reference pinned by a PERSON:
+ * one pinned by code (origin auto) may be made again and replaced at once.
+ */
+export function imageReferenceLocked(d: ImageCandidatesResponse | null | undefined): boolean {
+  return !!d?.reference && d.reference_state === 'ok' && d.reference_origin !== 'auto';
+}
+
+/** The day limit of series is spent: «Создать заново» resets the count. */
+export function seriesExhausted(d: ImageCandidatesResponse | null | undefined): boolean {
+  const s = d?.series;
+  return typeof s?.in_window === 'number' && typeof s.per_day === 'number' && s.in_window >= s.per_day;
+}
+
+/** A candidate of A without its waist crop is never pinned (409 candidate_without_waist). */
+export function hasWaist(c: ImageCandidate): boolean {
+  return typeof c.waist_name === 'string' && c.waist_name !== '';
+}
+
+/** Whole percents of the likeness to the portrait — only to compare two candidates, there is no threshold. */
+export function similarityPercent(c: ImageCandidate): number | null {
+  const v = c.check?.similarity;
+  return typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) : null;
+}
+
+/** The texts of the marks: all of them, and those whose side the appearance leaves unclear. */
+export function marksText(r: LookImageRefs | null | undefined): { all: string; unclear: string } | null {
+  if (r?.check_marks !== true) return null;
+  const marks = (r.marks ?? []).filter((m) => m && typeof m.text === 'string' && m.text !== '');
+  const join = (list: AppearanceMark[]) => list.map((m) => `«${m.text}»`).join(', ');
+  return { all: join(marks), unclear: join(marks.filter((m) => m.side_clear === false)) };
+}
+
 /** Живые коды отказа ручной серии и закрепления (409). */
 export const IMAGE_REF_ERROR_CODES = [
   'image_reference_episodic', 'image_reference_uses_base', 'reference_locked',
   'image_reference_pending', 'image_reference_series_exhausted', 'candidate_not_verified',
+  'image_reference_portrait_required', 'candidate_without_waist',
 ] as const;
 export type ImageRefErrorCode = typeof IMAGE_REF_ERROR_CODES[number];
 
@@ -1109,7 +1183,8 @@ export function imageCandidateLine(c: {
 }
 
 export type ImageProblemKey = 'hero_img_problem_blank' | 'hero_img_problem_no_check' | 'hero_img_problem_no_face'
-  | 'hero_img_problem_multiple_faces' | 'hero_img_problem_face_too_small' | 'hero_img_problem_face_share_review' | 'hero_img_uploaded';
+  | 'hero_img_problem_multiple_faces' | 'hero_img_problem_face_too_small' | 'hero_img_problem_face_share_review' | 'hero_img_uploaded'
+  | 'hero_img_problem_feet_cut' | 'hero_img_problem_waist_failed' | 'hero_img_problem_no_identity' | 'hero_img_problem_node_outdated';
 
 /** Human words for a check problem (the card never shows a machine code). */
 export function imageProblemKey(code: string): ImageProblemKey | null {
@@ -1121,6 +1196,10 @@ export function imageProblemKey(code: string): ImageProblemKey | null {
     case 'face_too_small': return 'hero_img_problem_face_too_small';
     case 'face_share_review': return 'hero_img_problem_face_share_review';
     case 'uploaded_not_checked': return 'hero_img_uploaded';
+    case 'feet_cut': return 'hero_img_problem_feet_cut';
+    case 'waist_failed': return 'hero_img_problem_waist_failed';
+    case 'no_identity': return 'hero_img_problem_no_identity';
+    case 'node_outdated': return 'hero_img_problem_node_outdated';
     default: return null;
   }
 }

@@ -16,18 +16,19 @@ import { IconAdd, IconCheck, IconImage, IconSparkle } from '../../app/icons';
 import { Modal } from '../../lib/ui';
 import {
   assignLook, clearImageReference, createImageCandidates, createLook, deleteImageCandidate, deleteLook, errorText,
-  imageCandidateUrl, isUnavailable, listImageCandidates, lookImageUrl, patchLook, pinImageReference, refFileName, resetImageReference,
+  imageCandidateText, imageCandidateUrl, isUnavailable, listImageCandidates, lookImageUrl, patchLook, pinImageReference, refFileName, resetImageReference,
   uploadImageCandidate, userClick,
 } from './heroApi';
 import {
   BASE_LOOK, LOOK_FIELDS, canDeleteImageCandidate, canOverrideImageCandidate, canPinImageCandidate, diffAssignment, diffLook,
-  draftFromLook, episodicKey, findLook, imageCandidateLine, imageProblemKey, imageStateKey, isEmptyAssignment,
+  draftFromLook, episodicKey, findLook, imageCandidateLine, imageReferenceLocked, imageStateKey, isEmptyAssignment,
   lookFieldsFromDraft, lookPlaceKey, lookUsesBaseAppearance, lookUsage, passportChangedNote, portraitRef, previewLook, tokensToText, validateLookDraft,
-  validateNewLookId, lookChapterLabel, lookSceneLabel,
+  seriesExhausted, validateNewLookId, lookChapterLabel, lookSceneLabel,
 } from './heroModel';
+import { MarksNote, OutfitBlock, useLookImageRefs } from './HeroOutfit';
+import type { Act } from './HeroOutfit';
 import type { Hero, HeroLook, ImageCandidate, ImageCandidatesResponse, LookChapter, LookDraft, LookField, LookPlace } from './heroModel';
 
-type Act = (fn: () => Promise<unknown>) => Promise<boolean>;
 
 /** The candidate list is re-read this often while a series runs (HERO_CARD.md §6). */
 const CANDIDATES_POLL_MS = 3000;
@@ -191,10 +192,10 @@ export function HeroLooks({ bookId, hero, chapters, busy, act, onNavigate }: {
         </div>
       </div>
 
-      {/* The key remounts the block per look: a late answer of the previous look never shows (or pins) here. */}
-      <ImageCandidatesBlock key={`${hero.id}:${selectedItem?.id ?? BASE_LOOK}`} bookId={bookId} heroId={hero.id} heroRev={hero.rev ?? null}
+      {/* The key remounts the blocks per look: a late answer of the previous look never shows (or pins) here. */}
+      <LookReferences key={`${hero.id}:${selectedItem?.id ?? BASE_LOOK}`} bookId={bookId} heroId={hero.id} heroRev={hero.rev ?? null}
         lookId={selectedItem?.id ?? BASE_LOOK} usesBaseLook={selectedItem?.usesBase === true}
-        hasOwnRef={!look || !!look.image_ref} busy={busy} act={act} />
+        hasOwnRef={!look || !!look.image_ref} unsaved={!!look && dirty} busy={busy} act={act} />
 
       <div class="hero-look__places">
         <span class="hero-ref__title">{t('look_places_title')}</span>
@@ -352,11 +353,20 @@ function AssignLookDialog({ hero, look, chapters, current, busy, onClose, onAppl
 // A portrait in state ok hides the commands (the server answers 409
 // reference_locked) — «Снять» first; an outdated one does not lock them.
 
-/** The verdict in words: «не прошёл: лицо слишком мелкое» (no machine codes). */
-function candidateText(c: ImageCandidate): string {
-  const line = imageCandidateLine(c);
-  const words = line.detail.map(imageProblemKey).filter((k): k is NonNullable<typeof k> => k !== null).map((k) => t(k));
-  return words.length > 0 ? `${t(line.key)}: ${words.join('; ')}` : t(line.key);
+/** The portrait and, next to it, «Одежда» (the look reference A) with the marks to check above both. */
+function LookReferences({ unsaved, ...p }: {
+  bookId: string; heroId: string; heroRev: string | null; lookId: string; usesBaseLook: boolean; hasOwnRef: boolean; unsaved: boolean; busy: boolean; act: Act;
+}): JSX.Element {
+  const look = useLookImageRefs(p.bookId, p.heroId, p.lookId, p.heroRev);
+  return (
+    <>
+      <MarksNote refs={look.refs} />
+      <div class="hero-look-refs">
+        <ImageCandidatesBlock {...p} />
+        <OutfitBlock bookId={p.bookId} heroId={p.heroId} heroRev={p.heroRev} lookId={p.lookId} unsaved={unsaved} busy={p.busy} act={p.act} {...look} />
+      </div>
+    </>
+  );
 }
 
 function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, hasOwnRef, busy, act }: {
@@ -397,8 +407,10 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
   const pending = data?.pending === true;
   const episodic = data?.episodic ?? null;
   const broken = state === 'missing' || state === 'mismatch';
-  // reference_locked (409) is only for a portrait in state ok: an outdated one may be replaced at once.
-  const locked = !!ref && state === 'ok';
+  // reference_locked (409) is only for a usable portrait pinned by a person: an outdated one and
+  // one pinned by code (origin auto) may be replaced at once.
+  const locked = imageReferenceLocked(data);
+  const auto = !!ref && data?.reference_origin === 'auto';
   // Р10: a look with the base appearance uses the base portrait — the server refuses its own series (409).
   const asBase = usesBaseLook || (lookId !== BASE_LOOK && data?.ref_look === BASE_LOOK);
   const readOnly = locked || asBase;
@@ -407,6 +419,7 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
   const pinnedCand = (data?.candidates ?? []).find((c) => c.pinned) ?? null;
   const others = (data?.candidates ?? []).filter((c) => !c.pinned);
   const series = data?.series ?? null;
+  const exhausted = seriesExhausted(data);
   const overridden = pinnedCand?.verification_override === true;
 
   const after = (fn: () => Promise<unknown>) => { void act(fn).then((ok) => { if (ok) void load(); }); };
@@ -417,6 +430,7 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
         <span class="hero-ref__title">{t('hero_img_candidates_title')}</span>
         {ref && state && <span class={`hero-badge hero-badge--${state}`}>{t(imageStateKey(state))}</span>}
         {asBase && <span class="hero-badge hero-badge--changed">{t('hero_img_as_base')}</span>}
+        {auto && <span class="hero-badge">{t('hero_ref_auto')}</span>}
         {overridden && <span class="hero-badge hero-badge--override">{t('hero_ref_override_done')}</span>}
       </div>
 
@@ -433,7 +447,7 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
                 : <img class={'hero-img-cands__pinned' + (state === 'outdated' ? ' hero-ref-stale' : '')} alt="" loading="lazy" src={lookImageUrl(bookId, heroId, lookId, ref.sha256)} />}
               {pinnedCand && (
                 <span class={`hero-ref__state hero-ref__state--${pinnedCand.verdict ?? 'ready'}`} data-testid="hero-img-pinned-verdict">
-                  {[pinnedCand.candidate_id, candidateText(pinnedCand)].filter(Boolean).join(' · ')}
+                  {[pinnedCand.candidate_id, imageCandidateText(pinnedCand)].filter(Boolean).join(' · ')}
                 </span>
               )}
               {pinnedCand?.source === 'uploaded' && <span class="hero-badge">{t('hero_img_uploaded')}</span>}
@@ -470,7 +484,7 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
                   : <div class="hero-img-cand__img hero-img-cand__img--empty">{t(line.key)}</div>}
                 <div class="hero-img-cand__main">
                   <span class={`hero-ref__state hero-ref__state--${c.verdict ?? c.status ?? 'ready'}`}>
-                    {[c.candidate_id, candidateText(c)].filter(Boolean).join(' · ')}
+                    {[c.candidate_id, imageCandidateText(c)].filter(Boolean).join(' · ')}
                   </span>
                   {uploaded && <span class="hero-badge" data-testid="hero-img-uploaded">{t('hero_img_uploaded')}</span>}
                   <div class="hero-ref__actions">
@@ -509,8 +523,15 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
                   const action = userClick(e, 'hero_card.image_design');
                   after(() => createImageCandidates(bookId, heroId, lookId, action));
                 }}>
-                <IconSparkle width={14} height={14} /> {t(ref && state === 'outdated' ? 'hero_stale_regenerate' : 'hero_img_create')}
+                <IconSparkle width={14} height={14} /> {t(ref && !broken ? 'hero_stale_regenerate' : 'hero_img_create')}
               </button>
+              {/* The day limit is spent: reset the count (a broken portrait has this button above). */}
+              {exhausted && !broken && (
+                <button class="btn btn--outlined hero-btn-sm" type="button" data-testid="hero-img-reset" disabled={busy || pending}
+                  onClick={() => after(() => resetImageReference(bookId, heroId, lookId))}>
+                  {t('hero_img_recreate')}
+                </button>
+              )}
               <button class="btn btn--outlined hero-btn-sm" type="button" disabled={busy || pending}
                 onClick={() => fileInput.current?.click()}>
                 <IconAdd width={14} height={14} /> {t('hero_img_upload_own')}
