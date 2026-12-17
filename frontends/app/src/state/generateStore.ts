@@ -696,6 +696,10 @@ function stopGenStream(): void {
 /** GET /generate/progress (no-store) → the Generator panel input (computeProgressRows). */
 export async function fetchGenProgressPanel(bId: string, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<ProgressPanelResponse> {
   const agg = await getJson<GenProgress>(`/book/${encodeURIComponent(bId)}/generate/progress`, opts);
+  // The poll carries the same aggregate as the stream. After a page reload the
+  // stream is not reopened for a running command, so without this the notes of
+  // the row («Готовим референсы», «Готовим голоса») would never appear.
+  if (bookId.value === bId) genProgress.value = agg;
   return aggregateToPanel(agg);
 }
 

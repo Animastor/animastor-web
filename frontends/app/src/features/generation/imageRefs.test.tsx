@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 // IMAGE_REFERENCES.md §5: «Готовим референсы» on the images row and the refusals of an
 // images command. The shared fixture — Android ImageProfileTest uses the same file.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/preact';
 import { WorkerRow } from '../../pages/GeneratePage';
-import { genProgress } from '../../state/generateStore';
+import { bookId, fetchGenProgressPanel, genProgress } from '../../state/generateStore';
 import type { TaskRow } from '../../state/generateStore';
 import { apiError, imageProfileFixture as fx } from '../heroes/outfitFixtures';
 import { imageRefsPreparingNames, imageRefSkippedCount } from './generateApi';
@@ -55,4 +55,20 @@ describe('refusals of an images command', () => {
       expect(startRefusalText(new Error('net'), ['image'])).toBeNull();
     });
   }
+});
+
+describe('after a page reload', () => {
+  // The stream is not reopened for a running command: the poll must bring the note too.
+  it('the progress poll alone fills the note; an answer for another book is ignored', async () => {
+    const agg = { book_id: 'b1', active: true, totals: {}, commands: [cmd({ image_refs_preparing: fx.progress.image_refs_preparing })] };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(agg), { status: 200, headers: { 'content-type': 'application/json' } })));
+    try {
+      bookId.value = 'b2';
+      await fetchGenProgressPanel('b1');
+      expect(genProgress.value).toBeNull();
+      bookId.value = 'b1';
+      await fetchGenProgressPanel('b1');
+      expect(show('image')).toContain('Готовим референсы: Юра, anna');
+    } finally { vi.unstubAllGlobals(); bookId.value = ''; }
+  });
 });
