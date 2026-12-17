@@ -4293,6 +4293,7 @@ exports[`requests > opening the editor 1`] = `
 [
   "GET /config",
   "GET /book/b1",
+  "GET /book/b1/image-states",
   "POST /book/b1/snapshot",
   "GET /scene/b1/ch-0/sc-1/waveform?build_id=build_b1",
   "GET /scene/b1/ch-0/sc-1/timings?build_id=build_b1",
@@ -4407,6 +4408,7 @@ exports[`requests > opening with no position goes to the first element 1`] = `
 [
   "GET /config",
   "GET /book/b1",
+  "GET /book/b1/image-states",
   "GET /book/b1",
   "POST /book/b1/snapshot",
   "GET /scene/b1/_pages/pg-cover/waveform?build_id=build_b1",

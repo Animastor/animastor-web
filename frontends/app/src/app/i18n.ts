@@ -65,6 +65,9 @@ const dict = {
     play_pause: 'ПАУЗА',
     play_fullscreen: 'Полный экран',
     iu_not_generated: 'Не сгенерировано',
+    image_stale: 'Устарело',
+    image_stale_label: '{0} · устарело',
+    image_stale_hint: 'Данные кадра изменились — перегенерируйте',
     // A page card's kind badge (VBOOK_V5_API.md §8)
     page_kind_cover: 'Обложка',
     page_kind_chapter_title: 'Титул главы',
@@ -1274,6 +1277,9 @@ const dict = {
     play_pause: 'PAUSE',
     play_fullscreen: 'Fullscreen',
     iu_not_generated: 'Not generated',
+    image_stale: 'Outdated',
+    image_stale_label: '{0} · outdated',
+    image_stale_hint: 'The frame data changed — regenerate it',
     // A page card's kind badge (VBOOK_V5_API.md §8)
     page_kind_cover: 'Cover',
     page_kind_chapter_title: 'Chapter title',

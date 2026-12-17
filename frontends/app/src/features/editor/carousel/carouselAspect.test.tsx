@@ -80,7 +80,7 @@ function loaded(img: Element, width: number, height: number): void {
   fireEvent.load(img);
 }
 const show = (prev: TapeItem | null, current: TapeItem | null, next: TapeItem | null) => (
-  <Carousel bid="b1" bld="build_b1" prev={prev} current={current} next={next} onStep={() => {}} onZoom={() => {}} />
+  <Carousel bid="b1" bld="build_b1" imageOf={() => ({ stale: false, version: null })} prev={prev} current={current} next={next} onStep={() => {}} onZoom={() => {}} />
 );
 const card = (c: Element, kind: string) => c.querySelector<HTMLElement>(`.edit-unit-card--${kind}`)!;
 const ar = (el: HTMLElement, name = '--card-ar') => el.style.getPropertyValue(name);

@@ -1,12 +1,16 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../../../app/i18n';
 
 // The picture of a tape element with its «not generated» fallback — shared by
-// the carousel cards, the desktop stage and the rail.
-export function TapeImage({ src, alt = '', imgClass, missing, onRatio, children }: {
+// the carousel cards, the desktop stage and the rail. `children` lie over the
+// picture and go away with it.
+export function TapeImage({ src, alt = '', imgClass, stale = false, missing, onRatio, children }: {
   src: string | null;
   alt?: string;
   imgClass: string;
+  /** The frame changed after the picture was made: dimmed. */
+  stale?: boolean;
   missing: JSX.Element;
   /** The picture's width / height, once the browser knows it; null — there is no picture. */
   onRatio?: (ratio: number | null) => void;
@@ -19,7 +23,7 @@ export function TapeImage({ src, alt = '', imgClass, missing, onRatio, children 
   return (
     <>
       <img
-        class={imgClass} src={src} alt={alt} loading="lazy" decoding="async"
+        class={imgClass + (stale ? ' tape-image--stale' : '')} src={src} alt={alt} title={stale ? t('image_stale_hint') : undefined} loading="lazy" decoding="async"
         onLoad={(e) => {
           const { naturalWidth, naturalHeight } = e.currentTarget;
           if (naturalWidth > 0 && naturalHeight > 0) onRatio?.(naturalWidth / naturalHeight);

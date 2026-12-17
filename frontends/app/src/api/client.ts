@@ -196,9 +196,9 @@ const NO_STORE_GET_PATHS: readonly RegExp[] = [
   // bootstrap (reports/2026-12-02/book-structure-refresh.md). Anchored — the
   // media / download routes under /book/:id/<sub> keep the browser default.
   /^\/book\/[^/?]+\/?(?:\?|$)/,
-  // /book/:id/{progress-stream,assets-state,status,agent-status,layer-config,events,version}
+  // /book/:id/{progress-stream,assets-state,status,agent-status,layer-config,events,version,image-states}
   // (progress-panel and generation-state were removed 2026-11-28, ORCHESTRATION_V2 §11.3)
-  /^\/book\/[^/?]+\/(?:progress-stream|assets-state|status|agent-status|layer-config|events|version)(?:[/?]|$)/,
+  /^\/book\/[^/?]+\/(?:progress-stream|assets-state|status|agent-status|layer-config|events|version|image-states)(?:[/?]|$)/,
   // /scene/:book/:chapter/:scene/status
   /^\/scene\/[^/?]+\/[^/?]+\/[^/?]+\/status(?:[/?]|$)/,
   /^\/worker\/counts(?:[/?]|$)/,
