@@ -11,7 +11,8 @@
 //  - hooks/ — useEditorBook (reading and following the book), useTapeNavigation
 //    (the position on the editor tape), useTimeline, useDraftSave (there is no
 //    «Сохранить»: leaving a field, a unit or a place saves the draft, §6.5),
-//    useEntityDialogs (add / delete), usePanels, useKeyboard, useImageZoom;
+//    useEntityDialogs (add / delete), usePanels, useKeyboard, useImageStates (which
+//    pictures are outdated), useImageZoom;
 //  - EditorRail + frames.ts — the buttons: of the frame (a sheet on the phone,
 //    the inspector on desktop; FramePanel) and of the book (full screens);
 //  - quick/ — the fields at hand under the carousel, the same in both layouts.
@@ -45,6 +46,7 @@ import type { FrameId } from '../features/editor/frames';
 import { useDraftSave } from '../features/editor/hooks/useDraftSave';
 import { useEditorBook } from '../features/editor/hooks/useEditorBook';
 import { useEntityDialogs } from '../features/editor/hooks/useEntityDialogs';
+import { useImageStates } from '../features/editor/hooks/useImageStates';
 import { useImageZoom } from '../features/editor/hooks/useImageZoom';
 import { useKeyboardOpen } from '../features/editor/hooks/useKeyboard';
 import { usePanels } from '../features/editor/hooks/usePanels';
@@ -166,7 +168,8 @@ export function EditPage(props: { path?: string }) {
     return currentItem || loading ? null : <div class="edit-empty-inline">{t('navigate_no_position')}</div>;
   };
 
-  const { zoom, zoomFailed, openZoom, closeZoom, failZoom } = useImageZoom(bid, bld);
+  const imageOf = useImageStates(bid);
+  const { zoom, zoomFailed, openZoom, closeZoom, failZoom } = useImageZoom(bid, bld, imageOf);
 
   // ── The full-screen views of the whole book ──
   const openCover = (id: string): void => {
@@ -264,6 +267,7 @@ export function EditPage(props: { path?: string }) {
           <DesktopStage
             bid={bid}
             bld={bld}
+            imageOf={imageOf}
             items={railItems}
             current={currentItem}
             onZoom={() => openZoom(currentItem)}
@@ -272,7 +276,7 @@ export function EditPage(props: { path?: string }) {
           {cardMenu}
           </>
         ) : (
-          <Carousel bid={bid} bld={bld} {...carousel} onStep={navigateUnit} onZoom={() => openZoom(carousel.current)}>
+          <Carousel bid={bid} bld={bld} imageOf={imageOf} {...carousel} onStep={navigateUnit} onZoom={() => openZoom(carousel.current)}>
             {cardMenu}
           </Carousel>
         )}

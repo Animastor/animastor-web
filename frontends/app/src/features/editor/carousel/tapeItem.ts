@@ -2,7 +2,7 @@
 // cards, the desktop stage, the rail and the zoom.
 import { mediaUrl } from '../../../api/client';
 import type { BookUnit } from '../../../api/models';
-import { t } from '../../../app/i18n';
+import { t, tf } from '../../../app/i18n';
 import type { TapeItem } from '../editorTape';
 
 // Unit id fallback (EditFragment: unit.id ?: "iu%04d").
@@ -10,17 +10,21 @@ export function unitId(u: BookUnit, index: number): string {
   return u.id ?? `iu${String(index).padStart(4, '0')}`;
 }
 
-/** The caption of a tape element: a page — its server label, a unit — «Модуль N». */
-export function tapeItemLabel(item: TapeItem): string {
-  return item.kind === 'page' ? item.label : `${t('navigate_unit')} ${item.unitIndex + 1}`;
+/** The caption of a tape element: a page — its server label, a unit — «Модуль N»;
+ *  with an outdated picture — «Модуль N · устарело». */
+export function tapeItemLabel(item: TapeItem, stale = false): string {
+  const label = item.kind === 'page' ? item.label : `${t('navigate_unit')} ${item.unitIndex + 1}`;
+  return stale ? tf('image_stale_label', label) : label;
 }
 
 /** The picture of a tape element. A page has one file and one route — the
  *  player's GET /scene/:book/_pages/:page_id/image (revalidated by ETag); a
- *  unit has a capped preview and the original. null — nothing to show. */
-export function tapeImageUrl(bid: string, bld: string, item: TapeItem, size: 'preview' | 'full'): string | null {
+ *  unit has a capped preview and the original. null — nothing to show.
+ *  `version` — of the picture on the server (useImageStates): a regenerated one
+ *  has a new URL and is shown at once. */
+export function tapeImageUrl(bid: string, bld: string, item: TapeItem, size: 'preview' | 'full', version: string | null = null): string | null {
   const pair = `${encodeURIComponent(bid)}/${encodeURIComponent(item.chapterId)}/${encodeURIComponent(item.sceneId)}`;
-  const build = `?build_id=${encodeURIComponent(bld)}`;
+  const build = `?build_id=${encodeURIComponent(bld)}${version ? `&v=${encodeURIComponent(version)}` : ''}`;
   if (item.kind === 'page') return mediaUrl(`/scene/${pair}/image${build}`);
   if (!item.unit) return null;
   const iu = encodeURIComponent(unitId(item.unit, item.unitIndex));

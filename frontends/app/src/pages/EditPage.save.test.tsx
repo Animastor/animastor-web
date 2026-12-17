@@ -14,7 +14,7 @@ vi.mock('../app/desktop', () => ({ useDesktopShell: () => false }));
 vi.mock('@animastor/web-player', () => ({ seekToPosition: vi.fn(async () => {}), invalidateDeletedScene: vi.fn(), invalidateDeletedChapter: vi.fn() }));
 vi.mock('../state/generateStore', async () => {
   const { signal } = await import('@preact/signals');
-  return { bookId: signal('b1'), buildId: signal('build_b1'), onPlaybackPrepared: (fn: (p: unknown) => void) => { h.prepared.push(fn); return () => {}; } };
+  return { bookId: signal('b1'), buildId: signal('build_b1'), onPlaybackPrepared: (fn: (p: unknown) => void) => { h.prepared.push(fn); return () => { h.prepared = h.prepared.filter((f) => f !== fn); }; } };
 });
 vi.mock('../api/client', () => ({
   mediaUrl: (p: string) => `/api/v1${p}`,
@@ -128,7 +128,7 @@ describe('EditPage — one save for the whole draft', () => {
     await e.leave(`${UNIT}|text`);
     expect(h.patch).toHaveBeenCalledTimes(1);
     expect(waves()).toBe(before);
-    await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); });
+    await act(async () => { h.prepared.forEach((f) => f({ bookId: 'b1' })); });
     await settle();
     expect(waves()).toBe(before + 1);
   });

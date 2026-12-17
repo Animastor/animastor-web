@@ -6,12 +6,14 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import type { TapeItem } from '../editorTape';
 import { useCarouselSwipe } from '../hooks/useCarouselSwipe';
+import type { ImageStateOf } from '../hooks/useImageStates';
 import { CarouselCard } from './CarouselCard';
 import { tapeImageUrl } from './tapeItem';
 
-export function Carousel({ bid, bld, prev, current, next, onStep, onZoom, children }: {
+export function Carousel({ bid, bld, imageOf, prev, current, next, onStep, onZoom, children }: {
   bid: string;
   bld: string;
+  imageOf: ImageStateOf;
   prev: TapeItem | null;
   current: TapeItem | null;
   next: TapeItem | null;
@@ -22,13 +24,14 @@ export function Carousel({ bid, bld, prev, current, next, onStep, onZoom, childr
 }): JSX.Element {
   const swipe = useCarouselSwipe({ hasPrev: !!prev, hasNext: !!next, onStep });
   // By picture, not by unit id (ids repeat from scene to scene): a neighbour that
-  // becomes the current card already has its proportions.
+  // becomes the current card already has its proportions. Without the version: a
+  // regenerated picture keeps the card as it is until it is loaded.
   const [ratios, setRatios] = useState<Record<string, number | null>>({});
   const srcOf = (item: TapeItem | null): string | null => item && tapeImageUrl(bid, bld, item, 'preview');
   const card = (item: TapeItem | null) => {
     const src = srcOf(item);
     return {
-      bid, bld, item, ratio: src === null ? null : ratios[src] ?? null,
+      bid, bld, item, image: imageOf(item), ratio: src === null ? null : ratios[src] ?? null,
       onRatio: (ratio: number | null): void => {
         if (src !== null) setRatios((was) => ((was[src] ?? null) === ratio ? was : { ...was, [src]: ratio }));
       },

@@ -38,7 +38,7 @@ vi.mock('../lib/waveform', async (original) => ({
 }));
 vi.mock('../state/generateStore', async () => {
   const { signal } = await import('@preact/signals');
-  return { bookId: signal('b1'), buildId: signal('build_b1'), onPlaybackPrepared: (fn: (p: unknown) => void) => { h.prepared.push(fn); return () => {}; } };
+  return { bookId: signal('b1'), buildId: signal('build_b1'), onPlaybackPrepared: (fn: (p: unknown) => void) => { h.prepared.push(fn); return () => { h.prepared = h.prepared.filter((f) => f !== fn); }; } };
 });
 vi.mock('../api/client', () => {
   const answer = (method: string, path: string, body?: unknown): unknown => {
@@ -314,7 +314,7 @@ describe('fields', () => {
     const e = await open();
     await e.put(`${U}|image.shot`, 'close');
     (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes![0].units![1].image!.shot = 'medium';
-    await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); });
+    await act(async () => { h.prepared.forEach((f) => f({ bookId: 'b1' })); });
     await settle();
     expect(e.html('.quick-field[data-field="image.shot"]')).toMatchSnapshot();
   });
@@ -497,7 +497,7 @@ describe('navigation and timeline', () => {
     expect(line.querySelector('button')).toBeNull();
     expect(e.c.querySelector('[data-wave], .edit-panel--timeline, .edit-timeline__btn')).toBeNull();
     h.fail = null;
-    await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); }); await settle();
+    await act(async () => { h.prepared.forEach((f) => f({ bookId: 'b1' })); }); await settle();
     expect(e.c.querySelector('.edit-no-audio')).toBeNull();
     expect(e.c.querySelector('[data-wave]')).toBeTruthy();
   });
@@ -633,7 +633,7 @@ describe('fixed bugs', () => {
     await e.tab('chapter');
     await e.click('[data-action="delete-chapter"]');
     (h.book as BookData).chapters!.find((x) => x.chapter_id === 'ch-0')!.scenes!.push({ scene_id: 'sc-9', units: [] } as never);
-    await act(async () => { h.prepared[h.prepared.length - 1]({ bookId: 'b1' }); });
+    await act(async () => { h.prepared.forEach((f) => f({ bookId: 'b1' })); });
     await settle();
     h.player = [];
     const buttons = [...document.querySelectorAll('.modal button')];
