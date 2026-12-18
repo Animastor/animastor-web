@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { getJson, POLL_REQUEST_TIMEOUT_MS } from '../api/client';
 import { onPanelRefreshRequested, requestPanelRefresh, waitForNextPoll } from '../state/panelRefresh';
+import { notePollFailure, pollsNeedLogin, waitForPollResume } from '../state/pollLoginPause';
 import type { BookData, BookChapter, BookScene, LayerConfigResponse, WorkerCounts } from '../api/models';
 import { assetsSummary } from '../features/generation/assetsSummary';
 import { formatPositionLabel, positionLabels } from '../api/models';
@@ -100,7 +101,7 @@ export function GeneratePage(props: { path?: string }) {
     if (!bId) { setImagePath(null); return; }
     try {
       setImagePath(imagePathOf(await getJson<LayerConfigResponse>(`/book/${encodeURIComponent(bId)}/layer-config`, { cache: 'no-store' })));
-    } catch { /* an old server or offline: no line */ }
+    } catch (e) { notePollFailure(e); /* 401 → «sign in»; an old server or offline: no line */ }
   }, []);
 
   useEffect(() => {
@@ -206,6 +207,11 @@ export function GeneratePage(props: { path?: string }) {
         if (Date.now() - lastCountsAt >= POLL_COUNTS_MS) refreshCounts();
         const labels = buildLabels();
         const bId = bookId.value;
+        // 401 is not a network blip: no request until the user changes (pollLoginPause.ts).
+        if (bId && pollsNeedLogin.value) {
+          await waitForPollResume(stop.signal);
+          continue;
+        }
         if (bId) {
           try {
             // generate API v2: GET /generate/progress (ADR §9 aggregate) → panel rows
@@ -219,7 +225,7 @@ export function GeneratePage(props: { path?: string }) {
             }
             const state = computeProgressRows(panelRes, vbookToShow, labels);
             if (alive) setPanel(state);
-          } catch { /* timeout / connection error — next cycle */ }
+          } catch (e) { notePollFailure(e); /* 401 → pause; timeout / connection error — next cycle */ }
         }
         if (!alive) break;
         if (!panelAgain) await waitForNextPoll(POLL_PANEL_MS, stop.signal);
@@ -398,7 +404,9 @@ export function GeneratePage(props: { path?: string }) {
 
       {/* VBook 5: what is ready — counted by the server by readiness over
           playback_order (scenes and pages apart; a placeholder is not ready). */}
-      {assetsSummary(assetsState.value) && <div class="gen-assets" aria-live="polite">{assetsSummary(assetsState.value)}</div>}
+      {pollsNeedLogin.value
+        ? <div class="gen-assets" aria-live="polite" data-testid="gen-login-required">{t('gen_login_required')}</div>
+        : assetsSummary(assetsState.value) && <div class="gen-assets" aria-live="polite">{assetsSummary(assetsState.value)}</div>}
       {layerConfigSaveError.value && <div class="gen-assets gen-assets--error" role="alert">{layerConfigSaveError.value}</div>}
 
       {/* VBook section */}

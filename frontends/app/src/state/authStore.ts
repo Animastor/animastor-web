@@ -4,6 +4,10 @@
 import { signal } from '@preact/signals';
 import { getJson, postJson, setLoginRequiredHandler } from '../api/client';
 import { stashBookSessionForUser, restoreStashedBookSessionForUser } from './generateStore';
+import { isAutoPromptSuppressed, setAutoPromptSuppressed, noteUserAction } from './loginPromptGate';
+import { resumePolls } from './pollLoginPause';
+
+export { noteUserAction };
 
 export interface AuthUser { id: string; username: string; display_name?: string | null; role?: string; is_admin?: boolean; }
 
@@ -25,7 +29,17 @@ export const loginPrompt = signal(0);
 let loginPromptHandled = 0;
 export function requestLogin(): void {
   if (authMe.value.user) return; // signed in — a 401 is not about the session prompt
+  if (isAutoPromptSuppressed()) return; // «не сейчас» — until an explicit action (loginPromptGate.ts)
   loginPrompt.value = loginPrompt.value + 1;
+}
+/** The sign-in form closed without signing in (Отмена, Esc, a click outside): «не сейчас». */
+export function dismissedWithoutLogin(): void {
+  if (authMe.value.user) return; // closed by a successful sign-in
+  setAutoPromptSuppressed(true);
+}
+/** True while automatic prompts are quiet after «не сейчас». */
+export function autoPromptSuppressed(): boolean {
+  return isAutoPromptSuppressed();
 }
 /** Claims the current prompt; true for exactly one caller per bump. */
 export function claimLoginPrompt(): boolean {
@@ -34,6 +48,16 @@ export function claimLoginPrompt(): boolean {
   return true;
 }
 setLoginRequiredHandler(() => requestLogin());
+
+// Another user (sign-in, sign-out): the Generator polls paused by a 401 run again
+// (state/pollLoginPause.ts; the next 401 pauses them once more).
+let pollsUser: string | null | undefined;
+authMe.subscribe((me) => {
+  const key = me.user?.id ?? null;
+  if (key === pollsUser) return;
+  pollsUser = key;
+  resumePolls();
+});
 
 export async function fetchMe(): Promise<AuthMe> {
   try {
@@ -55,6 +79,7 @@ export async function login(username: string, password: string): Promise<AuthMe>
   authError.value = null;
   try {
     const me = await postJson<AuthMe>('/auth/login', { username, password });
+    setAutoPromptSuppressed(false);
     authMe.value = me;
     // Current book session re-attach: if this user had a book open when they
     // last logged out, bring it back now (validated by restoreBookSession()).
@@ -73,6 +98,7 @@ export async function register(username: string, password: string, email?: strin
   authError.value = null;
   try {
     const me = await postJson<AuthMe>('/auth/register', { username, password, email });
+    setAutoPromptSuppressed(false);
     authMe.value = me;
     return me;
   } catch (e) {

@@ -23,6 +23,8 @@
 // setGenerationBuildId adapter — no fork, one signal.
 import { signal } from '@preact/signals';
 import { getJson, postJson, postJsonLong, putJson, sse, POLL_REQUEST_TIMEOUT_MS } from '../api/client';
+import { noteUserAction } from './loginPromptGate';
+import { notePollFailure, pollsNeedLogin } from './pollLoginPause';
 import type { SseEvent } from '../api/client';
 import { requestPanelRefresh, sseEventRequestsPanelRefresh } from './panelRefresh';
 import type {
@@ -409,9 +411,11 @@ export async function loadLayerConfig(): Promise<void> {
 }
 
 export async function refreshAssetsState(): Promise<void> {
+  if (pollsNeedLogin.value) return; // 401 — no use asking again until the user changes
   const s = await getAssetsState(
     { getBookId: () => bookId.value },
-    { getJson, putJson },
+    // The package swallows the error: a 401 is noted here (pollLoginPause.ts).
+    { getJson: <T,>(path: string) => getJson<T>(path).catch((e: unknown) => { notePollFailure(e); throw e; }), putJson },
   );
   hasAssets.value = s?.has_assets ?? false;
   assetsState.value = s;
@@ -561,6 +565,7 @@ export async function checkVBookAgentStatus(): Promise<VBookProgress> {
 
 /** Start VBook AI-agent generation (bootstrap / bootstrap-next-window + poll). */
 export async function startVBookGeneration(): Promise<void> {
+  noteUserAction(); // «Генерировать VBook»: POST /bootstrap | /bootstrap-next-window
   await startVBookGenerationDomain(vbookAgentPorts);
 }
 
@@ -842,6 +847,7 @@ export async function startGeneration(req: GenerationRequest, action: UserAction
     if (!scope) throw Object.assign(new Error('no position for the scope'), { status: 0 });
     // generate API v2: one client_action_id per click (the UserAction id);
     // the answer is {command_id, existing, summary} — no build_id.
+    noteUserAction(); // a click: a 401 here opens sign-in even after «не сейчас»
     const res = await postJson<GenerateResponse>(`/book/${encodeURIComponent(bId)}/generate`, {
       scope,
       layers: req.workerTypes as GenLayer[],
@@ -1143,6 +1149,7 @@ export async function checkAndRestoreGenerationState(): Promise<void> {
       phase.value = 'GENERATING';
     }
   } catch (e) {
+    notePollFailure(e);
     console.warn('checkAndRestoreGenerationState failed:', (e as Error).message);
   }
 }

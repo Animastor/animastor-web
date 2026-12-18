@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import { useCallback, useState, useEffect, useRef } from 'preact/hooks';
 import { t } from './i18n';
 import { navigate, START_ROUTE, TAB_ROUTES } from './router';
+import { noteUserAction } from '../state/loginPromptGate';
 import { secondaryTitle, secondaryAction } from './titleStore';
 import { generationStatus } from '../state/generateStore';
 import type { GenerationStatus } from '../state/generateStore';
@@ -149,7 +150,7 @@ function DesktopWorkspace({ path, isSecondary, children }: { path: string; isSec
                 type="button"
                 class={'desktop-modes__item' + (active ? ' desktop-modes__item--active' : '')}
                 aria-current={active ? 'page' : undefined}
-                onClick={() => navigate(route)}
+                onClick={() => { noteUserAction(); navigate(route); }}
               >
                 <Icon class={pulse || undefined} width={18} height={18} />
                 <span>{t(key)}</span>
@@ -424,7 +425,7 @@ function TabBar({ path }: { path: string }) {
         return (
           <button
             class={'tabbar__item' + (active ? ' tabbar__item--active' : '')}
-            onClick={() => navigate(it.route)}
+            onClick={() => { noteUserAction(); navigate(it.route); }}
             aria-label={t(it.key)}
             aria-current={active ? 'page' : undefined}
           >
