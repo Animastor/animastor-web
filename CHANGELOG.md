@@ -3,6 +3,12 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-19 — приложение на `@animastor/web-player` 0.3.1 (ветка `chore/web-player-0.3.1`)
+
+- `frontends/app/package.json` → `"@animastor/web-player": "^0.3.1"`; в lock одна запись (registry.npmjs.org, `integrity`).
+  Тарбол из реестра (shasum `f865e86c…`) побайтно равен `npm run build` из main `746d8bb`.
+- vitest 1106/1106 (71 файл), `tsc --noEmit` OK, `vite build` OK.
+
 ## 2026-12-19 — плеер перечитывает очередь при показе (`@animastor/web-player` 0.3.1, ветка `fix/player-stale-queue`)
 
 - Нормативно — `animastor-docs` `05-frontend/PLAYER_STATE.md` «Повторный показ «Плеера»», `architecture/AUTO_VOICE_REFERENCE.md`
