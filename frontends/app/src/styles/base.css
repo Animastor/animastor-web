@@ -3864,7 +3864,7 @@ button { font: inherit; color: inherit; }
   .hero-creating__dot { animation: none; transform: none; opacity: 1; }
 }
 .hero-ref__affected { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; padding: 0.375rem 0.5rem; border: 1px solid var(--outline-2); border-left: 3px solid var(--warning); border-radius: 0.5rem; font-size: 0.8125rem; }
-.hero-marks { display: flex; flex-direction: column; gap: 0.125rem; }
+.hero-marks, .hero-feet { display: flex; flex-direction: column; gap: 0.125rem; }
 
 /* ── QuickBlock — быстрый блок и чипы кадра (EDITOR_LAYOUT_V2.md §4) ── */
 .quick-block { display: flex; flex-direction: column; gap: 0.375rem; }

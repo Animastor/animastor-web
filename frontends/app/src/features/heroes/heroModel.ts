@@ -1052,6 +1052,8 @@ export interface ImageCandidate {
   /** Machine codes: blank | no_check | no_face | multiple_faces | face_too_small | feet_cut | waist_failed. */
   problems?: string[];
   warnings?: string[];
+  /** A only: the soles reach the bottom edge (`feet_near_edge`) — the card says «Проверьте ступни». */
+  check_feet?: boolean;
   score?: number | null;
   /** The server accepts POST /reference {override: true} (retry_needed). */
   overridable?: boolean;
@@ -1096,6 +1098,8 @@ export interface OutfitCandidatesResponse extends ImageCandidatesResponse {
   clothes?: string;
   clothes_empty?: boolean;
   portrait_ready?: boolean;
+  /** The pinned A has the soles at the bottom edge: «Проверьте ступни» and the hint. */
+  check_feet?: boolean;
   /** outfit_changed | portrait_changed */
   stale_reasons?: string[];
 }
