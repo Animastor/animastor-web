@@ -133,6 +133,21 @@ describe('web-player 0.2.0 — queue from GET /playback-queue', () => {
     expect(sc1.storyboardUrl).toBe('/api/v1/scene/bk/ch/sc-1/storyboard?v=2');
   });
 
+  // reports/2026-12-19/apk-0.8.15-and-manual-timings.md: a manual PUT /timings in the
+  // editor changes ONLY the storyboard ?v= (@animastor/player 0.5.2 timings token);
+  // the audio URL stays. Showing Play again must still take the new storyboard.
+  it('Play shown again after a manual timings edit (only the storyboard ?v= changed) → refreshed', async () => {
+    await ensureInitialized('bk', 'build_bk');
+    await vi.waitFor(() => expect(sceneQueue.value.length).toBe(3));
+    const sc = scene(2, 'sc-1', true, '1');
+    sc.storyboard = `${sc.storyboard}.t0123456789ab`;
+    queue.items[2] = sc;
+    expect(await refreshQueueIfChanged('bk', 'build_bk')).toBe(true);
+    const sc1 = sceneQueue.value.find((r) => r.sceneId === 'sc-1')!;
+    expect(sc1.audioUrl).toBe('/api/v1/scene/bk/ch/sc-1/audio?v=1');
+    expect(sc1.storyboardUrl).toBe('/api/v1/scene/bk/ch/sc-1/storyboard?v=1.t0123456789ab');
+  });
+
   it('Play shown again with an unchanged queue: nothing is refreshed (position and phase stay)', async () => {
     await ensureInitialized('bk', 'build_bk');
     await vi.waitFor(() => expect(sceneQueue.value.length).toBe(3));

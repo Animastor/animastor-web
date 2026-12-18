@@ -7,6 +7,7 @@ import { PAGES_CHAPTER } from '../../../api/models';
 import type { BookChapter, BookData, BookPage, BookScene, SceneTiming, WaveformData } from '../../../api/models';
 import { bookId as bookIdSignal, buildId as buildIdSignal } from '../../../state/generateStore';
 import { position as positionSignal } from '../../../state/positionStore';
+import { clampUnitDrag } from './timingDrag';
 
 export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex, pageId, page, timelineEpoch }: {
   bookData: BookData | null;
@@ -23,6 +24,8 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   // Synchronous mirror — the waveform drag writes it before saveTimings reads it
   // (React setState is async; Android mutated a plain var).
   const timingDataRef = useRef<SceneTiming | null>(null);
+  // audio length of the scene on the timeline — the right limit of the last unit's handle
+  const audioDurationRef = useRef(0);
   const [timelineVisible, setTimelineVisible] = useState(false);
   // The page whose narration the timeline shows (null — a scene).
   const [timelinePageId, setTimelinePageId] = useState<string | null>(null);
@@ -135,6 +138,7 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
       failed.current = !missing && !(wd && td);
       if (wd && td) {
         const audioDurationMs = Math.round(wd.duration_sec * 1000);
+        audioDurationRef.current = audioDurationMs;
         const computedUnits = td.units
           .slice()
           .sort((a, b) => a.scene_order - b.scene_order)
@@ -196,10 +200,13 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
   }, [unitIndex]);
 
   // ── Range drag (handleRangeChange / handleRangeChangeEnd) ──
-  const handleRangeChange = useCallback((startMs: number, endMs: number) => {
+  const handleRangeChange = useCallback((rawStartMs: number, rawEndMs: number) => {
     const td = timingDataRef.current;
     if (!td) return;
     const idx = positionSignal.value.unitIndex;
+    // never past a neighbour, never shorter than MIN_UNIT_MS (the server refuses it)
+    const [startMs, endMs] = clampUnitDrag(td.units, idx, rawStartMs, rawEndMs,
+      audioDurationRef.current || (td.units[td.units.length - 1]?.end_ms ?? rawEndMs));
     const units = td.units.map((u, i) => {
       if (i === idx) return { ...u, start_ms: startMs, end_ms: endMs };
       // The handles are SHARED boundaries: the left handle is also the previous
@@ -239,9 +246,13 @@ export function useTimeline({ bookData, chapters, currentChIndex, currentScIndex
       const td2 = { ...td, units: updatedUnits };
       timingDataRef.current = td2;
       updateSelectionFromTimings(td2);
-    } catch { /* keep local state — Android swallows the error */ }
+    } catch {
+      // refused (400 invalid_timings / units_mismatch, 409) or lost: what is on screen
+      // was NOT saved — re-read the server timings instead of keeping the local ones
+      if (load === timelineLoad.current) void loadTimelineData();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentChIndex, currentScIndex, bookData]);
+  }, [currentChIndex, currentScIndex, bookData, loadTimelineData]);
 
   const handleRangeChangeEnd = useCallback(() => {
     void saveTimings();
