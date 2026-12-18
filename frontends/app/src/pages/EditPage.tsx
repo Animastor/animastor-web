@@ -154,7 +154,7 @@ export function EditPage(props: { path?: string }) {
   ) : null;
   const quick = (): JSX.Element | null => {
     if (!bookData) return loading ? <div class="progress"><div class="progress__bar" /></div> : null;
-    if (page) return <QuickBlock form={form} target={{ kind: 'page', page }} more={pageCommands} expanded={isDesktop} />;
+    if (page) return <QuickBlock form={form} target={{ kind: 'page', bookId: bid, page }} more={pageCommands} expanded={isDesktop} onChanged={reloadAfterPageChange} />;
     if (unitItem?.unit && scene) return (
       <QuickBlock form={form} target={{ kind: 'unit', bookId: bid, chapterId: unitItem.chapterId, scene, unit: unitItem.unit }} expanded={isDesktop}
         onChanged={reloadAfterPageChange} />

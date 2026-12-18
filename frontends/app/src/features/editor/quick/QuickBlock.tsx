@@ -11,6 +11,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { BookPage, BookScene, BookUnit } from '../../../api/models';
 import { t } from '../../../app/i18n';
 import { pageDraftOf } from '../../pages/pageFields';
+import { PageTextLayer } from '../../pages/PageTextLayer';
 import { FieldConflict, fieldIssue } from '../DraftControls';
 import { pageToFields, readUnitField, targets } from '../draftFields';
 import { FullTextNotice } from '../FullTextNotice';
@@ -24,7 +25,7 @@ import { cutPreview, shotLabel } from './quickModel';
 
 export type QuickBlockTarget =
   | { kind: 'unit'; bookId: string; chapterId: string; scene: BookScene; unit: BookUnit }
-  | { kind: 'page'; page: BookPage };
+  | { kind: 'page'; bookId: string; page: BookPage };
 
 /** The text for the collapsed row without empty lines: up to two lines, the unit text — three (base.css). */
 const previewText = (text: string): string => text.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
@@ -176,7 +177,7 @@ export function QuickBlock({ target, form, expanded = false, more, onChanged }: 
   expanded?: boolean;
   /** The commands of the page under its «Ещё». */
   more?: ComponentChildren;
-  /** The book was changed by a command (the voice text was rebuilt): read it again. */
+  /** The book was changed (a command, the text layer): read it again. */
   onChanged?: () => void;
 }): JSX.Element | null {
   if (target.kind === 'unit') {
@@ -220,7 +221,7 @@ export function QuickBlock({ target, form, expanded = false, more, onChanged }: 
     );
   }
 
-  const { page } = target;
+  const { bookId, page } = target;
   const draftTarget = targets.page(page.page_id);
   const server = pageToFields(pageDraftOf(page));
   const noAudio = formOf(draftTarget, server).noAudio === '1';
@@ -234,6 +235,7 @@ export function QuickBlock({ target, form, expanded = false, more, onChanged }: 
         ? <div class="quick-field quick-field--off" data-field="audioText"><span class="quick-field__hint">{t('quick_audio_off')}</span></div>
         : row('audioText', true)}
       {row('style', false)}
+      <PageTextLayer bookId={bookId} page={page} onChanged={onChanged ?? (() => {})} />
       {!expanded && (<>
         <button type="button" class="quick-block__more" aria-expanded={quickMore.value} onClick={() => { quickMore.value = !quickMore.value; }}>{t('quick_more')}</button>
         {quickMore.value && <PageMore form={form} page={page} expanded={false}>{more}</PageMore>}

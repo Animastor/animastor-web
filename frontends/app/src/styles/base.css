@@ -3937,3 +3937,18 @@ button { font: inherit; color: inherit; }
   background: var(--surface-2); font-size: 0.6875rem; font-weight: 700;
 }
 .frame-chip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* VBook 5: «Надпись» — слой текста страницы (VBOOK_FORMAT_V5.md §6.5) */
+.page-text-layer__body { display: flex; flex-direction: column; gap: 0.375rem; padding: 0 0.75rem 0.75rem; }
+.page-text-layer__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; font-size: 0.8125rem; }
+.page-text-layer__row--inline { flex: 1 1 auto; }
+.page-text-layer__label { flex: 0 0 auto; min-width: 6.5rem; font-size: 0.75rem; font-weight: 700; color: var(--text-2); }
+.page-text-layer__row--inline .page-text-layer__label { min-width: 0; }
+.page-text-layer__check { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; }
+.page-text-layer__range { flex: 1 1 7rem; min-width: 6rem; }
+.page-text-layer__value { min-width: 2.5rem; font-size: 0.75rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.page-text-layer__color { max-width: 7rem; }
+.page-text-layer__error { font-size: 0.75rem; color: var(--error); }
+.page-text-layer__row--reset { margin-top: 0.125rem; }
+.page-text-layer__separator { height: 1px; margin: 0.25rem 0; background: var(--outline-2); }
+.page-text-layer .quick-field__hint { padding: 0; }
