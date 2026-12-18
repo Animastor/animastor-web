@@ -437,6 +437,8 @@ export function imageCandidateUrl(bookId: string, heroId: string, name: string, 
 
 /** The verdict in words: «не прошёл: лицо слишком мелкое» (no machine codes). */
 export function imageCandidateText(c: ImageCandidate): string {
+  // A with the soles at the bottom edge (feet_near_edge): review, not a failure.
+  if (c.check_feet === true) return t('hero_feet_note');
   const line = imageCandidateLine(c);
   const words = line.detail.map(imageProblemKey).filter((k): k is NonNullable<typeof k> => k !== null).map((k) => t(k));
   return words.length > 0 ? `${t(line.key)}: ${words.join('; ')}` : t(line.key);

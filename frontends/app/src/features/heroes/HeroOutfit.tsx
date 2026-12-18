@@ -175,6 +175,12 @@ export function OutfitBlock({ bookId, heroId, heroRev, lookId, refs, error, relo
                     <img class={'hero-outfit__pinned' + (stale ? ' hero-ref-stale' : '')} alt={t('hero_outfit_title')} loading="lazy" src={outfitUrl(bookId, heroId, lookId, ref.sha256)} />
                   </button>}
               {pinnedCand && <span class={`hero-ref__state hero-ref__state--${pinnedCand.verdict ?? 'ready'}`}>{line(pinnedCand)}</span>}
+              {data.check_feet === true && (
+                <div class="hero-sheet__warn hero-feet" data-testid="outfit-feet">
+                  <span>{t('hero_feet_note')}</span>
+                  <span>{t('hero_outfit_feet_hint')}</span>
+                </div>
+              )}
               <p class="hero-ref__meta">{[ref.model, refFileName(ref.file)].filter(Boolean).join(' · ')}</p>
               {stale && (
                 <p class="hero-sheet__warn" data-testid="outfit-stale">
@@ -220,7 +226,7 @@ export function OutfitBlock({ bookId, heroId, heroRev, lookId, refs, error, relo
                     : c.status === 'pending'
                       ? <div class="hero-outfit__img hero-img-cand__img--empty"><CreatingDots /></div>
                       : <div class="hero-outfit__img hero-img-cand__img--empty">{t(imageCandidateLine(c).key)}</div>}
-                  <span class={`hero-ref__state hero-ref__state--${c.verdict ?? c.status ?? 'ready'}`}>{line(c)}</span>
+                  <span class={`hero-ref__state hero-ref__state--${c.check_feet === true ? 'review' : (c.verdict ?? c.status ?? 'ready')}`}>{line(c)}</span>
                   {c.status === 'ready' && !hasWaist(c) && <span class="hero-field__hint">{t('hero_outfit_no_waist')}</span>}
                   <div class="hero-ref__actions">
                     {canPinImageCandidate(c) && hasWaist(c) && !locked && (

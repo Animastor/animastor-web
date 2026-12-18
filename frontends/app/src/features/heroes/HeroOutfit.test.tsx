@@ -194,6 +194,39 @@ describe('«Проверьте приметы»', () => {
   });
 });
 
+describe('«Проверьте ступни» (check_feet)', () => {
+  it('a candidate with check_feet shows the yellow feet note instead of the reject line', async () => {
+    const { block } = await open(lookRefs('feet_near_edge'));
+    const option = block().querySelector<HTMLElement>('[data-candidate="coat.m-a1-2.png"]')!;
+    const state = option.querySelector<HTMLElement>('.hero-ref__state')!;
+    expect(state.textContent).toContain(fx.feet_note.ru);
+    expect(state.textContent).not.toContain('не прошёл');
+    expect(state.classList.contains('hero-ref__state--review')).toBe(true);
+  });
+  it('a pinned outfit with check_feet shows the same note and the hint; no field — nothing', async () => {
+    const { block } = await open(lookRefs('feet_near_edge'));
+    const note = byId(block(), 'outfit-feet')!;
+    expect(note.textContent).toContain(fx.feet_note.ru);
+    expect(note.textContent).toContain(fx.feet_hint.ru);
+    expect(note.classList.contains('hero-sheet__warn')).toBe(true);
+    cleanup();
+    const plain = await open(lookRefs());
+    expect(byId(plain.block(), 'outfit-feet')).toBeNull();
+  });
+  it('ru and en texts match the shared fixture', async () => {
+    for (const lang of ['ru', 'en'] as const) {
+      document.documentElement.setAttribute('lang', lang);
+      const { block } = await open(lookRefs('feet_near_edge'));
+      const note = byId(block(), 'outfit-feet')!;
+      expect(note.textContent).toContain(fx.feet_note[lang]);
+      expect(note.textContent).toContain(fx.feet_hint[lang]);
+      const option = block().querySelector<HTMLElement>('[data-candidate="coat.m-a1-2.png"]')!;
+      expect(option.querySelector('.hero-ref__state')!.textContent).toContain(fx.feet_note[lang]);
+      cleanup();
+    }
+  });
+});
+
 describe('clothes_empty', () => {
   it('warns before creation; the series starts only from the confirmation', async () => {
     const { block } = await open(lookRefs('clothes_empty'));

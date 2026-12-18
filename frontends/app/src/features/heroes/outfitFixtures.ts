@@ -5,7 +5,7 @@ import type { AppearanceMark, LookImageRefs, OutfitCandidatesResponse } from './
 
 export const imageProfileFixture = fixture;
 export type OutfitCase = keyof typeof fixture.outfit_patch;
-const WITH_REFERENCE: OutfitCase[] = ['pinned_person', 'pinned_auto', 'stale_outfit', 'stale_portrait', 'broken'];
+const WITH_REFERENCE: OutfitCase[] = ['pinned_person', 'pinned_auto', 'stale_outfit', 'stale_portrait', 'broken', 'feet_near_edge'];
 
 /** GET …/looks/coat/image-refs in the given state; a pinned case pins the first candidate. */
 export function lookRefs(kind?: OutfitCase, marks?: keyof typeof fixture.marks): LookImageRefs {
