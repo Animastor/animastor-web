@@ -3,6 +3,17 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-19 — редактор: перетаскивание границ юнитов без перекрытий (ветка `fix/editor-timing-drag`, паритет с Android 0.8.16 (53))
+
+- Нормативно — `animastor-docs` `05-frontend/PLAYER_STATE.md` «Тайминги юнитов» (ручная правка), `05-frontend/VBOOK_V5_API.md`
+  §4.4, `architecture/ANDROID_WEB_PARITY.md`. Отчёт — `reports/2026-12-19/apk-0.8.15-and-manual-timings.md`.
+- `features/editor/hooks/timingDrag.ts` `clampUnitDrag`: юнит ≥ 200 мс (`MIN_UNIT_MS`), левый маркер не ближе 200 мс к началу
+  предыдущего юнита, правый — к концу следующего (последний — до конца аудио). `useTimeline.handleRangeChange` берёт его.
+- Отказ `PUT /timings` (400 / 409, `@animastor/player` 0.5.2) или сбой сети → тайминги перечитываются с сервера (раньше на
+  экране оставались несохранённые границы).
+- `@animastor/web-player`: тест «после ручной правки поменялся только `?v=` сторибоарда → очередь обновлена» (код не менялся,
+  версия 0.3.2). Тесты: `timingDrag.test.ts` (6), app vitest 1112/1112 (72 файла), tsc OK; web-player 134/134.
+
 ## 2026-12-19 — приложение на `@animastor/web-player` 0.3.2 (ветка `chore/web-player-0.3.2`)
 
 - `frontends/app/package.json` → `"@animastor/web-player": "^0.3.2"`; в lock одна запись (registry.npmjs.org, `integrity`
