@@ -3,6 +3,12 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-19 — приложение на `@animastor/web-player` 0.3.2 (ветка `chore/web-player-0.3.2`)
+
+- `frontends/app/package.json` → `"@animastor/web-player": "^0.3.2"`; в lock одна запись (registry.npmjs.org, `integrity`
+  `sha512-P/43RRl8…`). Тарбол из реестра (shasum `302c86b7…`) побайтно равен `npm run build` из main `6839b41`.
+- `npm ci` с нуля, vitest 1106/1106 (71 файл), `tsc --noEmit` OK, `vite build` OK.
+
 ## 2026-12-19 — плеер: одни границы юнитов для смены модуля, субтитров и «Старт» (`@animastor/web-player` 0.3.2, ветка `fix/player-unit-boundaries`)
 
 - Нормативно — `animastor-docs` `05-frontend/PLAYER_STATE.md` «Тайминги юнитов», `architecture/ANDROID_WEB_PARITY.md`
