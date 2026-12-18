@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'preact/hooks';
+import { useState, useCallback, useEffect, useRef } from 'preact/hooks';
 import { DEFAULT_REASONING, ReasoningSettings, reasoningBody, reasoningFromMeta } from '../features/ai/reasoning';
 import type { ReasoningValue } from '../features/ai/reasoning';
 import { applyTheme, applyLanguage, readPrefs, writePrefs } from '../app/theme';
@@ -689,12 +689,16 @@ function WorkerSection() {
   // WorkerSettingsFragment.newInstance(type, label) equivalent — Generate
   // sets routeState.workerType before navigating (stage 4).
   const [type, setType] = useState<WorkerType>(workerType.value ?? 'audio');
+  // The load below fills timeout/profile for the type shown when it lands —
+  // the screen may open on image/video (Generator gear) or switch meanwhile.
+  const typeRef = useRef(type);
+  typeRef.current = type;
   const [cfg, setCfg] = useState<LayerConfig | null>(null);
   const [profiles, setProfiles] = useState<ConnectorProfiles | null>(null);
   const [grouped, setGrouped] = useState<ConnectorGrouped | null>(null);
   const [counts, setCounts] = useState<WorkerCounts | null>(null);
-  const [timeoutMinutes, setTimeoutMinutes] = useState(TIMEOUT_DEFAULT.audio);
-  const [profileName, setProfileName] = useState(PROFILE_DEFAULT.audio);
+  const [timeoutMinutes, setTimeoutMinutes] = useState(TIMEOUT_DEFAULT[type]);
+  const [profileName, setProfileName] = useState(PROFILE_DEFAULT[type]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -715,8 +719,9 @@ function WorkerSection() {
         ]);
         if (!alive) return;
         setCfg(c); setProfiles(p); setGrouped(g); setCounts(w);
-        setTimeoutMinutes(c?.[TIMEOUT_FIELD.audio] ?? TIMEOUT_DEFAULT.audio);
-        setProfileName(p?.profiles?.audio || PROFILE_DEFAULT.audio);
+        const shown = typeRef.current;
+        setTimeoutMinutes(c?.[TIMEOUT_FIELD[shown]] ?? TIMEOUT_DEFAULT[shown]);
+        setProfileName(p?.profiles?.[shown] || PROFILE_DEFAULT[shown]);
       } catch (e) {
         if (alive) setError((e as Error).message);
       }
@@ -859,7 +864,7 @@ function WorkerSection() {
           <div class="card__row">
             <select
               class="select"
-              value={timeoutOptions[selectedTimeoutIdx]}
+              value={String(timeoutOptions[selectedTimeoutIdx])}
               disabled={!currentBook || saving}
               aria-label={tf('worker_settings_timeout_label', t(WORKER_TITLE[type]))}
               onChange={(e) => {
