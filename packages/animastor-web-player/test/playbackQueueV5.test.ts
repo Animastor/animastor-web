@@ -34,7 +34,7 @@ vi.mock('../src/mediaCache', () => ({
 }));
 
 import {
-  closeBook, coverImage, currentSceneIndex, ensureInitialized, getCurrentSceneKey,
+  closeBook, coverImage, currentSceneIndex, ensureInitialized, getCurrentSceneKey, refreshQueueIfChanged,
   restoreSavedPositionIfAny, sceneQueue, uiState, wirePlaybackCoordination,
 } from '../src/playbackStore';
 
@@ -114,6 +114,39 @@ describe('web-player 0.2.0 — queue from GET /playback-queue', () => {
     await vi.waitFor(() => expect(sceneQueue.value.length).toBe(4));
     expect(sceneQueue.value.find((r) => r.sceneId === 'sc-1')!.audioUrl).toBe('/api/v1/scene/bk/ch/sc-1/audio?v=2');
     expect(sceneQueue.value.map((r) => r.sceneId)).toEqual(['pg-cover', 'sc-1', 'sc-2', 'pg-epi']);
+  });
+
+  // reports/2026-12-19/voice-pin-not-applied.md: a scene regenerated while the
+  // Generator page was closed — no prepared event reached the engine, the Play
+  // screen kept the old versioned audio URL and played the old voice from the
+  // media cache. Showing Play again re-reads the queue.
+  it('Play shown again: a regenerated scene (new ?v=) without the prepared event → the queue takes the new version', async () => {
+    await ensureInitialized('bk', 'build_bk');
+    await vi.waitFor(() => expect(sceneQueue.value.length).toBe(3));
+    expect(sceneQueue.value.find((r) => r.sceneId === 'sc-1')!.audioUrl).toBe('/api/v1/scene/bk/ch/sc-1/audio?v=1');
+    queue.items[2] = scene(2, 'sc-1', true, '2');      // regenerated with the pinned voice
+    fakePorts.http.getJson.mockClear();
+    expect(await refreshQueueIfChanged('bk', 'build_bk')).toBe(true);
+    expect(fakePorts.http.getJson).toHaveBeenCalledWith('/book/bk/playback-queue');
+    const sc1 = sceneQueue.value.find((r) => r.sceneId === 'sc-1')!;
+    expect(sc1.audioUrl).toBe('/api/v1/scene/bk/ch/sc-1/audio?v=2');
+    expect(sc1.storyboardUrl).toBe('/api/v1/scene/bk/ch/sc-1/storyboard?v=2');
+  });
+
+  it('Play shown again with an unchanged queue: nothing is refreshed (position and phase stay)', async () => {
+    await ensureInitialized('bk', 'build_bk');
+    await vi.waitFor(() => expect(sceneQueue.value.length).toBe(3));
+    const before = sceneQueue.value;
+    const phase = uiState.value.phase;
+    expect(await refreshQueueIfChanged('bk', 'build_bk')).toBe(false);
+    expect(sceneQueue.value).toBe(before);
+    expect(uiState.value.phase).toBe(phase);
+  });
+
+  it('Play shown for another book than the engine holds → initialized for that book', async () => {
+    expect(await refreshQueueIfChanged('bk', 'build_bk')).toBe(false);
+    await vi.waitFor(() => expect(sceneQueue.value.length).toBe(3));
+    expect(fakePorts.http.getJson).toHaveBeenCalledWith('/book/bk/playback-queue');
   });
 
   it('a saved position on a PAGE is restored by its pair, not by a stale index', async () => {

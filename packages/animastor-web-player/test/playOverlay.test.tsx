@@ -142,7 +142,8 @@ vi.mock('../src/playbackStore', async () => {
     handlePlayButton: noop,
     pauseIfPlaying: noop,
     checkPendingExternalSeek: noop,
-    ensureInitialized: async () => { },
+    ensureInitialized: vi.fn(async () => { }),
+    refreshQueueIfChanged: vi.fn(async () => false),
     attachVideo: noop,
     detachVideo: noop,
     restoreSavedPositionIfAny: noop,
@@ -264,4 +265,24 @@ describe('PlayPage markup', () => {
       expect(status.textContent).toBe(dict.play_ready);
     });
   }
+});
+
+// reports/2026-12-19/voice-pin-not-applied.md: Play shown again re-reads the
+// queue of the book the engine holds; an empty engine is initialized instead.
+describe('PlayPage mount — queue re-read', () => {
+  it('the engine holds a queue → refreshQueueIfChanged(book, build); empty → ensureInitialized', () => {
+    const refresh = store.refreshQueueIfChanged as ReturnType<typeof vi.fn>;
+    const init = store.ensureInitialized as ReturnType<typeof vi.fn>;
+    refresh.mockClear(); init.mockClear();
+    setStore(2, 'PAUSED', false);
+    mount();
+    expect(refresh).toHaveBeenCalledWith('book-1', 'build-1');
+    expect(init).not.toHaveBeenCalled();
+    render(null, root);
+    refresh.mockClear(); init.mockClear();
+    setStore(0, 'IDLE', false);
+    mount();
+    expect(init).toHaveBeenCalledWith('book-1', 'build-1');
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });
