@@ -3,6 +3,18 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-19 — плеер: одни границы юнитов для смены модуля, субтитров и «Старт» (`@animastor/web-player` 0.3.2, ветка `fix/player-unit-boundaries`)
+
+- Нормативно — `animastor-docs` `05-frontend/PLAYER_STATE.md` «Тайминги юнитов», `architecture/ANDROID_WEB_PARITY.md`
+  (android 0.8.15 (52)). Отчёт — `reports/2026-12-19/player-subtitles-out-of-sync.md`.
+- `playbackGate.unitStarts` — один список начал юнитов: свой `start_ms`, если он есть и не раньше предыдущего, иначе начало
+  предыдущего + его `durationMs`. Отсутствующий `start_ms` больше не читается как 0. `unitIndexAt` (позиция → юнит: смена модуля
+  и субтитры), `unitStartMs` («Старт» с выбранного модуля), `unitEndMs` (гейт показа видео) берут его.
+- Причина: `/storyboard` (`@animastor/player` 0.5.0) отдавал `start_ms: null` юнитам 2 и 3 сцены sc-42f603b3, цикл в `tick` брал
+  `null ?? 0` и с начала сцены показывал юнит 3. Сервер исправлен (`@animastor/player` 0.5.1: `/storyboard` = `/timings`).
+- Тесты: `playbackUnitTimings.test.ts` (4 юнита sc-42f603b3: позиция → юнит, «Старт» с каждого, старый ответ с `null`), vitest
+  133/133 (16 файлов), `tsc --noEmit` OK, build OK. Приложение переходит на 0.3.2 после публикации владельцем.
+
 ## 2026-12-19 — приложение на `@animastor/web-player` 0.3.1 (ветка `chore/web-player-0.3.1`)
 
 - `frontends/app/package.json` → `"@animastor/web-player": "^0.3.1"`; в lock одна запись (registry.npmjs.org, `integrity`).

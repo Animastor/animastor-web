@@ -30,28 +30,55 @@ export const UNIT_REVEAL_TOLERANCE_MS = 150;
 // reveal the video already inside the NEXT unit. ~1 frame at 24fps.
 export const UNIT_REVEAL_SAFETY_MARGIN_MS = 40;
 
-/** Start offset (ms) of a unit on the AUDIO master timeline. Falls back to
- *  cumulative durationMs for legacy storyboards without timestamps. */
+/** Start offsets (ms) of ALL units on the AUDIO master timeline — the one
+ *  boundary list the unit seek ("Старт" from a unit), the position → unit
+ *  mapping (subtitles, unit change) and the reveal gate read (19.12.2026).
+ *  A unit's own start_ms (server boundary) when present and not before the
+ *  previous unit; otherwise the previous start + its durationMs (cumulative —
+ *  legacy storyboards without timestamps). A missing start_ms is never read
+ *  as 0: that showed the last such unit from the scene start (sc-42f603b3). */
+export function unitStarts(ius: GateIu[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < ius.length; i++) {
+    const own = ius[i]?.startMs;
+    const prev = i > 0 ? out[i - 1] + Math.max(0, ius[i - 1]?.durationMs ?? 0) : 0;
+    const floor = i > 0 ? out[i - 1] : 0;
+    out.push(own != null && Number.isFinite(own) && own >= floor ? own : prev);
+  }
+  return out;
+}
+
+/** Start offset (ms) of a unit on the AUDIO master timeline (unitStarts). */
 export function unitStartMs(ius: GateIu[], unitIndex: number): number {
-  const startMs = ius[unitIndex]?.startMs;
-  if (startMs != null && startMs > 0) return startMs;
-  let seekMs = 0;
-  for (let i = 0; i < unitIndex; i++) seekMs += ius[i].durationMs;
-  return seekMs;
+  if (!ius || unitIndex <= 0 || ius.length === 0) return 0;
+  const starts = unitStarts(ius);
+  return starts[Math.min(unitIndex, starts.length - 1)];
 }
 
 /** End offset (ms) of a unit on the AUDIO master timeline: the next unit's
- *  start_ms when present (server boundaries), else start_ms + durationMs, else
- *  cumulative durationMs (legacy). Bounds the reveal gate so a unit shorter
- *  than the reveal tolerance never reveals the video inside the NEXT unit. */
+ *  start (unitStarts), the last unit — its start + durationMs. Bounds the
+ *  reveal gate so a unit shorter than the reveal tolerance never reveals the
+ *  video inside the NEXT unit. */
 export function unitEndMs(ius: GateIu[], unitIndex: number): number {
-  const nextStart = ius[unitIndex + 1]?.startMs;
-  if (nextStart != null && nextStart > 0) return nextStart;
-  const startMs = ius[unitIndex]?.startMs;
-  if (startMs != null && startMs > 0) return startMs + (ius[unitIndex]?.durationMs ?? 0);
-  let endMs = 0;
-  for (let i = 0; i <= unitIndex; i++) endMs += ius[i].durationMs;
-  return endMs;
+  if (!ius || ius.length === 0) return 0;
+  const starts = unitStarts(ius);
+  const i = Math.max(0, Math.min(unitIndex, ius.length - 1));
+  if (i + 1 < starts.length) return starts[i + 1];
+  return starts[i] + Math.max(0, ius[i]?.durationMs ?? 0);
+}
+
+/** The unit playing at audio position [posMs]: the last unit whose start
+ *  (unitStarts) is <= posMs — a zero-width unit is passed over. The same
+ *  boundaries the unit seek uses, so "Старт" from unit N shows unit N. */
+export function unitIndexAt(ius: GateIu[], posMs: number): number {
+  if (!ius || ius.length === 0) return 0;
+  const starts = unitStarts(ius);
+  let idx = 0;
+  for (let i = 0; i < starts.length; i++) {
+    if (starts[i] <= posMs) idx = i;
+    else break;
+  }
+  return idx;
 }
 
 /** Reveal gate (sec) for the video layer after a unit seek: the raw seek
