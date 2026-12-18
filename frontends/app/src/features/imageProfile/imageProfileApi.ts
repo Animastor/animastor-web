@@ -2,7 +2,7 @@
 // from the passport text or from the hero references — and the mode of the latter.
 // Stored in layer-config; a change only makes ready images out of date, it starts nothing.
 import { ApiError, getJson, putJson } from '../../api/client';
-import { t, tf } from '../../app/i18n';
+import { t } from '../../app/i18n';
 import type { LayerConfigResponse } from '../../api/models';
 import type { ImagesAffected } from '../heroes/heroModel';
 
@@ -31,14 +31,14 @@ export function imagePathOf(cfg: Pick<LayerConfigResponse, 'image_profile' | 'im
   return p ? { image_profile: p.image_profile, image_path_reason: p.image_path_reason } : null;
 }
 
-/** «Путь книги: по референсам» | «Путь книги: по тексту: нет ноды с Edit-2511». */
+/** «Картинки рисуются по референсам героев» | «Картинки рисуются по описанию: нет подходящего GPU-сервера». */
 export function imagePathText(path: ImagePath | null | undefined): string | null {
   if (!path) return null;
-  if (path.image_profile === 'reference') return tf('image_path_label', t('image_path_reference'));
+  if (path.image_profile === 'reference') return t('image_path_reference');
   const reason = path.image_path_reason === 'no_reference_worker'
     ? 'image_path_text_no_worker'
     : 'image_path_text';
-  return tf('image_path_label', t(reason));
+  return t(reason);
 }
 
 /** READ: how many ready images and videos would go out of date with this mode. */

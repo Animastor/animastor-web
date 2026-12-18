@@ -235,6 +235,75 @@ describe('out-of-date images after a replacement', () => {
   });
 });
 
+describe('hero card images: zoom and the creating placeholder (items 6–7)', () => {
+  const readyPortraitCand = {
+    name: 'base.m-1-1.png', candidate_id: 'm-1-1', look: 'base', kind: 'portrait', status: 'ready', source: 'generated',
+    sha256: '3'.repeat(64), verdict: 'approved', problems: [], warnings: [], pinned: false,
+  };
+  const pendingPortraitCand = {
+    name: 'base.m-1-2.png', candidate_id: 'm-1-2', look: 'base', kind: 'portrait', status: 'pending', source: 'generated',
+    problems: [], warnings: [], pinned: false,
+  };
+  const portraitList = (candidates: unknown[], pending = false) => ({
+    ...lookRefs().portrait, candidates, pending,
+  });
+
+  it('a click on the hero portrait opens the full-size zoom; X, backdrop and Escape close it', async () => {
+    const { container } = await open(lookRefs());
+    const img = container.querySelector<HTMLImageElement>('.hero-portrait--card .hero-portrait__img')!;
+    expect(img).not.toBeNull();
+    fireEvent.click(img);
+    expect(document.querySelector('.zoom-backdrop')).not.toBeNull();
+    expect(document.querySelector('.zoom__img')?.getAttribute('src')).toContain('/heroes/yura/image-refs/0/file');
+    fireEvent.click(document.querySelector('.zoom__close')!);
+    expect(document.querySelector('.zoom-backdrop')).toBeNull();
+    fireEvent.click(img);
+    fireEvent.click(document.querySelector('.zoom-backdrop')!);
+    expect(document.querySelector('.zoom-backdrop')).toBeNull();
+    fireEvent.click(img);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(document.querySelector('.zoom-backdrop')).toBeNull();
+  });
+
+  it('the pinned portrait, its candidate, the pinned outfit and its candidates all open the zoom', async () => {
+    mock('listImageCandidates').mockImplementation(async () => portraitList([readyPortraitCand]));
+    const { container, block } = await open(lookRefs('pinned_person'));
+    const portraitBlock = () => container.querySelector<HTMLElement>('[data-testid="image-candidates"]')!;
+    await waitFor(() => expect(portraitBlock().querySelector('img.hero-img-cand__img')).not.toBeNull());
+    await waitFor(() => expect(block().querySelector('img.hero-outfit__pinned')).not.toBeNull());
+
+    fireEvent.click(portraitBlock().querySelector('img.hero-img-cands__pinned')!);
+    expect(document.querySelector('.zoom-backdrop')).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    fireEvent.click(portraitBlock().querySelector('img.hero-img-cand__img')!);
+    expect(document.querySelector('.zoom-backdrop')).not.toBeNull();
+    fireEvent.click(document.querySelector('.zoom__close')!);
+    expect(document.querySelector('.zoom-backdrop')).toBeNull();
+
+    fireEvent.click(block().querySelector('img.hero-outfit__pinned')!);
+    expect(document.querySelector('.zoom-backdrop')).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    fireEvent.click(block().querySelector('img.hero-outfit__img')!);
+    expect(document.querySelector('.zoom-backdrop')).not.toBeNull();
+    fireEvent.click(document.querySelector('.zoom-backdrop')!);
+    expect(document.querySelector('.zoom-backdrop')).toBeNull();
+  });
+
+  it('a pending portrait and outfit candidate show «Создаётся» and three dots', async () => {
+    mock('listImageCandidates').mockImplementation(async () => portraitList([pendingPortraitCand], true));
+    const { container, block } = await open(lookRefs('pending'));
+    await waitFor(() => expect(container.querySelector('[data-testid="image-candidates"] [data-testid="hero-creating"]')).not.toBeNull());
+    const portrait = container.querySelector('[data-testid="image-candidates"] [data-testid="hero-creating"]')!;
+    expect(portrait.textContent).toContain('Создаётся');
+    expect(portrait.querySelectorAll('.hero-creating__dot')).toHaveLength(3);
+    const outfit = block().querySelector('[data-testid="hero-creating"]')!;
+    expect(outfit.textContent).toContain('Создаётся');
+    expect(outfit.querySelectorAll('.hero-creating__dot')).toHaveLength(3);
+  });
+});
+
 describe('refusals and an old server', () => {
   for (const lang of ['ru', 'en'] as const) {
     it(`every 409 of §6 has its text (${lang})`, () => {

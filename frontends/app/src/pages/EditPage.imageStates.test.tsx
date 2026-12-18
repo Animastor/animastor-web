@@ -97,7 +97,7 @@ describe('the state of a picture in the carousel', () => {
     h.states = structuredClone(fx.image_states);
     let c = await open();
     expect(img(c, 'current').className).not.toContain('tape-image--stale');
-    expect(img(c, 'current').title).toBe('Кадр нарисован по тексту: нет ноды с Edit-2511');
+    expect(img(c, 'current').title).toBe('Нарисован по описанию героя, без референса');
     expect(plate(c, 'current')).toBe('Модуль 1 · без референса');
     expect(plate(c, 'next')).toBe('Устарело'); // a stale neighbour keeps its own plate
     expect(card(c, 'next').querySelector('.edit-unit-card__label')!.className).toContain('--stale');
@@ -116,7 +116,7 @@ describe('the state of a picture in the carousel', () => {
     const c = await open();
     expect(c.querySelector('.edit-stage__img')!.className).not.toContain('tape-image--stale');
     expect(c.querySelector('.edit-stage__no-ref')!.textContent).toBe('Модуль 1 · без референса');
-    expect(c.querySelector<HTMLElement>('.edit-stage__zoom')!.title).toBe('Кадр нарисован по тексту: нет ноды с Edit-2511');
+    expect(c.querySelector<HTMLElement>('.edit-stage__zoom')!.title).toBe('Нарисован по описанию героя, без референса');
     const thumbs = [...c.querySelectorAll<HTMLElement>('.edit-stage__thumb')];
     const of = (label: string) => thumbs.find((el) => el.getAttribute('aria-label') === label)!;
     expect(of('Модуль 1 · без референса').querySelector('.edit-stage__thumb-no-ref')!.textContent).toBe('без референса');

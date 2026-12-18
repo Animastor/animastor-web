@@ -150,7 +150,7 @@ describe('Generator: the book image path line', () => {
     navigateTo({ chapterId: CH, sceneId: SC, unitId: null, chunkId: null, unitIndex: 0 });
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
-  it('shows «Путь книги: по тексту: нет ноды с Edit-2511» on the images section (ru/en)', async () => {
+  it('shows «Картинки рисуются по описанию: нет подходящего GPU-сервера» on the images section (ru/en)', async () => {
     document.documentElement.setAttribute('lang', 'ru');
     await mountGenerator();
     expect(document.querySelector('[data-testid="image-path"]')?.textContent).toBe(imageProfileFixture.path_lines.text_no_worker.ru);

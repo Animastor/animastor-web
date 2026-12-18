@@ -1063,6 +1063,58 @@ function restoreVBookProgressFromAgentStatus(status: AgentStatusWire | null): vo
  * survived a backend restart (checkAndRestoreGenerationState). Called once,
  * ~2.5s after the page mounts (mirrors GenerateFragment's delayed call).
  */
+/** Track a hero-card series (a real image_reference command, not POST /generate):
+ *  the nav icon pulses gold while it runs and turns green (or red) at the end,
+ *  like an ordinary generation. The progress poll keeps working off the hero
+ *  card; nothing here is started when the command id is absent. */
+export function trackHeroSeries(commandId: string | null | undefined): void {
+  const bId = bookId.value;
+  if (!bId || !commandId) return;
+  const token = ++heroSeriesWatch.token;
+  const wasRunning = isRegenerating.value;
+  setGenerationStatus('RUNNING');
+  isRegenerating.value = true;
+  if (generationTimer.startedAt <= 0) startTimer();
+  if (!wasRunning) startProgressStream(bId);
+  void (async () => {
+    let misses = 0;
+    for (;;) {
+      await new Promise((r) => setTimeout(r, HERO_SERIES_POLL_MS));
+      if (heroSeriesWatch.token !== token || generationStatus.value !== 'RUNNING') return;
+      let agg: GenProgress;
+      try {
+        agg = await getJson<GenProgress>(`/book/${encodeURIComponent(bId)}/generate/progress`, { timeoutMs: POLL_REQUEST_TIMEOUT_MS });
+      } catch { continue; }
+      if (heroSeriesWatch.token !== token) return;
+      const commands = agg.commands ?? [];
+      const cmd = commands.find((c) => c.command_id === commandId);
+      if (!cmd) {
+        misses += 1;
+        if (misses < 3) continue;
+        settleHeroSeries(token, 'done', false);
+        return;
+      }
+      if (cmd.status === 'active') { misses = 0; continue; }
+      const othersActive = commands.some((c) => c.command_id !== commandId && c.status === 'active');
+      settleHeroSeries(token, cmd.status, othersActive);
+      return;
+    }
+  })();
+}
+
+function settleHeroSeries(token: number, status: string, othersActive: boolean): void {
+  if (heroSeriesWatch.token !== token) return;
+  heroSeriesWatch.token += 1;
+  if (othersActive) return; // another generation keeps the pulse and its stream
+  isRegenerating.value = false;
+  stopProgressStream();
+  stopTimer();
+  setGenerationStatus(status === 'failed' || status === 'partial' ? 'ERROR' : 'SUCCESS');
+}
+
+const HERO_SERIES_POLL_MS = 1500;
+const heroSeriesWatch = { token: 0 };
+
 export async function checkAndRestoreGenerationState(): Promise<void> {
   const currentBookId = bookId.value;
   if (!currentBookId) return;

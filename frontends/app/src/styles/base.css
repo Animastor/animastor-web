@@ -3846,6 +3846,23 @@ button { font: inherit; color: inherit; }
 .hero-outfit > p { margin: 0; }
 .hero-outfit__img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: contain; border-radius: 0.375rem; background: var(--surface-2); }
 .hero-outfit__img.hero-img-cand__img--empty { display: flex; }
+/* Click-to-zoom picture of the hero card (portrait, candidate, outfit reference). */
+.hero-zoomable, .hero-zoom-btn { cursor: zoom-in; }
+.hero-zoom-btn { display: block; padding: 0; border: 0; background: none; max-width: 100%; }
+.hero-outfit__option .hero-zoom-btn { width: 100%; }
+/* «Создаётся» + three dots that grow one after another (soft, no animation with reduced motion). */
+.hero-creating { display: inline-flex; align-items: baseline; justify-content: center; gap: 0.125rem; line-height: 1.2; }
+.hero-creating__dots { display: inline-flex; gap: 0.0625rem; }
+.hero-creating__dot { display: inline-block; transform: scale(0.7); opacity: 0.55; animation: hero-creating-dot 1.2s ease-in-out infinite; }
+.hero-creating__dot:nth-child(2) { animation-delay: 0.2s; }
+.hero-creating__dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes hero-creating-dot {
+  0%, 60%, 100% { transform: scale(0.7); opacity: 0.55; }
+  30% { transform: scale(1.35); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-creating__dot { animation: none; transform: none; opacity: 1; }
+}
 .hero-ref__affected { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; padding: 0.375rem 0.5rem; border: 1px solid var(--outline-2); border-left: 3px solid var(--warning); border-radius: 0.5rem; font-size: 0.8125rem; }
 .hero-marks { display: flex; flex-direction: column; gap: 0.125rem; }
 
