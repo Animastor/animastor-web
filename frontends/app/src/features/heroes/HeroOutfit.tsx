@@ -15,6 +15,8 @@ import { ApiError } from '../../api/client';
 import { IconCheck, IconSparkle } from '../../app/icons';
 import { Modal } from '../../lib/ui';
 import { newClientActionId } from '../generation/generateApi';
+import { CreatingDots, HeroZoomDialog, useHeroImageZoom } from './HeroImageBits';
+import { trackHeroSeries } from '../../state/generateStore';
 import {
   clearImageReference, createImageCandidates, deleteImageCandidate, errorText, generateAffectedImages, getLookImageRefs, imageCandidateText,
   imageCandidateUrl, imageRefsAffected, isUnavailable, outfitUrl, pinImageReference, refFileName, resetImageReference, userClick,
@@ -97,6 +99,7 @@ export function OutfitBlock({ bookId, heroId, heroRev, lookId, refs, error, relo
   const [resetDone, setResetDone] = useState(false);
   const [affected, setAffected] = useState<ImagesAffected | null>(null);
   const [started, setStarted] = useState(false);
+  const zoom = useHeroImageZoom();
 
   const data = refs?.outfit ?? null;
   const ref = data?.reference ?? null;
@@ -131,7 +134,14 @@ export function OutfitBlock({ bookId, heroId, heroRev, lookId, refs, error, relo
   const series = data.series ?? null;
 
   const after = (fn: () => Promise<unknown>) => { void act(fn, 'outfit').then((ok) => { if (ok) void reload(); }); };
-  const create = (action: UserClick) => { setResetDone(false); after(() => createImageCandidates(bookId, heroId, lookId, action, KIND)); };
+  const create = (action: UserClick) => {
+    setResetDone(false);
+    after(async () => {
+      const res = await createImageCandidates(bookId, heroId, lookId, action, KIND);
+      trackHeroSeries((res as { command_id?: string } | null)?.command_id);
+      return res;
+    });
+  };
   const line = (c: ImageCandidate): string => {
     const similarity = c.status === 'ready' ? similarityPercent(c) : null;
     return [c.candidate_id, imageCandidateText(c), similarity !== null ? tf('hero_outfit_similarity', similarity) : null].filter(Boolean).join(' · ');
@@ -160,7 +170,10 @@ export function OutfitBlock({ bookId, heroId, heroRev, lookId, refs, error, relo
             <div class="hero-ref__pinned">
               {broken
                 ? <p class="hero-sheet__warn">{t(state === 'mismatch' ? 'hero_outfit_mismatch_hint' : 'hero_outfit_missing_hint')}</p>
-                : <img class={'hero-outfit__pinned' + (stale ? ' hero-ref-stale' : '')} alt={t('hero_outfit_title')} loading="lazy" src={outfitUrl(bookId, heroId, lookId, ref.sha256)} />}
+                : <button type="button" class="hero-zoom-btn" aria-label={t('hero_outfit_title')}
+                    onClick={() => zoom.openZoom(outfitUrl(bookId, heroId, lookId, ref.sha256), t('hero_outfit_title'))}>
+                    <img class={'hero-outfit__pinned' + (stale ? ' hero-ref-stale' : '')} alt={t('hero_outfit_title')} loading="lazy" src={outfitUrl(bookId, heroId, lookId, ref.sha256)} />
+                  </button>}
               {pinnedCand && <span class={`hero-ref__state hero-ref__state--${pinnedCand.verdict ?? 'ready'}`}>{line(pinnedCand)}</span>}
               <p class="hero-ref__meta">{[ref.model, refFileName(ref.file)].filter(Boolean).join(' · ')}</p>
               {stale && (
@@ -200,8 +213,13 @@ export function OutfitBlock({ bookId, heroId, heroRev, lookId, refs, error, relo
               {others.map((c) => (
                 <div class="hero-outfit__option" key={c.name} data-candidate={c.name}>
                   {c.status === 'ready'
-                    ? <img class="hero-outfit__img" alt="" loading="lazy" src={imageCandidateUrl(bookId, heroId, c.name, c.sha256)} />
-                    : <div class="hero-outfit__img hero-img-cand__img--empty">{t(imageCandidateLine(c).key)}</div>}
+                    ? <button type="button" class="hero-zoom-btn" aria-label={c.candidate_id || t('hero_outfit_title')}
+                        onClick={() => zoom.openZoom(imageCandidateUrl(bookId, heroId, c.name, c.sha256), c.candidate_id || t('hero_outfit_title'))}>
+                        <img class="hero-outfit__img" alt="" loading="lazy" src={imageCandidateUrl(bookId, heroId, c.name, c.sha256)} />
+                      </button>
+                    : c.status === 'pending'
+                      ? <div class="hero-outfit__img hero-img-cand__img--empty"><CreatingDots /></div>
+                      : <div class="hero-outfit__img hero-img-cand__img--empty">{t(imageCandidateLine(c).key)}</div>}
                   <span class={`hero-ref__state hero-ref__state--${c.verdict ?? c.status ?? 'ready'}`}>{line(c)}</span>
                   {c.status === 'ready' && !hasWaist(c) && <span class="hero-field__hint">{t('hero_outfit_no_waist')}</span>}
                   <div class="hero-ref__actions">
@@ -254,6 +272,8 @@ export function OutfitBlock({ bookId, heroId, heroRev, lookId, refs, error, relo
           {series && <p class="hero-field__hint">{tf('hero_img_series', series.in_window ?? 0, series.per_day ?? 2)}</p>}
         </>
       )}
+
+      <HeroZoomDialog state={zoom} />
 
       {askClothes && (
         <Modal title={t('hero_outfit_clothes_confirm_title')} onClose={() => setAskClothes(false)}

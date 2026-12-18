@@ -847,6 +847,8 @@ export interface LayerConfigResponse {
   analysis_parallelism?: number | null;
   /** IMAGE_REFERENCES.md §2; absent on a server before stage 2. */
   image_profile?: 'passport' | 'reference';
+  /** Actual path reason: null | 'no_reference_worker' (IMAGE_REFERENCES.md §8.1). */
+  image_path_reason?: string | null;
   image_reference_mode?: 'quality' | 'draft';
 }
 
@@ -862,6 +864,7 @@ export interface LayerConfigUpdate {
   analysis_mode?: 'sequential' | 'parallel' | null;
   analysis_parallelism?: number | null;
   image_profile?: 'passport' | 'reference';
+  image_path_reason?: string | null;
   image_reference_mode?: 'quality' | 'draft';
 }
 

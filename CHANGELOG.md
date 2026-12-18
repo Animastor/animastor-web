@@ -3,6 +3,22 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-18 — экраны автоматических референсов и карточка героя (ветка `feat/image-refs-auto-ui`)
+
+- Нормативно — `animastor-docs` `architecture/IMAGE_REFERENCES.md` §2, §5.4, §8.1, `05-frontend/HERO_CARD.md` §6, `VBOOK_V5_API.md` §4.6, §5.
+- Настройки слоя «Изображение»: выбора «По описанию / По референсам» нет, остался режим «Качество / Черновик»; `PUT layer-config`
+  шлёт только `image_reference_mode`, `affected` — только с режимом. Строка «Картинки рисуются по референсам героев» / «Картинки
+  рисуются по описанию: нет подходящего GPU-сервера» в настройках и Генераторе.
+- Генератор: «По тексту: имя — причина» для всех `image_refs_text`. Карусель: `no_reference` — без приглушения, «без референса»,
+  не «Устарело»; подсказка «Нарисован по описанию героя, без референса». Ручная серия — 409 `no_reference_worker`: «Нет подходящего
+  GPU-сервера для референсов. Кадры рисуются по описанию.». Общая фикстура `imageProfile.fixture.json`.
+- Дополнение владельца 6–8: портрет, кандидаты портрета, реф одежды и его кандидаты в карточке героя открывают окно просмотра
+  (крестик, клик вне, Esc; готовый `ZoomDialog` карусели); пустой кандидат — «Создаётся» и три плавно растущие точки, при
+  `prefers-reduced-motion` без анимации; иконка Генератора пульсирует золотым во время серии из карточки — `trackHeroSeries`
+  запоминает `command_id` и опрашивает `GET /generate/progress` до конца (backend не менялся).
+- Тесты: `ImageProfileCard`, `imageRefs`, `GeneratePage.commands`, `EditPage.imageStates`, `HeroOutfit` (зум, заглушка),
+  `generateStore.heroSeries`; vitest 1071/0, `tsc --noEmit` OK.
+
 ## 2026-12-17 — профиль картинок книги и «Одежда» облика (ветка `feat/image-profile-ui`)
 
 - Нормативно — `animastor-docs` `05-frontend/HERO_CARD.md` §6, `architecture/IMAGE_REFERENCES.md` §2.3, §6.4, §7.1.

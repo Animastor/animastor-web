@@ -7,7 +7,7 @@ import { WorkerRow } from '../../pages/GeneratePage';
 import { bookId, fetchGenProgressPanel, genProgress } from '../../state/generateStore';
 import type { TaskRow } from '../../state/generateStore';
 import { apiError, imageProfileFixture as fx } from '../heroes/outfitFixtures';
-import { imageRefsPreparingNames, imageRefSkippedCount } from './generateApi';
+import { imageRefsPreparingNames, imageRefsTextLine, imageRefSkippedCount } from './generateApi';
 import type { GenCommand } from './generateApi';
 import { startRefusalText } from './startRefusal';
 
@@ -34,6 +34,22 @@ describe('image references in the progress', () => {
   it('counts the skipped scenes once', () => {
     expect(imageRefSkippedCount(cmd({ skipped: fx.progress.skipped }))).toBe(fx.progress.skipped_count);
     expect(imageRefSkippedCount(cmd({}))).toBe(0);
+  });
+  it('heroes drawn from the text: each reason in ru and en', () => {
+    const id = { image_refs_text: fx.progress.image_refs_text };
+    expect(imageRefsTextLine(cmd(id))).toBe(fx.progress.image_refs_text_ru);
+    document.documentElement.setAttribute('lang', 'en');
+    expect(imageRefsTextLine(cmd(id))).toBe(fx.progress.image_refs_text_en);
+    document.documentElement.setAttribute('lang', 'ru');
+    expect(imageRefsTextLine(cmd({}))).toBeNull();
+    expect(imageRefsTextLine(null)).toBeNull();
+  });
+  it('the images row shows «По тексту: Светлана — одежда не описана», the video row does not', () => {
+    genProgress.value = { book_id: 'b1', active: true, totals: {} as GenCommand['totals'], commands: [cmd({ image_refs_text: fx.progress.image_refs_text })] };
+    expect(show('image')).toContain(fx.progress.image_refs_text_ru);
+    expect(show('image')).toContain('Светлана — одежда не описана');
+    cleanup();
+    expect(show('video')).not.toContain('По тексту');
   });
   it('the images row says «Готовим референсы: …», the video row of the same command does not', () => {
     genProgress.value = { book_id: 'b1', active: true, totals: {} as GenCommand['totals'], commands: [cmd({ image_refs_preparing: fx.progress.image_refs_preparing, skipped: fx.progress.skipped })] };

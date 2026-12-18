@@ -37,6 +37,7 @@ function refCodeKey(e: ApiError, about: RefAbout): StrKey | null {
   if (e.status !== 409) return null;
   const body = e.body as { error?: string; code?: string } | undefined;
   const code = body?.error ?? body?.code ?? e.code;
+  if (code === 'no_reference_worker') return 'hero_err_no_reference_worker';
   if (code === 'image_reference_portrait_required') return 'hero_err_outfit_portrait_required';
   if (code === 'candidate_without_waist') return 'hero_err_outfit_without_waist';
   if (about === 'outfit') {

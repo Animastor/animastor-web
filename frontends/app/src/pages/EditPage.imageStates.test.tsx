@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 
-type Unit = { state: string; version: string | null };
+type Unit = { state: string; version: string | null; reason?: string };
 const h = vi.hoisted(() => ({
   desktop: false, book: null as unknown, gets: [] as string[], writes: [] as string[], prepared: [] as Array<(p: unknown) => void>,
   states: {} as Record<string, unknown>, fail: null as unknown, hold: null as Promise<void> | null,
@@ -46,6 +46,7 @@ import { activateDraft, clearDraft } from '../features/editor/draftStore';
 import { resetEditorPlace } from '../features/editor/editorPlace';
 import { tapeBook } from '../features/editor/tapeFixture';
 import { clearPosition, navigateTo } from '../state/positionStore';
+import { imageProfileFixture as fx } from '../features/heroes/outfitFixtures';
 import { emitExternal, emitLocal } from '../state/resourceInvalidations';
 
 const HINT = 'Данные кадра изменились — перегенерируйте';
@@ -90,6 +91,35 @@ describe('the state of a picture in the carousel', () => {
     expect(img(c, 'next').className).not.toContain('tape-image--stale');
     expect(plate(c, 'next')).toBeNull();
     expect(h.writes.filter((w) => !w.endsWith('/snapshot'))).toEqual([]); // nothing is generated
+  });
+
+  it('no_reference: a usual picture with «без референса», not «Устарело» and not dimmed (ru/en)', async () => {
+    h.states = structuredClone(fx.image_states);
+    let c = await open();
+    expect(img(c, 'current').className).not.toContain('tape-image--stale');
+    expect(img(c, 'current').title).toBe('Нарисован по описанию героя, без референса');
+    expect(plate(c, 'current')).toBe('Модуль 1 · без референса');
+    expect(plate(c, 'next')).toBe('Устарело'); // a stale neighbour keeps its own plate
+    expect(card(c, 'next').querySelector('.edit-unit-card__label')!.className).toContain('--stale');
+    fireEvent.click(card(c, 'current'));
+    expect(c.querySelector('.zoom__label')!.textContent).toBe('Модуль 1 · без референса');
+    document.documentElement.setAttribute('lang', 'en');
+    cleanup();
+    c = await open();
+    expect(plate(c, 'current')).toBe('Unit 1 · no reference');
+    expect(plate(c, 'next')).toBe('Outdated');
+  });
+
+  it('no_reference on desktop: the stage and the rail mark it without dimming', async () => {
+    h.desktop = true;
+    h.states = structuredClone(fx.image_states);
+    const c = await open();
+    expect(c.querySelector('.edit-stage__img')!.className).not.toContain('tape-image--stale');
+    expect(c.querySelector('.edit-stage__no-ref')!.textContent).toBe('Модуль 1 · без референса');
+    expect(c.querySelector<HTMLElement>('.edit-stage__zoom')!.title).toBe('Нарисован по описанию героя, без референса');
+    const thumbs = [...c.querySelectorAll<HTMLElement>('.edit-stage__thumb')];
+    const of = (label: string) => thumbs.find((el) => el.getAttribute('aria-label') === label)!;
+    expect(of('Модуль 1 · без референса').querySelector('.edit-stage__thumb-no-ref')!.textContent).toBe('без референса');
   });
 
   it('pending and missing: the picture is asked for as before, no plate; «Не сгенерировано» when there is none', async () => {

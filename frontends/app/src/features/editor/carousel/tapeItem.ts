@@ -11,10 +11,12 @@ export function unitId(u: BookUnit, index: number): string {
 }
 
 /** The caption of a tape element: a page — its server label, a unit — «Модуль N»;
- *  with an outdated picture — «Модуль N · устарело». */
-export function tapeItemLabel(item: TapeItem, stale = false): string {
+ *  with an outdated picture — «Модуль N · устарело»; a picture drawn from the text
+ *  for want of a node — «Модуль N · без референса». */
+export function tapeItemLabel(item: TapeItem, stale = false, noReference = false): string {
   const label = item.kind === 'page' ? item.label : `${t('navigate_unit')} ${item.unitIndex + 1}`;
-  return stale ? tf('image_stale_label', label) : label;
+  if (stale) return tf('image_stale_label', label);
+  return noReference ? tf('image_no_reference_label', label) : label;
 }
 
 /** The picture of a tape element. A page has one file and one route — the

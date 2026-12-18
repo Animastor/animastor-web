@@ -33,6 +33,7 @@ import {
 } from './heroModel';
 import type { BehaviourGlobals, Hero, HeroDraft, HeroIssue, HeroRule, LookChapter, ReferenceStatus } from './heroModel';
 import { HeroLooks } from './HeroLooks';
+import { HeroZoomDialog, useHeroImageZoom } from './HeroImageBits';
 import type { Act } from './HeroOutfit';
 import { ConflictNote, issueProps } from '../editor/DraftControls';
 import { fieldsToHero, heroToFields, targets } from '../editor/draftFields';
@@ -59,16 +60,18 @@ export const CANDIDATES_POLL_MS = 3000;
 // re-exported here for the panel and the tests).
 export { dirtyNotice, isUnavailable, errorText } from './heroApi';
 
-export function Portrait({ bookId, hero, size }: { bookId: string; hero: Hero; size: 'grid' | 'card' }): JSX.Element {
+export function Portrait({ bookId, hero, size, onZoom }: { bookId: string; hero: Hero; size: 'grid' | 'card'; onZoom?: (url: string, label: string) => void }): JSX.Element {
   const index = portraitIndex(hero);
   const ref = index >= 0 ? hero.image_refs?.[index] : null;
   const [failed, setFailed] = useState(false);
   const url = ref && ref.state !== 'missing' ? imageRefUrl(bookId, hero.id, index, ref.sha256) : null;
   useEffect(() => { setFailed(false); }, [url]);
+  const zoom = onZoom && url ? () => onZoom(url, t('hero_img_ref')) : undefined;
   return (
     <div class={`hero-portrait hero-portrait--${size} hero-portrait--${heroKind(hero)}`}>
       {url && !failed
-        ? <img class={'hero-portrait__img' + (ref?.state === 'outdated' ? ' hero-ref-stale' : '')} src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
+        ? <img class={'hero-portrait__img' + (ref?.state === 'outdated' ? ' hero-ref-stale' : '') + (zoom ? ' hero-zoomable' : '')} src={url} alt="" loading="lazy" onError={() => setFailed(true)}
+            {...(zoom ? { role: 'button', tabindex: 0, onClick: zoom, onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(); } } } : {})} />
         : <span class="hero-portrait__mono" aria-hidden="true">{isNarrator(hero) ? <IconVolumeUp width={size === 'card' ? 44 : 30} height={size === 'card' ? 44 : 30} /> : heroMonogram(hero)}</span>}
     </div>
   );
@@ -132,6 +135,7 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showInstruct, setShowInstruct] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const zoom = useHeroImageZoom();
 
   const unsaved = countTargets((key) => key === target);
   const draftErrors = unsaved > 0 ? validateDraft(hero, draft) : [];
@@ -198,7 +202,7 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
       <div class="hero-sheet__layout">
         {/* ── Left column: who this is ── */}
         <div class="hero-sheet__identity">
-          <Portrait bookId={bookId} hero={hero} size="card" />
+          <Portrait bookId={bookId} hero={hero} size="card" onZoom={zoom.openZoom} />
           <div class="hero-sheet__name">{title}</div>
           <div class="hero-sheet__chips">
             <span class={`hero-chip hero-chip--${kind}`}>{t(KIND_KEYS[kind])}</span>
@@ -276,6 +280,8 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
           )}
         </div>
       </div>
+
+      <HeroZoomDialog state={zoom} />
 
       {confirmDelete && (
         <Modal title={t('hero_delete_title')} onClose={() => { if (!busy) setConfirmDelete(false); }}

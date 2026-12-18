@@ -40,12 +40,15 @@ export function CarouselCard({ kind, bid, bld, item, image, ratio = null, onClic
             src={tapeImageUrl(bid, bld, item, 'preview', image.version)}
             imgClass="edit-unit-card__img"
             stale={image.stale}
+            noReference={image.noReference}
             missing={<CardMissing icon={icon} item={item} />}
             onRatio={onRatio}
           >
-            {(kind === 'current' || image.stale) && (
+            {(kind === 'current' || image.stale || image.noReference) && (
               <span class={'edit-unit-card__label' + (image.stale ? ' edit-unit-card__label--stale' : '')}>
-                {kind === 'current' ? tapeItemLabel(item, image.stale) : t('image_stale')}
+                {kind === 'current'
+                  ? tapeItemLabel(item, image.stale, image.noReference)
+                  : image.stale ? t('image_stale') : t('image_no_reference')}
               </span>
             )}
           </TapeImage>

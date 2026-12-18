@@ -26,6 +26,9 @@ import {
   seriesExhausted, validateNewLookId, lookChapterLabel, lookSceneLabel,
 } from './heroModel';
 import { MarksNote, OutfitBlock, useLookImageRefs } from './HeroOutfit';
+import { CreatingDots, HeroZoomDialog, useHeroImageZoom } from './HeroImageBits';
+import { trackHeroSeries } from '../../state/generateStore';
+import type { UserClick } from './heroApi';
 import type { Act } from './HeroOutfit';
 import type { Hero, HeroLook, ImageCandidate, ImageCandidatesResponse, LookChapter, LookDraft, LookField, LookPlace } from './heroModel';
 
@@ -378,6 +381,7 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
   const [reads, setReads] = useState(0);
   const [overrideCand, setOverrideCand] = useState<ImageCandidate | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const zoom = useHeroImageZoom();
 
   const load = useCallback(async () => {
     try {
@@ -423,6 +427,11 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
   const overridden = pinnedCand?.verification_override === true;
 
   const after = (fn: () => Promise<unknown>) => { void act(fn).then((ok) => { if (ok) void load(); }); };
+  const startSeries = (action: UserClick) => after(async () => {
+    const res = await createImageCandidates(bookId, heroId, lookId, action);
+    trackHeroSeries((res as { command_id?: string } | null)?.command_id);
+    return res;
+  });
 
   return (
     <div class="hero-img-cands" data-testid="image-candidates" data-look={lookId}>
@@ -444,7 +453,10 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
             <div class="hero-ref__pinned">
               {broken
                 ? <p class="hero-sheet__warn">{t(state === 'mismatch' ? 'hero_img_mismatch_hint' : 'hero_img_missing_hint')}</p>
-                : <img class={'hero-img-cands__pinned' + (state === 'outdated' ? ' hero-ref-stale' : '')} alt="" loading="lazy" src={lookImageUrl(bookId, heroId, lookId, ref.sha256)} />}
+                : <button type="button" class="hero-zoom-btn" aria-label={t('hero_img_ref')}
+                    onClick={() => zoom.openZoom(lookImageUrl(bookId, heroId, lookId, ref.sha256), t('hero_img_ref'))}>
+                    <img class={'hero-img-cands__pinned' + (state === 'outdated' ? ' hero-ref-stale' : '')} alt="" loading="lazy" src={lookImageUrl(bookId, heroId, lookId, ref.sha256)} />
+                  </button>}
               {pinnedCand && (
                 <span class={`hero-ref__state hero-ref__state--${pinnedCand.verdict ?? 'ready'}`} data-testid="hero-img-pinned-verdict">
                   {[pinnedCand.candidate_id, imageCandidateText(pinnedCand)].filter(Boolean).join(' · ')}
@@ -480,8 +492,13 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
             return (
               <div class="hero-img-cand" key={c.name} data-candidate={c.name}>
                 {c.status === 'ready'
-                  ? <img class="hero-img-cand__img" alt="" loading="lazy" src={imageCandidateUrl(bookId, heroId, c.name, c.sha256)} />
-                  : <div class="hero-img-cand__img hero-img-cand__img--empty">{t(line.key)}</div>}
+                  ? <button type="button" class="hero-zoom-btn" aria-label={c.candidate_id || t('hero_img_candidates_title')}
+                      onClick={() => zoom.openZoom(imageCandidateUrl(bookId, heroId, c.name, c.sha256), c.candidate_id || t('hero_img_candidates_title'))}>
+                      <img class="hero-img-cand__img" alt="" loading="lazy" src={imageCandidateUrl(bookId, heroId, c.name, c.sha256)} />
+                    </button>
+                  : c.status === 'pending'
+                    ? <div class="hero-img-cand__img hero-img-cand__img--empty"><CreatingDots /></div>
+                    : <div class="hero-img-cand__img hero-img-cand__img--empty">{t(line.key)}</div>}
                 <div class="hero-img-cand__main">
                   <span class={`hero-ref__state hero-ref__state--${c.verdict ?? c.status ?? 'ready'}`}>
                     {[c.candidate_id, imageCandidateText(c)].filter(Boolean).join(' · ')}
@@ -521,7 +538,7 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
                 disabled={busy || pending}
                 onClick={(e) => {
                   const action = userClick(e, 'hero_card.image_design');
-                  after(() => createImageCandidates(bookId, heroId, lookId, action));
+                  startSeries(action);
                 }}>
                 <IconSparkle width={14} height={14} /> {t(ref && !broken ? 'hero_stale_regenerate' : 'hero_img_create')}
               </button>
@@ -548,6 +565,8 @@ function ImageCandidatesBlock({ bookId, heroId, heroRev, lookId, usesBaseLook, h
           {series && <p class="hero-field__hint">{tf('hero_img_series', series.in_window ?? 0, series.per_day ?? 2)}</p>}
         </>
       )}
+
+      <HeroZoomDialog state={zoom} />
 
       {overrideCand && (
         <Modal title={t('hero_err_image_override')} onClose={() => { if (!busy) setOverrideCand(null); }}
