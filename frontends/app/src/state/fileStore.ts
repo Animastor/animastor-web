@@ -48,6 +48,7 @@
 import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
 import { getJson, postJson, postMultipart } from '../api/client';
+import { noteUserAction } from './loginPromptGate';
 import { t } from '../app/i18n';
 import type {
   AssetsStateResponse, BookStatus, ImportResponse, RecentBooksResponse,
@@ -211,6 +212,7 @@ export async function importBookFromFile(file: File): Promise<void> {
   const { playbackPrepared, session } = seams();
   beginBookTransition();
   try {
+    noteUserAction(); // explicit: import needs an account
     const res = await postMultipart<ImportResponse>('/book/import', file, 'file', file.name);
     const bId = res.book_id;
     session.loadBook(bId, res.build_id ?? '');
@@ -381,6 +383,7 @@ export async function createBlankBook(): Promise<string | null> {
   const { session } = seams();
   beginBookTransition();
   try {
+    noteUserAction(); // explicit: a new book needs an account
     const res = await postJson<{ book_id: string }>('/book/blank', { language: resolveLanguage() });
     const bId = res.book_id;
     session.loadBook(bId, '');

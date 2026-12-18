@@ -29,11 +29,30 @@ export function setLoginRequiredHandler(fn: ((path: string) => void) | null): vo
   loginRequiredHandler = fn;
 }
 /** Pure — exported for tests. */
-export function isLoginRequired(path: string, status: number): boolean {
-  return status === 401 && !path.startsWith('/auth/');
+export function isLoginRequired(path: string, status: number, method = 'GET'): boolean {
+  return status === 401 && !path.startsWith('/auth/') && !isBackgroundRequest(method, path);
 }
-function notifyLoginRequired(path: string, status: number): void {
-  if (isLoginRequired(path, status) && loginRequiredHandler) {
+
+// Reads the app makes by itself (AUTH_IMPLEMENTATION.md §4 «Приглашение ко входу»;
+// Android LoginRequiredInterceptor.BACKGROUND_GET, 0.8.12): the editor following
+// the book and the Generator polls. Their 401 never opens the sign-in window —
+// the Generator pauses its poll instead (state/pollLoginPause.ts). `:id` may be
+// empty; the query string is ignored. A write to the same path still prompts.
+const BACKGROUND_GET: readonly RegExp[] = [
+  /^\/book\/[^/]*\/(?:events|version|image-states)$/,
+  /^\/book\/[^/]*\/generate\/(?:progress|stream)$/,
+  /^\/book\/[^/]*\/(?:progress-stream|agent-status|status|assets-state|layer-config)$/,
+];
+
+/** Pure: a GET nobody asked for — its 401 must not open the sign-in window. */
+export function isBackgroundRequest(method: string, path: string): boolean {
+  if (method.toUpperCase() !== 'GET') return false;
+  const p = path.split('?')[0];
+  return BACKGROUND_GET.some((re) => re.test(p));
+}
+
+function notifyLoginRequired(path: string, status: number, method = 'GET'): void {
+  if (isLoginRequired(path, status, method) && loginRequiredHandler) {
     try { loginRequiredHandler(path); } catch { /* UI hook must never break a request */ }
   }
 }
@@ -166,7 +185,7 @@ async function requestInner<T>(
       if ((body as any)?.error === 'unsupported_vbook_version') {
         msg = tf('vbook_unsupported_body', String((body as any)?.vbook_version ?? '?'), Number((body as any)?.supported ?? 4));
       }
-      if (!quiet) notifyLoginRequired(path, res.status);
+      if (!quiet) notifyLoginRequired(path, res.status, init.method ?? 'GET');
       throw new ApiError(msg, res.status, errorBodyCode(body), body);
     }
     if (res.status === 204) { observe(204, true, undefined); return undefined as T; }
@@ -286,7 +305,7 @@ export async function getBlob(path: string, signal?: AbortSignal, onProgress?: (
   try {
     const res = await fetch(API_BASE + path, { headers: { 'Accept': 'application/octet-stream' }, signal: s });
     if (!res.ok) {
-      notifyLoginRequired(path, res.status);
+      notifyLoginRequired(path, res.status, 'GET');
       throw new ApiError(res.statusText, res.status);
     }
     if (!res.body) return res.blob();
@@ -381,7 +400,7 @@ export async function postChatStream(path: string, body: unknown, handlers: Chat
       msg = (j as any)?.error || (j as any)?.message || msg;
       code = (j as any)?.code;
     } catch { /* ignore */ }
-    notifyLoginRequired(path, res.status);
+    notifyLoginRequired(path, res.status, 'POST');
     throw new ApiError(msg, res.status, code);
   }
   const reader = res.body.getReader();
@@ -432,7 +451,7 @@ export async function* sse(path: string, signal?: AbortSignal, quiet = false): A
     signal
   });
   if (!res.ok || !res.body) {
-    if (!quiet) notifyLoginRequired(path, res.status);
+    if (!quiet) notifyLoginRequired(path, res.status, 'GET');
     throw new ApiError(res.statusText, res.status);
   }
   const reader = res.body.getReader();

@@ -24,6 +24,7 @@
 // (main.tsx imports this module before calling restoreBookSession).
 
 import { getBlob } from '../api/client';
+import { noteUserAction } from '../state/loginPromptGate';
 import { t, tf } from './i18n';
 import { navigate } from './router';
 import { toast } from '../lib/ui';
@@ -104,7 +105,8 @@ export const filePorts: FilePorts = {
     setExporting, setExportProgress,
   },
   http: {
-    getBlob: (path, onProgress) => getBlob(path, undefined, onProgress),
+    // Export / download — an explicit action: a 401 opens sign-in even after «не сейчас».
+    getBlob: (path, onProgress) => { noteUserAction(); return getBlob(path, undefined, onProgress); },
   },
   i18n: { t, tf },
   toast: { toast },

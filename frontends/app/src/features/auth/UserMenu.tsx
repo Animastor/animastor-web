@@ -6,7 +6,7 @@
 import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../app/i18n';
-import { authMe, authLoading, authError, fetchMe, login, register, logout, loginPrompt, claimLoginPrompt } from '../../state/authStore';
+import { authMe, authLoading, authError, fetchMe, login, register, logout, loginPrompt, claimLoginPrompt, dismissedWithoutLogin, noteUserAction } from '../../state/authStore';
 import { openMyBooks } from '../../app/router';
 
 // Simple person SVG (concept §19: user-circle, NOT a group icon).
@@ -137,7 +137,8 @@ export function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         title={me.authenticated && me.user ? me.user.username : t('auth_anonymous')}
-        onClick={() => setOpen((v) => !v)}
+        // Explicit: the account button always opens (and ends «не сейчас»).
+        onClick={() => { noteUserAction(); setOpen((v) => !v); }}
       >
         <IconUser />
       </button>
@@ -177,7 +178,9 @@ export function UserMenu() {
       {dialogMode !== null && (
         <AuthDialog
           mode={dialogMode}
-          onClose={() => setDialogMode(null)}
+          // Отмена / Esc / a click outside without signing in → «не сейчас»
+          // (dismissedWithoutLogin is a no-op after a successful sign-in).
+          onClose={() => { dismissedWithoutLogin(); setDialogMode(null); }}
           onModeChange={(m) => setDialogMode(m)}
         />
       )}

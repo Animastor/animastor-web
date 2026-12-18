@@ -3,6 +3,21 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-18 — окно входа: «не сейчас» и фоновые GET (ветка `fix/auth-login-prompt`, паритет с Android 0.8.12)
+
+- Нормативно — `animastor-docs` `architecture/AUTH_IMPLEMENTATION.md` §4 «Приглашение ко входу», `architecture/ANDROID_WEB_PARITY.md`.
+- `api/client.ts`: `isLoginRequired(path, status, method = 'GET')` + `isBackgroundRequest` — GET `book/:id/{events,version,
+  image-states}`, `generate/{progress,stream}`, `progress-stream`, `agent-status`, `status`, `assets-state`, `layer-config`
+  (`:id` может быть пустым, query не учитывается) вход не зовут; POST/PUT/PATCH/DELETE по тем же путям — зовут. Метод передаётся
+  из `request` (все JSON-методы, multipart), `getBlob`, `postChatStream`, `sse`.
+- «Отмена» = «не сейчас» (`state/loginPromptGate.ts`, `authStore.dismissedWithoutLogin` / `noteUserAction`): закрытие окна без
+  входа (кнопка, Esc, клик мимо) глушит автоматические приглашения до явного действия — кнопка аккаунта (открывает всегда),
+  `/generate`, VBook, импорт, экспорт/скачивание, новая книга, переключение раздела — или до входа/регистрации.
+- Генератор: 401 опроса (`generate/progress`, `layer-config`, `assets-state`, восстановление) → пауза без запросов до смены
+  пользователя (`state/pollLoginPause.ts`), на месте сводки — `gen_login_required` (ru/en, текст как в Android).
+- Тесты: `client.login-required.test.ts`, `state/authStore.autoPrompt.test.ts`; vitest 1100/1100 (70 файлов), `tsc --noEmit` OK.
+  Пакеты `@animastor/*` не менялись.
+
 ## 2026-12-18 — «Проверьте ступни» у рефа A (ветка `feat/hero-check-feet`)
 
 - Нормативно — `animastor-docs` `05-frontend/HERO_CARD.md` §6, `architecture/ANDROID_WEB_PARITY.md`.
