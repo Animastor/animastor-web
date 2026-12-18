@@ -70,6 +70,7 @@ vi.mock('../api/client', () => ({
       return { vbook: 0, active_vbook: 0, audio: 1, image: 1, video: 0, active_audio: 0, active_image: 0, active_video: 0 };
     }
     if (url.endsWith('/generate/progress')) return aggregateOf(panelTasks);
+    if (url.endsWith('/layer-config')) return imageProfileFixture.layer_config.new_passport;
     if (url.includes('/assets-state')) return {};
     if (url.startsWith('/book/')) {
       return {
@@ -106,6 +107,7 @@ import * as client from '../api/client';
 import { GeneratePage, SCOPE_DIALOG_ARM_MS, STOPPED_ROW_ARM_MS } from './GeneratePage';
 import { bookId, startGeneration, emitPlaybackPrepared, dismissedTaskIds } from '../state/generateStore';
 import { navigateTo } from '../state/positionStore';
+import { imageProfileFixture } from '../features/heroes/outfitFixtures';
 
 const postJson = client.postJson as unknown as ReturnType<typeof vi.fn>;
 
@@ -139,6 +141,25 @@ async function chooseAndStart(radioLabel: string, button = 'Generate missing'): 
   fireEvent.click(screen.getByText(button));
   await flush(50);
 }
+
+describe('Generator: the book image path line', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    panelTasks = [];
+    bookId.value = BOOK;
+    navigateTo({ chapterId: CH, sceneId: SC, unitId: null, chunkId: null, unitIndex: 0 });
+  });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+  it('shows «Путь книги: по тексту: нет ноды с Edit-2511» on the images section (ru/en)', async () => {
+    document.documentElement.setAttribute('lang', 'ru');
+    await mountGenerator();
+    expect(document.querySelector('[data-testid="image-path"]')?.textContent).toBe(imageProfileFixture.path_lines.text_no_worker.ru);
+    cleanup();
+    document.documentElement.setAttribute('lang', 'en');
+    await mountGenerator();
+    expect(document.querySelector('[data-testid="image-path"]')?.textContent).toBe(imageProfileFixture.path_lines.text_no_worker.en);
+  });
+});
 
 describe('Generator sends a GPU command only on an explicit click', () => {
   beforeEach(() => {

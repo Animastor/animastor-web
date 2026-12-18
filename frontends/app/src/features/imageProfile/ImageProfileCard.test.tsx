@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-// «Картинки этой книги»: the choice is saved only after the count and a confirmation
-// (IMAGE_REFERENCES.md §2.3). On the wire; the answers are the shared fixture.
+// «Картинки этой книги»: the path is automatic, only «Качество / Черновик» is chosen
+// and saved after the count and a confirmation (IMAGE_REFERENCES.md §2, §8.1).
+// On the wire; the answers are the shared fixture.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { SettingsPage } from '../../pages/SettingsPage';
@@ -20,7 +21,7 @@ beforeEach(() => {
   answers = {
     'GET /book/b1/layer-config': { body: fx.layer_config.new_passport },
     'GET /book/b1/image-profile/affected': { body: fx.profile_affected.some },
-    'PUT /book/b1/layer-config': { body: fx.layer_config.new_reference },
+    'PUT /book/b1/layer-config': { body: fx.layer_config.new_draft },
   };
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const path = String(url).replace(/^.*\/api\/v1/, '');
@@ -33,7 +34,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); bookId.value = ''; workerType.value = 'audio'; });
 
 const byId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const choice = (v: string) => document.querySelector<HTMLButtonElement>(`[data-testid="image-profile"] button[data-value="${v}"]`)!;
+const choice = (v: string) => document.querySelector<HTMLButtonElement>(`[data-testid="image-profile"] button[data-value="${v}"]`);
 const writes = () => calls.filter((c) => c.method !== 'GET');
 async function open() {
   render(<SettingsPage section="worker" />);
@@ -41,49 +42,73 @@ async function open() {
 }
 
 describe('image profile of the book', () => {
-  it('shows the count before saving, saves after «Сменить», starts no generation', async () => {
+  it('no path choice: only «Качество / Черновик», the path line says by text without a node', async () => {
     await open();
-    expect(choice('passport').getAttribute('aria-pressed')).toBe('true');
-    expect(choice('quality')).toBeNull(); // the mode belongs to «По референсам»
-    fireEvent.click(choice('reference'));
+    expect(choice('passport')).toBeNull();
+    expect(choice('reference')).toBeNull();
+    expect(choice('quality')!.getAttribute('aria-pressed')).toBe('true');
+    expect(byId('image-path')!.textContent).toBe(fx.path_lines.text_no_worker.ru);
+    document.documentElement.setAttribute('lang', 'en');
+    cleanup();
+    await open();
+    expect(byId('image-path')!.textContent).toBe(fx.path_lines.text_no_worker.en);
+  });
+
+  it('a book with the node: the path line says by references (ru/en), the mode is shown', async () => {
+    answers['GET /book/b1/layer-config'] = { body: fx.layer_config.new_reference };
+    await open();
+    expect(byId('image-path')!.textContent).toBe(fx.path_lines.reference.ru);
+    expect(choice('quality')!.getAttribute('aria-pressed')).toBe('true');
+    document.documentElement.setAttribute('lang', 'en');
+    cleanup();
+    await open();
+    expect(byId('image-path')!.textContent).toBe(fx.path_lines.reference.en);
+  });
+
+  it('shows the count before saving, saves only the mode after «Сменить», starts no generation', async () => {
+    answers['GET /book/b1/layer-config'] = { body: fx.layer_config.new_reference };
+    await open();
+    fireEvent.click(choice('draft')!);
     await waitFor(() => expect(byId('image-profile-affected')).not.toBeNull());
-    expect(calls.map((c) => c.path)).toContain('/book/b1/image-profile/affected?image_profile=reference&image_reference_mode=quality');
+    expect(calls.map((c) => c.path)).toContain('/book/b1/image-profile/affected?image_reference_mode=draft');
     expect(byId('image-profile-affected')!.textContent).toContain('Устареет картинок: 5');
     expect(byId('image-profile-affected')!.textContent).toContain('Устареет видео сцен: 2');
     expect(writes()).toEqual([]);
     fireEvent.click(byId('image-profile-apply')!);
     await waitFor(() => expect(byId('image-profile-saved')).not.toBeNull());
-    expect(writes()).toEqual([{ method: 'PUT', path: '/book/b1/layer-config', body: { image_profile: 'reference', image_reference_mode: 'quality' } }]);
-    expect(choice('reference').getAttribute('aria-pressed')).toBe('true');
+    expect(writes()).toEqual([{ method: 'PUT', path: '/book/b1/layer-config', body: { image_reference_mode: 'draft' } }]);
+    expect(choice('draft')!.getAttribute('aria-pressed')).toBe('true');
     expect(byId('image-profile-saved')!.textContent).toContain('Устарело картинок: 5');
   });
 
-  it('cancel saves nothing and keeps the choice', async () => {
+  it('cancel saves nothing and keeps the mode', async () => {
     await open();
-    fireEvent.click(choice('reference'));
+    fireEvent.click(choice('draft')!);
     await waitFor(() => expect(byId('image-profile-affected')).not.toBeNull());
     fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('.modal button')].find((b) => b.textContent === 'Отмена')!);
     expect(document.querySelector('.modal')).toBeNull();
-    expect(choice('passport').getAttribute('aria-pressed')).toBe('true');
+    expect(choice('quality')!.getAttribute('aria-pressed')).toBe('true');
     expect(writes()).toEqual([]);
   });
 
-  it('the mode «Черновик» goes the same way', async () => {
-    answers['GET /book/b1/layer-config'] = { body: fx.layer_config.new_reference };
+  it('the mode «Черновик» goes back to «Качество» the same way', async () => {
+    answers['GET /book/b1/layer-config'] = { body: fx.layer_config.new_draft };
+    answers['PUT /book/b1/layer-config'] = { body: fx.layer_config.new_reference };
     await open();
-    expect(choice('quality').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(choice('draft'));
+    expect(choice('draft')!.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(choice('quality')!);
     await waitFor(() => expect(byId('image-profile-affected')).not.toBeNull());
-    expect(writes()).toEqual([]);
     fireEvent.click(byId('image-profile-apply')!);
-    await waitFor(() => expect(writes()).toHaveLength(1));
-    expect(writes()[0].body).toEqual({ image_profile: 'reference', image_reference_mode: 'draft' });
+    await waitFor(() => expect(byId('image-profile-saved')).not.toBeNull());
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0].body).toEqual({ image_reference_mode: 'quality' });
+    expect(choice('quality')!.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('nothing goes out of date → it says so and still asks', async () => {
     answers['GET /book/b1/image-profile/affected'] = { body: fx.profile_affected.none };
     await open();
-    fireEvent.click(choice('reference'));
+    fireEvent.click(choice('draft')!);
     await waitFor(() => expect(byId('image-profile-affected')?.textContent).toContain('Готовые картинки не устареют.'));
     expect(writes()).toEqual([]);
   });
@@ -94,18 +119,18 @@ describe('image profile of the book', () => {
       document.documentElement.setAttribute('lang', lang);
       answers['PUT /book/b1/layer-config'] = { status: busy.status, body: busy.body };
       await open();
-      fireEvent.click(choice('reference'));
+      fireEvent.click(choice('draft')!);
       await waitFor(() => expect(byId('image-profile-affected')).not.toBeNull());
       fireEvent.click(byId('image-profile-apply')!);
       await waitFor(() => expect(document.querySelector('.modal [role="alert"]')?.textContent).toBe(busy[lang]));
-      expect(choice('passport').getAttribute('aria-pressed')).toBe('true');
+      expect(choice('quality')!.getAttribute('aria-pressed')).toBe('true');
     });
   }
 
   it('without the count nothing can be saved', async () => {
     answers['GET /book/b1/image-profile/affected'] = { status: 503, body: { error: 'orch_v2_disabled', code: 'orch_v2_disabled', message: 'off' } };
     await open();
-    fireEvent.click(choice('reference'));
+    fireEvent.click(choice('draft')!);
     await waitFor(() => expect(document.querySelector('.modal [role="alert"]')).not.toBeNull());
     expect((byId('image-profile-apply') as HTMLButtonElement).disabled).toBe(true);
   });

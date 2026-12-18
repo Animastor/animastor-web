@@ -1,15 +1,16 @@
-// «Картинки этой книги» in the layer settings (IMAGE_REFERENCES.md §2.3): the choice is
-// saved only after the dialog told how many ready images go out of date. Nothing is generated.
+// «Картинки этой книги» in the layer settings (IMAGE_REFERENCES.md §2.3): the book's
+// path is automatic (reference or by text), only the mode «Качество / Черновик» is a
+// setting. A change is saved only after the dialog told how many ready images go out
+// of date. Nothing is generated.
 import type { JSX } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { t, tf } from '../../app/i18n';
 import type { StrKey } from '../../app/i18n';
 import { Modal } from '../../lib/ui';
 import type { ImagesAffected } from '../heroes/heroModel';
-import { imageProfileAffected, imageProfileErrorText, saveImageProfile } from './imageProfileApi';
+import { imagePathText, imageProfileAffected, imageProfileErrorText, imageProfileOf, saveImageProfile } from './imageProfileApi';
 import type { ImageProfile } from './imageProfileApi';
 
-const PROFILES: [ImageProfile['image_profile'], StrKey][] = [['passport', 'image_profile_passport'], ['reference', 'image_profile_reference']];
 const MODES: [ImageProfile['image_reference_mode'], StrKey][] = [['quality', 'image_mode_quality'], ['draft', 'image_mode_draft']];
 
 function Choice<V extends string>({ label, value, options, disabled, onPick }: {
@@ -31,7 +32,7 @@ export function ImageProfileCard({ bookId, profile, onSaved, onOpenGenerator }: 
   onSaved: (p: ImageProfile) => void;
   onOpenGenerator: () => void;
 }): JSX.Element {
-  const [ask, setAsk] = useState<ImageProfile | null>(null);
+  const [ask, setAsk] = useState<ImageProfile['image_reference_mode'] | null>(null);
   const [affected, setAffected] = useState<ImagesAffected | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,10 +41,11 @@ export function ImageProfileCard({ bookId, profile, onSaved, onOpenGenerator }: 
   // The count of a choice that was cancelled or replaced is ignored.
   const request = useRef(0);
 
-  const pick = (next: ImageProfile): void => {
+  const pick = (nextMode: ImageProfile['image_reference_mode']): void => {
+    if (nextMode === profile.image_reference_mode) return;
     const n = ++request.current;
-    setAsk(next); setAffected(null); setError(null); setSaved(null);
-    imageProfileAffected(bookId, next)
+    setAsk(nextMode); setAffected(null); setError(null); setSaved(null);
+    imageProfileAffected(bookId, nextMode)
       .then((a) => { if (n === request.current) setAffected(a); })
       .catch((e) => { if (n === request.current) setError(imageProfileErrorText(e)); });
   };
@@ -51,13 +53,14 @@ export function ImageProfileCard({ bookId, profile, onSaved, onOpenGenerator }: 
   const apply = async (): Promise<void> => {
     if (!ask || !affected || saving) return;
     const n = request.current;
+    const mode = ask;
     setSaving(true); setError(null);
     try {
-      await saveImageProfile(bookId, ask);
+      const res = await saveImageProfile(bookId, mode);
       if (n !== request.current) return;
       setSaved(affected.frames);
       setAsk(null);
-      onSaved(ask);
+      onSaved(imageProfileOf(res) ?? { ...profile, image_reference_mode: mode });
     } catch (e) {
       if (n === request.current) setError(imageProfileErrorText(e));
     } finally {
@@ -65,25 +68,18 @@ export function ImageProfileCard({ bookId, profile, onSaved, onOpenGenerator }: 
     }
   };
 
-  const reference = profile.image_profile === 'reference';
+  const pathLine = imagePathText(profile);
+  const modeKey: StrKey = ask === 'draft' ? 'image_mode_draft' : 'image_mode_quality';
   return (
     <div class="card" data-testid="image-profile">
       <h3 class="card__title">{t('image_profile_title')}</h3>
+      {pathLine && <p class="card__hint" data-testid="image-path">{pathLine}</p>}
+      <p class="card__label">{t('image_mode_label')}</p>
       <div class="card__row">
-        <Choice label={t('image_profile_title')} value={profile.image_profile} options={PROFILES} disabled={saving}
-          onPick={(v) => pick({ ...profile, image_profile: v })} />
+        <Choice label={t('image_mode_label')} value={profile.image_reference_mode} options={MODES} disabled={saving}
+          onPick={pick} />
       </div>
-      <p class="card__hint">{t(reference ? 'image_profile_reference_hint' : 'image_profile_passport_hint')}</p>
-      {reference && (
-        <>
-          <p class="card__label">{t('image_mode_label')}</p>
-          <div class="card__row">
-            <Choice label={t('image_mode_label')} value={profile.image_reference_mode} options={MODES} disabled={saving}
-              onPick={(v) => pick({ ...profile, image_reference_mode: v })} />
-          </div>
-          <p class="card__hint">{t('image_mode_hint')}</p>
-        </>
-      )}
+      <p class="card__hint">{t('image_mode_hint')}</p>
       {saved !== null && (
         <div role="status" data-testid="image-profile-saved">
           <p class="card__hint">{saved > 0 ? tf('image_profile_saved_stale', saved) : t('image_profile_saved')}</p>
@@ -98,8 +94,7 @@ export function ImageProfileCard({ bookId, profile, onSaved, onOpenGenerator }: 
             <button key="a" class="btn" type="button" disabled={saving || !affected} data-testid="image-profile-apply" onClick={() => void apply()}>{t('image_profile_apply')}</button>,
           ]}>
           <p class="modal__notice">
-            <strong>{t(ask.image_profile === 'reference' ? 'image_profile_reference' : 'image_profile_passport')}</strong>
-            {ask.image_profile === 'reference' && ` · ${t(ask.image_reference_mode === 'draft' ? 'image_mode_draft' : 'image_mode_quality')}`}
+            <strong>{t(modeKey)}</strong>
           </p>
           {!affected && !error ? <p class="modal__notice">{t('image_profile_counting')}</p> : <span />}
           {affected ? (

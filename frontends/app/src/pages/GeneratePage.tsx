@@ -2,7 +2,7 @@ import type { JSX } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { getJson, POLL_REQUEST_TIMEOUT_MS } from '../api/client';
 import { onPanelRefreshRequested, requestPanelRefresh, waitForNextPoll } from '../state/panelRefresh';
-import type { BookData, BookChapter, BookScene, WorkerCounts } from '../api/models';
+import type { BookData, BookChapter, BookScene, LayerConfigResponse, WorkerCounts } from '../api/models';
 import { assetsSummary } from '../features/generation/assetsSummary';
 import { formatPositionLabel, positionLabels } from '../api/models';
 import { t, tf } from '../app/i18n';
@@ -28,7 +28,9 @@ import { resilientReload, sharedRecovery } from '../state/resilientReloader';
 import { toast } from '../lib/ui';
 import { IconPlay, IconStop, IconSettings, IconLibrary, IconVolumeUp, IconVolumeOff, IconImage, IconImageOff, IconVideocam, IconVideocamOff } from '../app/icons';
 import { AnalysisProgressPanel } from './AnalysisProgressPanel';
-import { imageRefsPreparingNames, imageRefSkippedCount, regenerateNeedsConfirm, voicesPreparingNames, voiceSkippedCount } from '../features/generation/generateApi';
+import { imageRefsPreparingNames, imageRefsTextLine, imageRefSkippedCount, regenerateNeedsConfirm, voicesPreparingNames, voiceSkippedCount } from '../features/generation/generateApi';
+import { imagePathOf, imagePathText } from '../features/imageProfile/imageProfileApi';
+import type { ImagePath } from '../features/imageProfile/imageProfileApi';
 import { genProgress } from '../state/generateStore';
 import type { GenerateMode } from '../features/generation/generateApi';
 import { ReasoningBudgetNotice, isReasoningBudgetError, reasoningBudgetProvider } from '../features/ai/reasoning';
@@ -65,6 +67,7 @@ export function GeneratePage(props: { path?: string }) {
   const [, setTimerTick] = useState(0);
   const [scopeFor, setScopeFor] = useState<WorkerType | 'all' | null>(null);
   const [popupRow, setPopupRow] = useState<TaskRow | null>(null);
+  const [imagePath, setImagePath] = useState<ImagePath | null>(null);
 
   // GPU retry policy — caption of the scene a command failed on (§ТЗ фронтам п.4):
   // resolved from the ALREADY LOADED book, same lookup as the backend scene_label.
@@ -90,9 +93,20 @@ export function GeneratePage(props: { path?: string }) {
     if (result.kind === 'success') setBookData(result.value);
   }, []);
 
+  // ── Book image path (IMAGE_REFERENCES.md §2, §8.1): GET /layer-config answers the
+  // actual path and its reason (image_path_reason), GET /book carries only the stored config.
+  const loadImagePath = useCallback(async () => {
+    const bId = bookId.value;
+    if (!bId) { setImagePath(null); return; }
+    try {
+      setImagePath(imagePathOf(await getJson<LayerConfigResponse>(`/book/${encodeURIComponent(bId)}/layer-config`, { cache: 'no-store' })));
+    } catch { /* an old server or offline: no line */ }
+  }, []);
+
   useEffect(() => {
     void loadBook();
-    return onPlaybackPrepared(() => { void loadBook(); });
+    void loadImagePath();
+    return onPlaybackPrepared(() => { void loadBook(); void loadImagePath(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bid]);
 
@@ -453,6 +467,7 @@ export function GeneratePage(props: { path?: string }) {
         showDoneRow={showDoneRow}
         onRowStop={setPopupRow}
         sceneCaption={sceneCaption}
+        note={imagePathText(imagePath)}
       />
 
       {/* Video section */}
@@ -531,7 +546,7 @@ export function GeneratePage(props: { path?: string }) {
 //  WORKER SECTION — one card (fragment_generate.xml section block)
 // ═══════════════════════════════════════════════════════════════
 
-function WorkerSection({ label, iconActive, iconInactive, state, enabled, busy, onToggle, onSettings, onGenerate, genLabel, onStop, rows, showDoneRow, onRowStop, sceneCaption, children }: {
+function WorkerSection({ label, iconActive, iconInactive, state, enabled, busy, onToggle, onSettings, onGenerate, genLabel, onStop, rows, showDoneRow, onRowStop, sceneCaption, note, children }: {
   label: string;
   iconActive: JSX.Element;
   iconInactive: JSX.Element;
@@ -549,6 +564,8 @@ function WorkerSection({ label, iconActive, iconInactive, state, enabled, busy, 
   onRowStop: (row: TaskRow) => void;
   /** Caption of the scene a failed command died on (GPU retry policy). */
   sceneCaption: (failedScene: FailedSceneRef | null) => string | null;
+  /** A line about the section (the image path of the book). */
+  note?: string | null;
   /** Optional extra block rendered below the progress rows.
    *  Used by the VBook section to inject the parallel-analysis panel. */
   children?: JSX.Element | null;
@@ -580,6 +597,8 @@ function WorkerSection({ label, iconActive, iconInactive, state, enabled, busy, 
           {enabled ? t('toggle_on') : t('toggle_off')}
         </button>
       </div>
+
+      {note && <p class="card__hint gen-card__path" data-testid="image-path">{note}</p>}
 
       {/* Progress rows */}
       <div class="gen-rows">
@@ -642,6 +661,8 @@ export function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop:
   const skippedRef = imageRefSkippedCount(imageCmd);
   const skipNote = skippedVoice > 0 ? tf('gen_voice_skipped', String(skippedVoice))
     : skippedRef > 0 ? tf('gen_image_ref_skipped', String(skippedRef)) : null;
+  // IMAGE_REFERENCES.md §5.4: «По тексту: Светлана — одежда не описана».
+  const imageTextNote = imageRefsTextLine(imageCmd);
   // Stage 155 — a cancelled command: «Отменено», no buttons; it leaves the
   // panel by the existing finished-task logic.
   if (row.state === 'cancelled' || row.cancelled) {
@@ -699,6 +720,7 @@ export function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop:
           <span class="gen-row__timer">{formatTimerText(elapsed)}</span>
         </div>
         <div class="gen-row__bar"><div class="gen-row__bar-fill gen-row__bar-fill--done" style={{ width: '100%' }} /></div>
+        {imageTextNote != null && <div class="gen-row__note">{imageTextNote}</div>}
         {skipNote != null && <div class="gen-row__note">{skipNote}</div>}
       </div>
     );
@@ -720,6 +742,7 @@ export function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop:
       {retryNote != null && <div class="gen-row__retryline">{retryNote}</div>}
       {causeNote != null && <div class="gen-row__note">{causeNote}</div>}
       {voiceNote != null && <div class="gen-row__note gen-row__voices">{voiceNote}</div>}
+      {imageTextNote != null && <div class="gen-row__note">{imageTextNote}</div>}
       {skipNote != null && <div class="gen-row__note">{skipNote}</div>}
     </div>
   );

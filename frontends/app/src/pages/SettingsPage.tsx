@@ -460,6 +460,7 @@ type LayerConfig = {
   analysis_parallelism?: number | null;
   // IMAGE_REFERENCES.md §2; absent on a server before stage 2.
   image_profile?: 'passport' | 'reference';
+  image_path_reason?: string | null;
   image_reference_mode?: 'quality' | 'draft';
 };
 

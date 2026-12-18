@@ -34,12 +34,14 @@ export function DesktopStage({ bid, bld, imageOf, items, current, onZoom, onJump
     <div class="edit-stage">
       <div class="edit-stage__canvas" data-tape-key={current?.key}>
         {current ? (
-          <button type="button" class="edit-stage__zoom" aria-label={t('edit_zoom_preview')} title={t(image.stale ? 'image_stale_hint' : 'edit_zoom_preview')} onClick={onZoom}>
+          <button type="button" class="edit-stage__zoom" aria-label={t('edit_zoom_preview')}
+            title={t(image.stale ? 'image_stale_hint' : image.noReference ? 'image_no_reference_hint' : 'edit_zoom_preview')} onClick={onZoom}>
             <TapeImage
               src={tapeImageUrl(bid, bld, current, 'preview', image.version)}
-              alt={tapeItemLabel(current, image.stale)}
+              alt={tapeItemLabel(current, image.stale, image.noReference)}
               imgClass="edit-stage__img"
               stale={image.stale}
+              noReference={image.noReference}
               missing={
                 <div class="edit-stage__paper">
                   <CardMissing icon={<span class="edit-stage__missing"><IconImageOff width={32} height={32} /></span>} item={current} />
@@ -47,6 +49,7 @@ export function DesktopStage({ bid, bld, imageOf, items, current, onZoom, onJump
               }
             >
               {image.stale && <span class="edit-stage__stale">{tapeItemLabel(current, true)}</span>}
+              {image.noReference && <span class="edit-stage__no-ref">{tapeItemLabel(current, false, true)}</span>}
             </TapeImage>
             <span class="edit-stage__zoom-hint" aria-hidden="true"><IconFullscreen width={18} height={18} /></span>
           </button>
@@ -59,8 +62,9 @@ export function DesktopStage({ bid, bld, imageOf, items, current, onZoom, onJump
           <span class="edit-stage__empty">{t('edit_rail_empty')}</span>
         ) : items.map((item) => {
           const active = item.key === current?.key;
-          const { stale, version } = imageOf(item);
-          const label = tapeItemLabel(item, stale);
+          const { stale, noReference, version } = imageOf(item);
+          const label = tapeItemLabel(item, stale, noReference);
+          const hint = stale ? t('image_stale_hint') : noReference ? t('image_no_reference_hint') : null;
           return (
             <button
               type="button"
@@ -69,16 +73,18 @@ export function DesktopStage({ bid, bld, imageOf, items, current, onZoom, onJump
               data-active={active ? 'true' : undefined}
               aria-current={active ? 'true' : undefined}
               aria-label={label}
-              title={stale ? `${label}. ${t('image_stale_hint')}` : label}
+              title={hint ? `${label}. ${hint}` : label}
               onClick={() => onJump(item)}
             >
               <TapeImage
                 src={tapeImageUrl(bid, bld, item, 'preview', version)}
                 imgClass="edit-stage__thumb-img"
                 stale={stale}
+                noReference={noReference}
                 missing={<span class="edit-stage__thumb-missing"><IconImageOff width={16} height={16} /></span>}
               >
                 {stale && <span class="edit-stage__thumb-stale">{t('image_stale')}</span>}
+                {noReference && <span class="edit-stage__thumb-no-ref">{t('image_no_reference')}</span>}
               </TapeImage>
               <span class="edit-stage__thumb-label">{item.kind === 'page' ? item.label : item.unitIndex + 1}</span>
             </button>

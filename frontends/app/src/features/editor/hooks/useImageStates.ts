@@ -20,6 +20,8 @@ export const IMAGE_STATES_SETTLE_MS = 100;
 export interface TapeImageState {
   /** There is a picture, but the frame changed after it was made. */
   stale: boolean;
+  /** Drawn from the text for want of a node with Edit-2511 — not stale. */
+  noReference: boolean;
   /** null — there is no picture, or nothing is known about it. */
   version: string | null;
 }
@@ -29,11 +31,11 @@ interface ImageStatesResponse {
   items?: Array<{
     gen_chapter_id: string;
     gen_scene_id: string;
-    units?: Record<string, { state: 'ready' | 'stale' | 'pending' | 'missing'; version: string | null }>;
+    units?: Record<string, { state: 'ready' | 'stale' | 'pending' | 'missing' | 'no_reference'; reason?: string; version: string | null }>;
   }>;
 }
 
-const UNKNOWN: TapeImageState = { stale: false, version: null };
+const UNKNOWN: TapeImageState = { stale: false, noReference: false, version: null };
 /** The one picture of a page. */
 const PAGE_UNIT = 'page';
 
@@ -43,14 +45,18 @@ function readStates(answer: ImageStatesResponse): Map<string, TapeImageState> {
   const out = new Map<string, TapeImageState>();
   for (const item of answer.items ?? []) {
     for (const [unit, { state, version }] of Object.entries(item.units ?? {})) {
-      out.set(keyOf(item.gen_chapter_id, item.gen_scene_id, unit), { stale: state === 'stale', version });
+      out.set(keyOf(item.gen_chapter_id, item.gen_scene_id, unit), {
+        stale: state === 'stale',
+        noReference: state === 'no_reference',
+        version,
+      });
     }
   }
   return out;
 }
 
 const unmarked = (states: Map<string, TapeImageState>): Map<string, TapeImageState> =>
-  new Map([...states].map(([key, { version }]) => [key, { stale: false, version }]));
+  new Map([...states].map(([key, { version }]) => [key, { stale: false, noReference: false, version }]));
 
 export function useImageStates(bid: string): ImageStateOf {
   const [known, setKnown] = useState<{ bid: string; states: Map<string, TapeImageState> } | null>(null);

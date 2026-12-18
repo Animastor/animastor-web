@@ -14,6 +14,8 @@
 
 import type { ProgressPanelResponse, ProgressTask } from '../../api/models';
 import { PAGES_CHAPTER } from '../../api/models';
+import { t, tf } from '../../app/i18n';
+import type { StrKey } from '../../app/i18n';
 
 export type GenerateMode = 'missing' | 'all';
 export type GenLayer = 'audio' | 'image' | 'video';
@@ -76,6 +78,10 @@ export interface GenCommand {
   voices_preparing?: { hero_id: string; name: string | null; status: string }[];
   /** IMAGE_REFERENCES.md §5: hero references the images of this command wait for */
   image_refs_preparing?: { hero_id: string; look?: string; name: string | null; status: string }[];
+  /** IMAGE_REFERENCES.md §5.4: heroes drawn from the text and why */
+  image_refs_text?: { hero_id: string; look?: string; name: string | null; reason: string }[];
+  /** IMAGE_REFERENCES.md §8.1: the path the command drew by, when by text for want of a node */
+  image_path?: { image_profile: string; reason: string | null } | null;
   labels?: { chapter_label?: string | null; scene_label?: string | null; scene_count?: number | null };
   totals: GenCounters;
   by_layer: Record<string, GenLayerProgress>;
@@ -255,4 +261,28 @@ export function imageRefsPreparingNames(c: GenCommand | null | undefined): strin
 /** Number of scenes the command skipped for want of a hero reference. Pure. */
 export function imageRefSkippedCount(c: GenCommand | null | undefined): number {
   return new Set(IMAGE_REF_SKIP_REASONS.flatMap((r) => c?.skipped?.[r] ?? [])).size;
+}
+
+/** IMAGE_REFERENCES.md §5.4: reasons a hero is drawn from the text. */
+export interface ImageRefsTextItem { name: string; reasonKey: StrKey }
+const IMAGE_REFS_TEXT_KEYS: Record<string, StrKey> = {
+  clothes_empty: 'image_ref_text_clothes_empty',
+  auto_failed: 'image_ref_text_auto_failed',
+  auto_exhausted: 'image_ref_text_auto_exhausted',
+  reference_broken: 'image_ref_text_reference_broken',
+};
+
+/** «Светлана — одежда не описана» entries of image_refs_text; [] — none. Pure. */
+export function imageRefsTextEntries(c: GenCommand | null | undefined): ImageRefsTextItem[] {
+  return (c?.image_refs_text ?? []).map((x) => ({
+    name: (x.name && x.name.trim()) || x.hero_id,
+    reasonKey: IMAGE_REFS_TEXT_KEYS[x.reason] ?? 'image_ref_text_unknown',
+  }));
+}
+
+/** «По тексту: Светлана — одежда не описана» (null — no such heroes). Pure. */
+export function imageRefsTextLine(c: GenCommand | null | undefined): string | null {
+  const items = imageRefsTextEntries(c);
+  if (!items.length) return null;
+  return tf('gen_image_refs_text', items.map((x) => `${x.name} — ${t(x.reasonKey)}`).join('; '));
 }

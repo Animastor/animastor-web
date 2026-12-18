@@ -14,11 +14,11 @@ export function useImageZoom(bid: string, bld: string, imageOf: ImageStateOf) {
   // capped PNG; the zoom shows the full render). An outdated picture is shown as
   // it is, only the caption says so.
   const openZoom = useCallback((item: TapeItem | null) => {
-    const { stale, version } = imageOf(item);
+    const { stale, noReference, version } = imageOf(item);
     const url = item && tapeImageUrl(bid, bld, item, 'full', version);
     if (!url) return;
     setZoomFailed(false);
-    setZoom({ url, label: tapeItemLabel(item, stale) });
+    setZoom({ url, label: tapeItemLabel(item, stale, noReference) });
   }, [bid, bld, imageOf]);
 
   // Zoom dialog: Escape closes it + locks body scroll while open.
