@@ -23,6 +23,8 @@ vi.mock('./heroApi', async (orig) => {
     assignLook: vi.fn(async () => ({})),
     listVoiceCandidates: vi.fn(async () => ({ candidates: [] })),
     listImageCandidates: vi.fn(async () => ({ candidates: [] })),
+    // «Одежда» has its own test (HeroOutfit.test.tsx): here the server has no such route
+    getLookImageRefs: vi.fn(async () => { throw new (await import('../../api/client')).ApiError('Cannot GET', 404); }),
     createImageCandidates: vi.fn(async () => ({})),
     uploadImageCandidate: vi.fn(async () => ({})),
     deleteImageCandidate: vi.fn(async () => ({})),
@@ -150,7 +152,7 @@ describe('hero sheet', () => {
   it('opening a card only READS candidates — no generation, no writes', async () => {
     await openYura();
     for (const [name, fn] of Object.entries(api)) {
-      if (!vi.isMockFunction(fn) || name === 'listVoiceCandidates' || name === 'listImageCandidates' || name === 'voiceAffected') continue;   // all three are reads
+      if (!vi.isMockFunction(fn) || name === 'listVoiceCandidates' || name === 'listImageCandidates' || name === 'voiceAffected' || name === 'getLookImageRefs') continue;   // all four are reads
       expect(fn, name).not.toHaveBeenCalled();
     }
   });

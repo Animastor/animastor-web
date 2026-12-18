@@ -83,6 +83,7 @@ describe('heroes: portrait references of looks', () => {
     expect(imageRefErrorCodes).toEqual([
       'image_reference_episodic', 'image_reference_uses_base', 'reference_locked',
       'image_reference_pending', 'image_reference_series_exhausted', 'candidate_not_verified',
+      'image_reference_portrait_required', 'candidate_without_waist',
     ]);
   });
 });

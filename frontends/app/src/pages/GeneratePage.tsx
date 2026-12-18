@@ -28,7 +28,7 @@ import { resilientReload, sharedRecovery } from '../state/resilientReloader';
 import { toast } from '../lib/ui';
 import { IconPlay, IconStop, IconSettings, IconLibrary, IconVolumeUp, IconVolumeOff, IconImage, IconImageOff, IconVideocam, IconVideocamOff } from '../app/icons';
 import { AnalysisProgressPanel } from './AnalysisProgressPanel';
-import { regenerateNeedsConfirm, voicesPreparingNames, voiceSkippedCount } from '../features/generation/generateApi';
+import { imageRefsPreparingNames, imageRefSkippedCount, regenerateNeedsConfirm, voicesPreparingNames, voiceSkippedCount } from '../features/generation/generateApi';
 import { genProgress } from '../state/generateStore';
 import type { GenerateMode } from '../features/generation/generateApi';
 import { ReasoningBudgetNotice, isReasoningBudgetError, reasoningBudgetProvider } from '../features/ai/reasoning';
@@ -610,7 +610,7 @@ function WorkerSection({ label, iconActive, iconInactive, state, enabled, busy, 
 //  WORKER ROW — item_worker_progress.xml
 // ═══════════════════════════════════════════════════════════════
 
-function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop: () => void; sceneCaption: (failedScene: FailedSceneRef | null) => string | null }) {
+export function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop: () => void; sceneCaption: (failedScene: FailedSceneRef | null) => string | null }) {
   const elapsed = row.frozen ? row.elapsedSeconds : liveElapsedSeconds();
   const name = scopedTaskLabel(row);
   // Android renderTaskRowsToSections: workerCount = countText ?: "${ready}/${total}"
@@ -631,11 +631,17 @@ function WorkerRow({ row, onStop, sceneCaption }: { row: TaskRow; onStop: () => 
   const causeNote = cause ? formatFailureText(t(cause.key), cause.arg) : null;
   // AUTO_VOICE_REFERENCE.md: «Готовим голоса: диктор, Иван» while the audio command makes
   // its missing voices; «Пропущено сцен: N — голос не удалось создать» after a failed series
-  const cmd = row.type === 'audio' && row.taskId ? (genProgress.value?.commands ?? []).find((c) => c.command_id === row.taskId) : null;
+  const ownCmd = row.taskId ? (genProgress.value?.commands ?? []).find((c) => c.command_id === row.taskId) : null;
+  const cmd = row.type === 'audio' ? ownCmd : null;
+  // IMAGE_REFERENCES.md §5: «Готовим референсы: Юра» — the same on the images row
+  const imageCmd = row.type === 'image' ? ownCmd : null;
   const voices = voicesPreparingNames(cmd, t('voice_narrator_lc'));
-  const voiceNote = voices ? tf('gen_voices_preparing', voices) : null;
+  const refs = imageRefsPreparingNames(imageCmd);
+  const voiceNote = voices ? tf('gen_voices_preparing', voices) : refs ? tf('gen_image_refs_preparing', refs) : null;
   const skippedVoice = voiceSkippedCount(cmd);
-  const skipNote = skippedVoice > 0 ? tf('gen_voice_skipped', String(skippedVoice)) : null;
+  const skippedRef = imageRefSkippedCount(imageCmd);
+  const skipNote = skippedVoice > 0 ? tf('gen_voice_skipped', String(skippedVoice))
+    : skippedRef > 0 ? tf('gen_image_ref_skipped', String(skippedRef)) : null;
   // Stage 155 — a cancelled command: «Отменено», no buttons; it leaves the
   // panel by the existing finished-task logic.
   if (row.state === 'cancelled' || row.cancelled) {

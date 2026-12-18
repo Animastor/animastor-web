@@ -33,6 +33,7 @@ import {
 } from './heroModel';
 import type { BehaviourGlobals, Hero, HeroDraft, HeroIssue, HeroRule, LookChapter, ReferenceStatus } from './heroModel';
 import { HeroLooks } from './HeroLooks';
+import type { Act } from './HeroOutfit';
 import { ConflictNote, issueProps } from '../editor/DraftControls';
 import { fieldsToHero, heroToFields, targets } from '../editor/draftFields';
 import { countTargets, dropTargets, formOf, setField } from '../editor/draftStore';
@@ -140,7 +141,7 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
   };
 
   /** Run an immediate action, then re-read the book. */
-  const act = useCallback(async (fn: () => Promise<unknown>): Promise<boolean> => {
+  const act = useCallback<Act>(async (fn, about) => {
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -149,7 +150,7 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
       await onChanged();
       return true;
     } catch (e) {
-      setError(errorText(e));
+      setError(errorText(e, about));
       return false;
     } finally {
       setBusy(false);
@@ -292,11 +293,10 @@ export function HeroCard({ bookId, hero, heroes, globals, issues, chapters, onNa
 
 // ── Voice reference: pinned reference, candidates, pin / upload ───────────
 
-type Act = (fn: () => Promise<unknown>) => Promise<boolean>;
-
-function VoiceReferenceBlock({ bookId, hero, busy, act, setError, timbreDirty }: {
+function VoiceReferenceBlock({ bookId, hero, busy, act: actOnCard, setError, timbreDirty }: {
   bookId: string; hero: Hero; busy: boolean; act: Act; setError: (e: string | null) => void; timbreDirty: boolean;
 }): JSX.Element {
+  const act: Act = (fn) => actOnCard(fn, 'voice');
   const [candidates, setCandidates] = useState<VoiceCandidate[] | null>(null);
   const [pending, setPending] = useState(false);
   const [outdated, setOutdated] = useState(false);

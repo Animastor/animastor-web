@@ -57,6 +57,8 @@ const REFUSALS = [
   { name: '409 layer_disabled', status: 409, body: { code: 'layer_disabled', error: 'off', disabled_layers: ['audio'] }, code: 'layer_disabled' },
   { name: '422 book_has_no_text', status: 422, body: { error: 'book_has_no_text', code: 'book_has_no_text', message: 'no text' }, code: 'book_has_no_text' },
   { name: '409 voice_reference_required', status: 409, body: { error: 'voice_reference_required', code: 'voice_reference_required', character_ids: ['hero'] }, code: 'voice_reference_required' },
+  { name: '409 image_reference_required', status: 409, body: { error: 'image_reference_required', code: 'image_reference_required', character_ids: ['hero'] }, code: 'image_reference_required' },
+  { name: '409 image_reference_auto_exhausted', status: 409, body: { error: 'image_reference_auto_exhausted', code: 'image_reference_auto_exhausted', character_ids: ['hero'] }, code: 'image_reference_auto_exhausted' },
 ];
 
 function refuseWith(r: (typeof REFUSALS)[number]): void {

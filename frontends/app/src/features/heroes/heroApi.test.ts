@@ -5,9 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, errorBodyCode, errorBodyMessage } from '../../api/client';
 import {
   clearImageReference, createHero, createImageCandidates, deleteBrokenHeroFile, deleteHero, deleteImageCandidate,
-  deleteVoiceCandidate, listImageCandidates, listVoiceCandidates, patchHero, pinImageReference, pinVoiceReference,
+  deleteVoiceCandidate, generateAffectedImages, getLookImageRefs, imageRefsAffected, listImageCandidates, listVoiceCandidates, patchHero, pinImageReference, pinVoiceReference,
   resetImageReference, uploadImageCandidate, uploadVoiceCandidate, userClick,
 } from './heroApi';
+import fixture from './imageProfile.fixture.json';
 
 type Call = { url: string; init: RequestInit };
 function stubFetch(status: number, body: unknown): Call[] {
@@ -42,6 +43,25 @@ describe('heroApi — portrait references (stage 4)', () => {
     expect(calls[1].url).toMatch(/\/image-refs\/candidates\/upload$/);
     expect(form.get('file')).toBeInstanceOf(File);
     expect(form.get('look')).toBe('beard');
+  });
+
+  it('the look reference A: the same routes with kind=full_body; images only for the affected scenes', async () => {
+    const calls = stubFetch(200, {});
+    const action = imageClick();
+    const body = (i: number) => JSON.parse(String(calls[i].init.body));
+    await getLookImageRefs('b1', 'yura', 'coat');
+    expect(calls[0].url).toMatch(/\/heroes\/yura\/looks\/coat\/image-refs$/);
+    await createImageCandidates('b1', 'yura', 'coat', action, 'full_body');
+    expect(body(1)).toEqual({ look: 'coat', kind: 'full_body', client_action: action });
+    await clearImageReference('b1', 'yura', 'coat', 'full_body');
+    expect(calls[2].url).toMatch(/\/image-refs\/reference\?look=coat&kind=full_body$/);
+    await resetImageReference('b1', 'yura', 'coat', 'full_body');
+    expect(body(3)).toEqual({ look: 'coat', kind: 'full_body' });
+    await imageRefsAffected('b1', 'yura', 'coat');
+    expect(calls[4].url).toMatch(/\/image-refs\/affected\?look=coat$/);
+    await generateAffectedImages('b1', fixture.hero_affected, 'ua-1');
+    expect(calls[5].url).toMatch(/\/book\/b1\/generate$/);
+    expect(body(5)).toEqual({ scope: { level: 'scenes', scene_ids: ['sc-000021', 'sc-000022'] }, layers: ['image'], mode: 'missing', client_action_id: 'ua-1' });
   });
 
   it('pin / override / unpin / auto-reset / delete', async () => {

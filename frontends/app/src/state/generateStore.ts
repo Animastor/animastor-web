@@ -37,8 +37,9 @@ import { createLayerConfigSync } from '../features/generation/layerSync';
 import { PAGES_CHAPTER, firstElementPosition, hasPlaybackElements } from '../api/models';
 import { navigateTo, position } from './positionStore';
 import { getBookStructure, peekBookStructure, refreshBookStructure } from './bookStructure';
-import { t, tf, vbookStageLabel } from '../app/i18n';
-import { classifyStartError, layerLabels, voiceIdsLabel } from '../features/generation/commandErrors';
+import { t, vbookStageLabel } from '../app/i18n';
+import { classifyStartError } from '../features/generation/commandErrors';
+import { refusalText } from '../features/generation/startRefusal';
 // Generate API v2 (ADR ORCHESTRATION_V2 §11.1–11.2): /generate, /generate/stop,
 // /generate/progress, /generate/stream — wire types + pure helpers.
 import {
@@ -695,6 +696,10 @@ function stopGenStream(): void {
 /** GET /generate/progress (no-store) → the Generator panel input (computeProgressRows). */
 export async function fetchGenProgressPanel(bId: string, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<ProgressPanelResponse> {
   const agg = await getJson<GenProgress>(`/book/${encodeURIComponent(bId)}/generate/progress`, opts);
+  // The poll carries the same aggregate as the stream. After a page reload the
+  // stream is not reopened for a running command, so without this the notes of
+  // the row («Готовим референсы», «Готовим голоса») would never appear.
+  if (bookId.value === bId) genProgress.value = agg;
   return aggregateToPanel(agg);
 }
 
@@ -722,7 +727,7 @@ export interface GenerationRequest {
 }
 export type GenerationResult =
   | { ok: true; dirty: number; scope: string; commandId: string; existing: boolean; jobsCreated: number; skippedReady: number }
-  | { ok: false; message: string; code?: 'layer_disabled' | 'no_user_action' | 'voice_reference_required' | 'auto_exhausted' | 'book_has_no_text' };
+  | { ok: false; message: string; code?: 'layer_disabled' | 'no_user_action' | 'voice_reference_required' | 'auto_exhausted' | 'image_reference_required' | 'image_reference_auto_exhausted' | 'book_has_no_text' };
 
 // ── Explicit user action (reports/2026-11-04/regenerate-sweep-fix.md) ──
 // A GPU command (POST /generate) is sent ONLY from a click handler: the caller
@@ -855,29 +860,11 @@ export async function startGeneration(req: GenerationRequest, action: UserAction
     // requested layer is switched off). Nothing runs, so the session is not
     // left "regenerating"; the user gets an explicit "turn the layer on".
     const err = classifyStartError(e, req.workerTypes);
-    if (err.kind === 'layer_disabled') {
+    // 2026-11-24: 422 book_has_no_text, 409 voice / image reference refusals — the same:
+    // the text is localized by code, the hero card has «Создать заново».
+    if (err.kind !== 'other') {
       settleRefusedStart(armed);
-      const labels = layerLabels(err.workerTypes, (type) =>
-        type === 'audio' ? t('progress_label_audio') : type === 'image' ? t('progress_label_image')
-          : type === 'video' ? t('progress_label_video') : type);
-      return { ok: false, code: 'layer_disabled', message: tf('generate_layer_disabled', labels) };
-    }
-    // 2026-11-24: 422 book_has_no_text — the server refuses the command up
-    // front (nothing to generate). The text is localized by code, not taken
-    // from the server message; nothing runs, so the session is not left
-    // "regenerating".
-    if (err.kind === 'book_has_no_text') {
-      settleRefusedStart(armed);
-      return { ok: false, code: 'book_has_no_text', message: t('generate_book_has_no_text') };
-    }
-    // AUTO_VOICE_REFERENCE.md: a missing voice is made by the command itself; 409 remains
-    // for a broken pinned reference and for auto_exhausted — the hero card has «Создать заново»
-    if (err.kind === 'voice_reference_required' || err.kind === 'auto_exhausted') {
-      settleRefusedStart(armed);
-      const who = voiceIdsLabel(err.characterIds, t('voice_narrator_lc'));
-      return err.kind === 'auto_exhausted'
-        ? { ok: false, code: 'auto_exhausted', message: tf('voice_auto_exhausted', who) }
-        : { ok: false, code: 'voice_reference_required', message: tf('voice_ref_required', who) };
+      return { ok: false, code: err.kind, message: refusalText(err) };
     }
     setGenerationStatus('ERROR');
     return { ok: false, message: err.message };
