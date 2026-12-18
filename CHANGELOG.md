@@ -3,6 +3,18 @@
 Нормативно — `animastor-docs` (`CHANGELOG.md`, `architecture/ORCHESTRATION_V2.md` §11,
 паритет — `architecture/ANDROID_WEB_PARITY.md`). Здесь — краткая запись по репозиторию.
 
+## 2026-12-19 — плеер перечитывает очередь при показе (`@animastor/web-player` 0.3.1, ветка `fix/player-stale-queue`)
+
+- Нормативно — `animastor-docs` `05-frontend/PLAYER_STATE.md` «Повторный показ «Плеера»», `architecture/AUTO_VOICE_REFERENCE.md`
+  §0.2a, `architecture/ANDROID_WEB_PARITY.md` (android 0.8.14 (51)). Отчёт — `reports/2026-12-19/voice-pin-not-applied.md`.
+- `playbackStore.refreshQueueIfChanged(book, build)`: книга уже в движке → `GET /playback-queue`; порядок / версионные URL /
+  длительность / черновик отличаются → `refreshContent` (как мягкое обновление после генерации), иначе ничего. Другая книга →
+  `ensureInitialized`. `PlayPage` зовёт его при монтировании, если очередь не пуста.
+- Причина: событие завершения генерации испускает только открытая страница «Генератор»; аудио, перегенерированное без него,
+  играло старую версию `?v=` из кэша медиа (закреплённый голос «не применялся»).
+- Тесты: `playbackQueueV5.test.ts` (+3), `playOverlay.test.tsx` (+1, мок стора); vitest 127/127 (15 файлов), `tsc --noEmit` OK.
+  Приложение пока на 0.3.0 из реестра: зависимость поднимается после публикации 0.3.1 владельцем.
+
 ## 2026-12-18 — окно входа: «не сейчас» и фоновые GET (ветка `fix/auth-login-prompt`, паритет с Android 0.8.12)
 
 - Нормативно — `animastor-docs` `architecture/AUTH_IMPLEMENTATION.md` §4 «Приглашение ко входу», `architecture/ANDROID_WEB_PARITY.md`.

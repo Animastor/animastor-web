@@ -465,6 +465,35 @@ export async function loadQueue(targetBookId: string, targetBuildId: string, sof
   void loadBackground(targetBookId, queue.background?.image ?? null);
 }
 
+/** What makes two queues play differently: the order and every versioned URL. */
+function queueSignature(scenes: SceneRef[]): string {
+  return JSON.stringify(scenes.map((s) => [
+    s.chapterId, s.sceneId, s.audioUrl ?? null, s.storyboardUrl ?? null, s.videoUrl ?? null,
+    s.imageUrl ?? null, s.durationSec ?? null, !!s.preview,
+  ]));
+}
+
+/** The Play screen is shown again for the book the engine already holds:
+ *  re-read GET /playback-queue and, when anything in it changed, apply it as
+ *  the soft refresh after generation (refreshContent). The generation-finished
+ *  event alone is not enough — the web Generator raises it only while its page
+ *  is open, so audio regenerated while the user was elsewhere kept playing the
+ *  old version from the media cache (reports/2026-12-19/voice-pin-not-applied.md).
+ *  An unchanged queue changes nothing (position and phase stay). */
+export async function refreshQueueIfChanged(targetBookId: string, targetBuildId: string): Promise<boolean> {
+  if (!bookId.value || bookId.value !== targetBookId) {
+    await ensureInitialized(targetBookId, targetBuildId);
+    return false;
+  }
+  const queue = await fetchQueue(targetBookId);
+  if (!queue || bookId.value !== targetBookId) return false;
+  const scenes = queueRefs(queue);
+  if (queueSignature(scenes) === queueSignature(sceneQueue.value)) return false;
+  refreshContent(targetBookId, queue.build_id || targetBuildId, scenes);
+  void loadBackground(targetBookId, queue.background?.image ?? null);
+  return true;
+}
+
 /** Ensure the player is initialized for a book (PlaybackViewModel.ensureInitialized):
  *  the queue from GET /playback-queue → preparePlayback → background. */
 export async function ensureInitialized(targetBookId: string, targetBuildId: string): Promise<void> {

@@ -20,7 +20,7 @@ import {
   uiState, missingIuPosition, coverImage, previewImage, currentIuBlobUrl, pageCurtains, pageText, sceneQueue,
   subtitleText, iuMissing, videoVisible, pendingExternalSeek,
   layerAudio, layerImage, layerVideo, layerSubtitles,
-  handlePlayButton, pauseIfPlaying, checkPendingExternalSeek, ensureInitialized,
+  handlePlayButton, pauseIfPlaying, checkPendingExternalSeek, ensureInitialized, refreshQueueIfChanged,
   attachVideo, detachVideo, restoreSavedPositionIfAny, sceneQueueSize,
   setLayerAudio, setLayerImage, setLayerVideo, setLayerSubtitles,
 } from './playbackStore';
@@ -114,6 +114,11 @@ export function PlayPage(props: { path?: string; ports: PlayerPorts }) {
     // bookId signal (ensureInitialized is idempotent on same book).
     if (!uiState.value.sceneCount && !sceneQueueSize() && genBookId.value) {
       void ensureInitialized(genBookId.value, genBuildId.value);
+    } else if (genBookId.value) {
+      // The engine already holds a queue: re-read it — audio regenerated while
+      // the Generator page was closed comes with new versioned URLs only here
+      // (reports/2026-12-19/voice-pin-not-applied.md). Unchanged → no-op.
+      void refreshQueueIfChanged(genBookId.value, genBuildId.value);
     }
     checkPendingExternalSeek();
     return () => {
