@@ -298,6 +298,30 @@ export interface PageAudio {
   text?: string | null;
 }
 
+/** Page text layer (`VBOOK_FORMAT_V5.md` §6.5): how the text is laid over the background. */
+export type TextLayerFont =
+  | 'pt-serif' | 'pt-sans' | 'old-standard' | 'cormorant-garamond'
+  | 'playfair' | 'lora' | 'alegreya' | 'ruslan';
+export type TextLayerWeight = 'regular' | 'bold';
+export type TextLayerZone = 'top' | 'center' | 'bottom';
+export type TextLayerAlign = 'left' | 'center' | 'right';
+export type TextLayerEffect = 'auto' | 'none' | 'shadow' | 'plate';
+
+export interface TextLayer {
+  font: TextLayerFont;
+  weight: TextLayerWeight;
+  italic: boolean;
+  /** `auto` or a share of the page height in [0.02, 0.2]. */
+  size: 'auto' | number;
+  zone: TextLayerZone;
+  align: TextLayerAlign;
+  /** `auto` or `#rrggbb` (the server lower-cases it). */
+  color: 'auto' | string;
+  effect: TextLayerEffect;
+}
+
+export type TextRendering = 'overlay' | 'model';
+
 /** A page: one picture for its whole duration (+ its own audio, optional). */
 export interface BookPage {
   page_id: string;
@@ -314,6 +338,10 @@ export interface BookPage {
   hold_seconds?: number | null;
   source_start?: number | null;
   source_end?: number | null;
+  /** The full normalized text layer returned by the server. */
+  text_layer?: TextLayer | null;
+  /** null — by the image profile of the book language; overlay / model — this page's choice. */
+  text_rendering?: TextRendering | null;
   /** Ready label from the server («Обложка», «Титул: Глава первая»). */
   display_label?: string | null;
 }

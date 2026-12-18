@@ -3,7 +3,7 @@
 // Thin client: the server decides what becomes stale and returns the labels.
 
 import { deleteJson, getJson, patchJson, postJson } from './client';
-import type { BookPage, PlaybackQueue } from './models';
+import type { BookPage, PlaybackQueue, TextLayer, TextRendering } from './models';
 
 const enc = encodeURIComponent;
 
@@ -21,6 +21,10 @@ export interface PageFields {
   'audio.voice'?: string;
   audio?: null;
   hold_seconds?: number | null;
+  /** Partial layer over the current one; `null` resets to the kind defaults. */
+  text_layer?: Partial<TextLayer> | null;
+  /** `null` — by profile; `overlay` / `model` — this page. */
+  text_rendering?: TextRendering | null;
 }
 
 export interface PatchPageResponse {

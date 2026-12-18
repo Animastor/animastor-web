@@ -202,7 +202,7 @@ describe('QuickBlock — модуль', () => {
 
 describe('QuickBlock — страница', () => {
   const pageScreen = (b: BookData) => render(
-    <QuickBlock form={form()} target={{ kind: 'page', page: coverOf(b) }} more={<button type="button" class="command">команда</button>} />,
+    <QuickBlock form={form()} target={{ kind: 'page', bookId: 'b1', page: coverOf(b) }} more={<button type="button" class="command">команда</button>} />,
   );
 
   it('text, narration text and style are here; voice, «без озвучки», prompt and hold under «Ещё»', async () => {
@@ -226,7 +226,7 @@ describe('QuickBlock — страница', () => {
     cleanup();
     const b = book();
     const desktop = render(<>
-      <QuickBlock form={form()} expanded target={{ kind: 'page', page: coverOf(b) }} />
+      <QuickBlock form={form()} expanded target={{ kind: 'page', bookId: 'b1', page: coverOf(b) }} />
       <PageMore form={form()} expanded page={coverOf(b)} />
     </>);
     expect(desktop.container.querySelector('.quick-block__more')).toBeNull();
