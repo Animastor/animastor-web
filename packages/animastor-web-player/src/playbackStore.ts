@@ -32,7 +32,7 @@
 // the future @animastor/web-player package layout (Phase 3 cuts the package;
 // this directory keeps the package boundary rules from today).
 import { signal } from '@preact/signals';
-import { shouldRevealSeekVideo, unitEndMs, unitRevealGateSec, unitStartMs } from './playbackGate';
+import { shouldRevealSeekVideo, unitEndMs, unitIndexAt, unitRevealGateSec, unitStartMs } from './playbackGate';
 import type { PlaybackQueue, StoryboardResponse } from './models';
 import { apiPath, queueRefs } from './models';
 import { NOTHING_TO_PLAY_SKIP_MS, nothingToPlayMessage, resolveScenePlayback } from './sceneFallback';
@@ -1554,23 +1554,9 @@ function startIuCycling(): void {
       return;
     }
 
-    // Map audio position → unit index on the same timeline the seek uses:
-    // server start_ms boundaries when present, else cumulative durationMs.
-    let idx = 0;
-    if (ius[0]?.startMs != null) {
-      for (let i = 0; i < ius.length; i++) {
-        if ((ius[i].startMs ?? 0) <= pos) idx = i;
-        else break;
-      }
-      if (idx >= ius.length) idx = ius.length - 1;
-    } else {
-      let cumulative = 0;
-      for (let i = 0; i < ius.length; i++) {
-        cumulative += ius[i].durationMs;
-        if (pos < cumulative) { idx = i; break; }
-      }
-      if (idx >= ius.length) idx = ius.length - 1;
-    }
+    // Map audio position → unit index on the same boundaries the seek uses
+    // (playbackGate.unitStarts: server start_ms, a missing one never read as 0).
+    const idx = unitIndexAt(ius, pos);
     if (idx === 0 && sel.index !== 0) return;
     if (idx !== sel.index) {
       selectedUnit = { ...sel, index: idx };

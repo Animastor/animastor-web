@@ -154,6 +154,8 @@ const SUITE_FILES = [
   'playbackTargetCleanup.test.ts',
   'playbackVideoListener.test.ts',
   'playbackQueueV5.test.ts',
+  // 0.3.2: unit boundaries of sc-42f603b3 (player = editor)
+  'playbackUnitTimings.test.ts',
   'playOverlay.test.tsx',
   'boundary.test.ts', // this file — pinned too
   // 0.2.0 (VBook 5): the queue-element fixture shared by the suites (package-owned)
